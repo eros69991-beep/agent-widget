@@ -697,7 +697,10 @@ final class WidgetModel: ObservableObject {
         let macGroup = ProviderGroup(id: "mac", name: "Mac", color: appleGreen,
                                      symbol: macRing.symbol, rings: [macRing], isDevice: true)
 
-        let claudeRings = [claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))]
+        // Claude：哪个窗口没数据就不画（有的账号 Anthropic 不返回 five_hour）；两个都没数据时照旧画空环，提示没取到
+        let claudeAll = [claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))]
+        let claudeHas = claudeAll.filter { $0.pct != nil }
+        let claudeRings = claudeHas.isEmpty ? claudeAll : claudeHas
 
         let gem5 = agBucketRing(prefix: "gemini", match: ["5h", "five"], label: "5h", fullPrefix: "AG Gemini", id: "g-5h", symbol: "sparkle", color: geminiBlue)
             ?? Ring(id: "g-5h", label: "5h", fullLabel: "AG Gemini 5h", symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
