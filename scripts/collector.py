@@ -27,6 +27,9 @@ try:
                 # 某个窗口暂时缺失时保留上一次的值（重置时间过了小组件会当作 100%）
                 "five_hour": rl.get("five_hour") or old.get("five_hour"),
                 "seven_day": rl.get("seven_day") or old.get("seven_day"),
+                "seven_day_breakdown": old.get("seven_day_breakdown"),
+                "extra_usage": old.get("extra_usage"),
+                "duet": old.get("duet"),
             })
     else:
         if os.environ.get("AGENT_WIDGET_DEBUG"):

@@ -1,4 +1,5 @@
 ﻿# Agent 额度小组件 · Windows 安装脚本
+$AwZh = (Get-UICulture).TwoLetterISOLanguageName -eq 'zh'
 # 用 Windows 自带的 .NET Framework 编译器编译，不需要装任何东西。
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
@@ -8,8 +9,8 @@ $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (-not (Test-Path (Join-Path $fw 'csc.exe'))) { $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319' }
 $csc = Join-Path $fw 'csc.exe'
 if (-not (Test-Path $csc)) {
-    Write-Host '没有找到 .NET Framework 4 的编译器（csc.exe）。' -ForegroundColor Red
-    Write-Host 'Windows 10 / 11 一般都自带。请在“启用或关闭 Windows 功能”里打开 .NET Framework 4.8 后重试。'
+    Write-Host $(if ($AwZh) { '没有找到 .NET Framework 4 的编译器（csc.exe）。' } else { 'Couldn''t find the .NET Framework 4 compiler (csc.exe).' }) -ForegroundColor Red
+    Write-Host $(if ($AwZh) { 'Windows 10 / 11 一般都自带。请在“启用或关闭 Windows 功能”里打开 .NET Framework 4.8 后重试。' } else { 'Windows 10 / 11 usually include it. Turn on .NET Framework 4.8 in "Turn Windows features on or off" and try again.' })
     exit 1
 }
 
@@ -17,7 +18,7 @@ $dest = Join-Path $env:LOCALAPPDATA 'AgentWidget'
 $exe = Join-Path $dest 'AgentWidget.exe'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 
-Write-Host '1/3 编译小组件…'
+Write-Host $(if ($AwZh) { '1/3 编译小组件…' } else { '1/3 Building the widget…' })
 Get-Process -Name AgentWidget -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Milliseconds 600
 & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$exe" `
@@ -25,18 +26,18 @@ Start-Sleep -Milliseconds 600
     $src
 if ($LASTEXITCODE -ne 0) {
     Write-Host ''
-    Write-Host '编译失败。请把上面的报错截图发到 GitHub Issues。' -ForegroundColor Red
+    Write-Host $(if ($AwZh) { '编译失败。请把上面的报错截图发到 GitHub Issues。' } else { 'Build failed. Please post a screenshot of the error above in GitHub Issues.' }) -ForegroundColor Red
     exit 1
 }
 
-Write-Host '2/3 设置开机启动…'
+Write-Host $(if ($AwZh) { '2/3 设置开机启动…' } else { '2/3 Setting it to start with Windows…' })
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Set-ItemProperty -Path $run -Name 'AgentWidget' -Value ('"' + $exe + '"')
 
-Write-Host '3/3 启动小组件…'
+Write-Host $(if ($AwZh) { '3/3 启动小组件…' } else { '3/3 Starting the widget…' })
 Start-Process -FilePath $exe
 
 Write-Host ''
-Write-Host '安装完成。桌面右上角会出现小组件：按住可以拖动，右键可以刷新或退出。' -ForegroundColor Green
-Write-Host '没装任何 agent、只想看效果：双击“演示数据.bat”。'
-Write-Host '圆环一直显示“—”的话，双击文件夹里的“排查问题.bat”，把弹出的日志发到 GitHub Issues。'
+Write-Host $(if ($AwZh) { '安装完成。桌面右上角会出现小组件：按住可以拖动，右键可以刷新或退出。' } else { 'Done! The widget is in the top-right corner of your desktop. Drag to move it; right-click to refresh or quit.' }) -ForegroundColor Green
+Write-Host $(if ($AwZh) { '没装任何 agent、只想看效果：双击“演示数据.bat”。' } else { 'No AI tools yet? Double-click Demo.bat to see sample data.' })
+Write-Host $(if ($AwZh) { '圆环一直显示“—”的话，双击文件夹里的“排查问题.bat”，把弹出的日志发到 GitHub Issues。' } else { 'Rings stuck on "—"? Double-click Troubleshoot.bat and post the log in GitHub Issues.' })

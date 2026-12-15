@@ -3,6 +3,10 @@
 // 画成苹果电量风格的圆环
 // 用法见 README 的「iPhone 小组件」一节：在 Scriptable 里新建脚本，粘贴本文件全部内容 → 主屏幕添加 Scriptable 小组件 → 选这个脚本
 
+// 界面语言：手机语言是中文就显示中文，否则显示英文
+const IS_ZH = (() => { try { return String((Device.preferredLanguages() || [])[0] || Device.language() || "").toLowerCase().startsWith("zh") } catch (e) { return true } })()
+function i18n(zh, en) { return IS_ZH ? zh : en }
+
 // ===================== 欢迎语（想改就改引号里的字） =====================
 // medium：中号小组件底部那一行，每家一句，只显示出现在小组件里的那几家
 // lock  ：锁屏日期那一行，几句每小时轮换一次（锁屏地方小，尽量短）
@@ -13,6 +17,14 @@ const GREETINGS = {
   gemini: { medium: "恭迎神临", lock: "✦ 恭迎神临" },
   codex:  { medium: "代码交给我", lock: "◈ 代码交给我" },
 }
+
+// English greetings (used when your iPhone language isn't Chinese). Change the text inside the quotes if you like.
+const GREETINGS_EN = {
+  claude: { medium: "Long day? Time to put your feet up.", lock: "✳ Long day? Feet up." },
+  gemini: { medium: "Welcome back", lock: "✦ Welcome back" },
+  codex:  { medium: "Leave the code to me", lock: "◈ Code's on me" },
+}
+const SAY = IS_ZH ? GREETINGS : GREETINGS_EN
 
 let data = {}
 try {
@@ -52,6 +64,18 @@ const KEY_ACCOUNT = "agentwidget.codex.account"
 const KEY_CLAUDE_ON = "agentwidget.claude.on"
 const phoneFM = FileManager.iCloud()
 const phonePath = phoneFM.joinPath(phoneFM.documentsDirectory(), "agent-usage-phone.json")
+const prefsPath = phoneFM.joinPath(phoneFM.documentsDirectory(), "agent-prefs.json")
+
+function loadPrefs() {
+  try {
+    if (phoneFM.fileExists(prefsPath)) return JSON.parse(phoneFM.readString(prefsPath)) || {}
+  } catch (e) {}
+  return {}
+}
+function savePrefs(p) {
+  try { phoneFM.writeString(prefsPath, JSON.stringify(p)) } catch (e) {}
+}
+let prefs = loadPrefs()
 
 function loadPhone() {
   try {
@@ -109,13 +133,13 @@ const CLAUDE_JS = `
   ;(async function () {
     try {
       const r = await fetch('/api/organizations', { credentials: 'include' })
-      if (r.status !== 200) { done(JSON.stringify({ err: '没有登录 Claude（' + r.status + '）' })); return }
+      if (r.status !== 200) { done(JSON.stringify({ err: i18n('没有登录 Claude（', 'Not signed in to Claude (') + r.status + i18n('）', ')') })); return }
       const orgs = await r.json()
       for (const o of orgs) {
         const u = await fetch('/api/organizations/' + o.uuid + '/usage', { credentials: 'include' })
         if (u.status === 200) { done(JSON.stringify({ ok: true, usage: await u.json() })); return }
       }
-      done(JSON.stringify({ err: '没有找到额度（需要 Pro / Max 订阅）' }))
+      done(JSON.stringify({ err: i18n('没有找到额度（需要 Pro / Max 订阅）', 'No quota found (needs a Pro or Max plan)') }))
     } catch (e) { done(JSON.stringify({ err: String(e) })) }
   })()
   return 'started'
@@ -130,11 +154,11 @@ const CODEX_JS = `
     try {
       const s = await fetch('/api/auth/session', { credentials: 'include' })
       const sj = await s.json()
-      if (!sj || !sj.accessToken) { done(JSON.stringify({ err: '没有登录 ChatGPT' })); return }
+      if (!sj || !sj.accessToken) { done(JSON.stringify({ err: i18n('没有登录 ChatGPT', 'Not signed in to ChatGPT') })); return }
       const h = { Authorization: 'Bearer ' + sj.accessToken, Accept: 'application/json' }
       if (sj.account && sj.account.id) h['ChatGPT-Account-Id'] = sj.account.id
       const u = await fetch('/backend-api/wham/usage', { headers: h, credentials: 'include' })
-      if (u.status !== 200) { done(JSON.stringify({ err: '额度接口 ' + u.status })); return }
+      if (u.status !== 200) { done(JSON.stringify({ err: i18n('额度接口 ', 'Usage API ') + u.status })); return }
       const d = await u.json()
       done(JSON.stringify({ ok: true, plan: d.plan_type, rate_limit: d.rate_limit, token: sj.accessToken, account: (sj.account && sj.account.id) || '' }))
     } catch (e) { done(JSON.stringify({ err: String(e) })) }
@@ -153,9 +177,9 @@ async function webQuery(url, js) {
       const out = await wv.evaluateJavaScript("window.__agentResult || ''", false)
       if (out) return JSON.parse(out)
     }
-    return { err: "等了 15 秒没有结果" }
+    return { err: i18n("等了 15 秒没有结果", "No result after 15 seconds") }
   } catch (e) {
-    return { err: "网页打不开：" + e }
+    return { err: i18n("网页打不开：", "Couldn't open the page: ") + e }
   }
 }
 
@@ -174,9 +198,9 @@ async function codexDirect() {
     const d = await r.loadJSON()
     const code = r.response ? r.response.statusCode : 0
     if (code === 401) return { expired: true }
-    if (code !== 200) return { err: "直连 " + code }
+    if (code !== 200) return { err: i18n("直连 ", "Direct ") + code }
     const w = codexWindows(d)
-    return Object.keys(w).length ? { ok: true, plan: d.plan_type, windows: w } : { err: "返回里没有额度" }
+    return Object.keys(w).length ? { ok: true, plan: d.plan_type, windows: w } : { err: i18n("返回里没有额度", "No quota in the response") }
   } catch (e) { return { err: String(e) } }
 }
 
@@ -213,7 +237,7 @@ async function tell(title, msg) {
   const a = new Alert()
   a.title = title
   a.message = msg
-  a.addAction("好")
+  a.addAction(i18n("好", "OK"))
   await a.present()
 }
 
@@ -226,52 +250,64 @@ if (config.runsInWidget) {
     phone.codex = Object.assign({ updated: Date.now() / 1000, source: "phone", plan: r.plan }, r.windows)
     savePhone(phone)
   } else if (r && r.expired) {
-    phoneNotice = "Codex 登录过期了：打开 Scriptable 运行一次 AgentUsage 就会续上"
+    phoneNotice = i18n("Codex 登录过期了：打开 Scriptable 运行一次 AgentUsage 就会续上", "Codex sign-in expired: open Scriptable and run AgentUsage once to renew it")
   }
 } else {
   // 在 App 里运行：先选要做什么
   const codexOn = Keychain.contains(KEY_TOKEN)
   const claudeOn = Keychain.contains(KEY_CLAUDE_ON)
+  const isCompactNow = prefs.layout === "compact"
   const a = new Alert()
-  a.title = "Agent 额度小组件"
-  a.message = "手机直连（不靠电脑）：Codex " + (codexOn ? "已开启" : "未开启") + "，Claude " + (claudeOn ? "已开启" : "未开启")
-  a.addAction("刷新并预览")
-  a.addAction("开启 Codex 手机直连（登录 ChatGPT）")
-  a.addAction("开启 Claude 手机直连（登录 Claude）")
-  if (codexOn || claudeOn) a.addDestructiveAction("关闭手机直连")
-  a.addCancelAction("只预览")
+  a.title = i18n("Agent 额度小组件", "Agent Widget")
+  a.message = i18n("排版：", "Layout: ") + (isCompactNow ? i18n("紧凑嵌套双环（每家 1 环）", "Compact (one ring per service)") : i18n("展开分组（自动折行）", "Grouped (wraps automatically)"))
+    + i18n("\n手机直连：Codex ", "\nPhone-only: Codex ") + (codexOn ? i18n("已开启", "on") : i18n("未开启", "off")) + i18n("，Claude ", ", Claude ") + (claudeOn ? i18n("已开启", "on") : i18n("未开启", "off"))
+  a.addAction(i18n("刷新并预览", "Refresh & Preview"))
+  a.addAction(i18n("查看详细刷新时间与省额建议", "Details & Tips"))
+  a.addAction(isCompactNow ? i18n("切换排版 → 展开分组（每家 2 环）", "Switch Layout → Grouped (2 rings per service)") : i18n("切换排版 → 紧凑嵌套双环（每家 1 环）", "Switch Layout → Compact (1 ring per service)"))
+  a.addAction(i18n("开启 Codex 手机直连（登录 ChatGPT）", "Connect Codex on This Phone (sign in to ChatGPT)"))
+  a.addAction(i18n("开启 Claude 手机直连（登录 Claude）", "Connect Claude on This Phone (sign in to Claude)"))
+  if (codexOn || claudeOn) a.addDestructiveAction(i18n("关闭手机直连", "Disconnect"))
+  a.addCancelAction(i18n("只预览", "Preview Only"))
   const choice = await a.presentSheet()
 
-  if (choice === 1) await showLogin("https://chatgpt.com/auth/login")
-  if (choice === 2) await showLogin("https://claude.ai/login")
-  if (choice === 3) {
+  if (choice === 1) {
+    // 稍后在构建完 PROVIDERS 后展示详情列表
+    prefs.__showDetail = true
+  }
+  if (choice === 2) {
+    prefs.layout = isCompactNow ? "grouped" : "compact"
+    savePrefs(prefs)
+  }
+  if (choice === 3) await showLogin("https://chatgpt.com/auth/login")
+  if (choice === 4) await showLogin("https://claude.ai/login")
+  if (choice === 5) {
     if (Keychain.contains(KEY_TOKEN)) Keychain.remove(KEY_TOKEN)
     if (Keychain.contains(KEY_ACCOUNT)) Keychain.remove(KEY_ACCOUNT)
     if (Keychain.contains(KEY_CLAUDE_ON)) Keychain.remove(KEY_CLAUDE_ON)
     phone = {}
     savePhone(phone)
-    await tell("已关闭手机直连", "已删除本机钥匙串里的 Codex 令牌和手机查到的数据。以后只显示电脑同步的数据。")
+    await tell(i18n("已关闭手机直连", "Disconnected"), i18n("已删除本机钥匙串里的 Codex 令牌和手机查到的数据。以后只显示电脑同步的数据。", "Deleted the Codex token from this phone's Keychain and the data it fetched. Only data synced from your computer will show from now on."))
   }
-  if (choice === 0 || choice === 1 || choice === 2) {
-    if (codexOn || choice === 1) {
+  if (choice === 0 || choice === 3 || choice === 4) {
+    if (codexOn || choice === 3) {
       const x = await refreshCodexWeb(phone)
-      if (choice === 1) {
+      if (choice === 3) {
         if (x && x.ok) {
           const exp = tokenExpiry(Keychain.get(KEY_TOKEN))
-          await tell("Codex 手机直连已开启", "小组件会在后台自己刷新 Codex。" + (exp ? "\n登录大约在 " + new Date(exp * 1000).toLocaleString() + " 过期，到时候打开一次 Scriptable 运行 AgentUsage 就会续上。" : ""))
+          await tell(i18n("Codex 手机直连已开启", "Codex connected on this phone"), i18n("小组件会在后台自己刷新 Codex。", "The widget will refresh Codex in the background.") + (exp ? i18n("\n登录大约在 ", "\nYour sign-in expires around ") + new Date(exp * 1000).toLocaleString() + i18n(" 过期，到时候打开一次 Scriptable 运行 AgentUsage 就会续上。", ". When it does, open Scriptable and run AgentUsage once to renew it.") : ""))
         } else {
-          await tell("没有开启成功", ((x && x.err) || "未知原因") + "\n请用邮箱登录 ChatGPT 后再试一次。")
+          await tell(i18n("没有开启成功", "Couldn't connect"), ((x && x.err) || i18n("未知原因", "Unknown reason")) + i18n("\n请用邮箱登录 ChatGPT 后再试一次。", "\nSign in to ChatGPT with your email and try again."))
         }
       }
     }
-    if (claudeOn || choice === 2) {
+    if (claudeOn || choice === 4) {
       const c = await refreshClaudeWeb(phone)
-      if (choice === 2) {
+      if (choice === 4) {
         if (c && c.ok) {
           Keychain.set(KEY_CLAUDE_ON, "1")
-          await tell("Claude 手机直连已开启", "Claude 只在打开 Scriptable 运行 AgentUsage 时刷新，小组件显示最近一次的结果。")
+          await tell(i18n("Claude 手机直连已开启", "Claude connected on this phone"), i18n("Claude 只在打开 Scriptable 运行 AgentUsage 时刷新，小组件显示最近一次的结果。", "Claude only refreshes when you run AgentUsage in Scriptable. The widget shows the latest result."))
         } else {
-          await tell("没有开启成功", ((c && c.err) || "未知原因") + "\n请用邮箱登录 Claude 后再试一次。")
+          await tell(i18n("没有开启成功", "Couldn't connect"), ((c && c.err) || i18n("未知原因", "Unknown reason")) + i18n("\n请用邮箱登录 Claude 后再试一次。", "\nSign in to Claude with your email and try again."))
         }
       }
     }
@@ -287,10 +323,52 @@ for (const k of ["claude", "codex"]) {
 
 const CLAY = new Color("#D97757")
 const BLUE = new Color("#4C8DF6")
+const PURPLE = new Color("#9E73FA")     // Antigravity 3P（第三方模型独立桶）
 const GREEN = new Color("#30D158")
-const SILVER = new Color("#DCE0EA")   // Codex（ChatGPT）用浅银灰
+const SILVER = new Color("#DCE0EA")     // Codex（ChatGPT）用浅银灰
 const RED = new Color("#FF453A")
+const TEAL = new Color("#38C7BF")       // Muse
+const CURSOR_C = new Color("#8FB8FF")   // Cursor
+const WINDSURF_C = new Color("#14CCB8") // Windsurf
+const TRAE_C = new Color("#FC5770")     // Trae
+const GROK_C = new Color("#F29E40")     // GrokBot
+const KIMI_C = new Color("#40B8FF")     // Kimi
+const MINIMAX_C = new Color("#FA6B85")  // MiniMax
+const GLM_C = new Color("#5C80FA")      // 智谱 GLM
+const DEEPSEEK_C = new Color("#4D9EFA") // DeepSeek
+const SILICON_C = new Color("#9470FA")  // 硅基流动
+const WB_C = new Color("#1FC78F")       // WorkBuddy
+const COPILOT_C = new Color("#73DBAD")  // Copilot
+const OR_C = new Color("#F5AD3D")       // OpenRouter
 const now = Date.now() / 1000
+
+function fmtMoney(v, cur) {
+  if (v == null) return ""
+  const sym = String(cur || "CNY").toUpperCase() === "CNY" ? "¥" : "$"
+  return v >= 100 ? `${sym}${Math.round(v)}` : `${sym}${v.toFixed(1)}`
+}
+
+function winObj(d, key) {
+  const w = (d || {})[key]
+  if (!w || num(w.used_percentage) == null) return null
+  const reset = num(w.resets_at)
+  const used = num(w.used_percentage)
+  return { pct: reset != null && now > reset ? 100 : Math.max(0, Math.min(100, 100 - used)), reset }
+}
+
+function formatExactReset(t) {
+  if (t == null) return i18n("暂无重置时间", "No reset time yet")
+  if (now >= t) return i18n("已重置", "Reset")
+  const d = new Date(t * 1000)
+  const today = new Date()
+  const pad = n => (n < 10 ? "0" : "") + n
+  const hm = `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate()
+  if (sameDay(d, today)) return i18n(`今天 ${hm}`, `Today ${hm}`)
+  const tmr = new Date(today.getTime() + 86400000)
+  if (sameDay(d, tmr)) return i18n(`明天 ${hm}`, `Tomorrow ${hm}`)
+  return i18n(`${d.getMonth() + 1}月${d.getDate()}日 ${hm}`, `${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${hm}`)
+}
 
 function num(v) {
   if (v === null || v === undefined) return null
@@ -301,11 +379,11 @@ function num(v) {
 function countdown(t) {
   if (t == null) return ""
   const s = Math.floor(t - now)
-  if (0 >= s) return "已重置"
+  if (0 >= s) return i18n("已重置", "Reset")
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60)
-  if (h >= 24) return `${Math.floor(h / 24)}天${h % 24}时后`
-  if (h > 0) return `${h}时${m}分后`
-  return `${m}分后`
+  if (h >= 24) return i18n(`${Math.floor(h / 24)}天${h % 24}时后`, `${Math.floor(h / 24)}d ${h % 24}h`)
+  if (h > 0) return i18n(`${h}时${m}分后`, `${h}h ${m}m`)
+  return i18n(`${m}分后`, `${m}m`)
 }
 
 function claude(key) {
@@ -325,17 +403,16 @@ function codex(key) {
   return { pct: reset != null && now > reset ? 100 : Math.max(0, 100 - num(w.used_percentage)), reset }
 }
 
-function gemini(match) {
+function agBucket(prefix, match) {
   const g = data.gemini || {}
   const q = g.quota || {}
   const updated = num(g.updated) || 0
   const keys = Object.keys(q).sort()
-  const hit = (k, needGemini) => {
-    const l = k.toLowerCase()
-    return (!needGemini || l.includes("gemini")) && match.some(m => l.includes(m))
-  }
-  const k = keys.find(k => hit(k, true)) || keys.find(k => hit(k, false))
-  if (!k) return { pct: null, reset: null }
+  const k = keys.find(key => {
+    const l = key.toLowerCase()
+    return l.includes(prefix) && match.some(m => l.includes(m))
+  })
+  if (!k) return null
   const b = q[k]
   let pct = num(b.remaining_fraction)
   pct = pct == null ? null : pct * 100
@@ -348,7 +425,7 @@ function gemini(match) {
   } else if (num(b.reset_in_seconds) != null) {
     reset = updated + num(b.reset_in_seconds)
   }
-  if (reset != null && now > reset) reset = null   // 过期的重置时间不显示，比例照用
+  if (reset != null && now > reset) reset = null
   return { pct, reset }
 }
 
@@ -387,76 +464,291 @@ function ringImage(pct, color, track) {
   return ctx.getImage()
 }
 
+// 画嵌套双环（Apple Watch 健身环风：外环 5h + 内环 周）
+function nestedRingImage(outerPct, innerPct, color, track) {
+  const S = 120, c = S / 2
+  const outerW = 11.5, outerR = (S - outerW) / 2 - 1
+  const innerW = 9.0, innerR = outerR - outerW / 2 - innerW / 2 - 5
+  const ctx = new DrawContext()
+  ctx.size = new Size(S, S)
+  ctx.opaque = false
+  ctx.respectScreenScale = true
+
+  const drawArc = (radius, lw, to, col, caps) => {
+    const pts = []
+    const n = Math.max(2, Math.ceil(to * 150))
+    for (let i = 0; n >= i; i++) {
+      const a = -Math.PI / 2 + 2 * Math.PI * (to * i / n)
+      pts.push(new Point(c + radius * Math.cos(a), c + radius * Math.sin(a)))
+    }
+    const p = new Path()
+    p.addLines(pts)
+    ctx.addPath(p)
+    ctx.setStrokeColor(col)
+    ctx.setLineWidth(lw)
+    ctx.strokePath()
+    if (caps) {
+      ctx.setFillColor(col)
+      for (const t of [0, to]) {
+        const a = -Math.PI / 2 + 2 * Math.PI * t
+        ctx.fillEllipse(new Rect(c + radius * Math.cos(a) - lw / 2, c + radius * Math.sin(a) - lw / 2, lw, lw))
+      }
+    }
+  }
+
+  drawArc(outerR, outerW, 1, new Color("#ffffff", track == null ? 0.12 : track), false)
+  if (outerPct != null && outerPct > 0) {
+    const f = Math.min(1, outerPct / 100)
+    drawArc(outerR, outerW, f, 20 >= outerPct ? RED : color, true)
+  }
+
+  drawArc(innerR, innerW, 1, new Color("#ffffff", 0.09), false)
+  if (innerPct != null && innerPct > 0) {
+    const f = Math.min(1, innerPct / 100)
+    const innerCol = 20 >= innerPct ? RED : new Color(color.hex, 0.70)
+    drawArc(innerR, innerW, f, innerCol, true)
+  }
+  return ctx.getImage()
+}
+
 const charging = Device.isCharging()
 const c5 = claude("five_hour"), c7 = claude("seven_day")
-const g5 = gemini(["5h", "five"]), gw = gemini(["week", "7d"])
-// 每一家的显示信息。has = 有没有数据；没数据的家默认不显示
+const NONE = { pct: null, reset: null }
+const g5 = agBucket("gemini", ["5h", "five"]) || NONE, gw = agBucket("gemini", ["week", "7d"]) || NONE
+const a5 = agBucket("3p", ["5h", "five"]), aw = agBucket("3p", ["week", "7d"])
 const CODE = "chevron.left.forwardslash.chevron.right"
 const x5 = codex("five_hour"), xw = codex("weekly")
-const NONE = { pct: null, reset: null }
-const PROVIDERS = {
-  claude: { name: "Claude", short: "Cl", color: CLAY, sym: "asterisk",
-            say: GREETINGS.claude.medium, inline: GREETINGS.claude.lock,
-            has: c5.pct != null || c7.pct != null, rings: [["5h", c5], ["7天", c7]] },
-  gemini: { name: "Gemini", short: "Ge", color: BLUE, sym: "sparkle",
-            say: GREETINGS.gemini.medium, inline: GREETINGS.gemini.lock,
-            has: g5.pct != null || gw.pct != null, rings: [["5h", g5], ["周", gw]] },
-  codex:  { name: "Codex", short: "Cx", color: SILVER, sym: CODE,
-            say: GREETINGS.codex.medium, inline: GREETINGS.codex.lock,
-            has: !!(x5 || xw),
-            // 免费账号可能只有一个窗口，只显示有的那个
-            rings: (x5 || xw) ? [["5h", x5], ["周", xw]].filter(r => r[1]) : [["5h", NONE], ["周", NONE]] },
-}
-const ALL = ["claude", "gemini", "codex"]
 
-// 想自己选显示哪几家：长按小组件 → 编辑小组件 → Parameter，填名字，用空格或逗号隔开，按填的顺序显示。
-// 例如 “iphone claude codex” 或只填 “codex”。不填就自动：哪家有数据显示哪家，再加上 iPhone 电量。
+function buildExtraProvider(k) {
+  const d = data[k] || {}
+  const rings = []
+  if (k === "muse") {
+    const u = d.usage || {}
+    const st = String(u.state || "").toUpperCase()
+    const w = winObj(d, "usage")
+    if (st === "UNLIMITED") rings.push([i18n("额度", "Quota"), { pct: 100, reset: num(u.resets_at), valueText: i18n("不限", "∞") }])
+    else if (w) rings.push([i18n("额度", "Quota"), w])
+  } else if (k === "cursor") {
+    const m = winObj(d, "monthly")
+    if (d.is_unlimited === true) rings.push([i18n("套餐", "Plan"), { pct: 100, reset: num(d.resets_at), valueText: i18n("不限", "∞") }])
+    else if (m) rings.push([i18n("月额", "Monthly"), m])
+    else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    const od = d.on_demand || {}
+    if (od.enabled === true && num(od.used_usd) != null && (num(od.used_usd) > 0 || num(od.limit_usd) > 0)) {
+      const lim = num(od.limit_usd), used = num(od.used_usd)
+      const pct = lim && lim > 0 ? Math.max(0, Math.min(100, (1 - used / lim) * 100)) : 100
+      const rem = num(od.remaining_usd) != null ? num(od.remaining_usd) : (lim ? Math.max(0, lim - used) : used)
+      rings.push([i18n("按量", "On-Demand"), { pct, reset: null, valueText: fmtMoney(rem, "USD") }])
+    }
+  } else if (k === "windsurf") {
+    const day = winObj(d, "daily"), wk = winObj(d, "weekly")
+    if (day) rings.push([i18n("日额", "Daily"), day])
+    if (wk) rings.push([i18n("周额", "Weekly"), wk])
+    if (!rings.length && num(d.remaining_pct) != null) rings.push([i18n("额度", "Quota"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+  } else if (k === "trae") {
+    const m = winObj(d, "monthly")
+    if (m) rings.push([i18n("月额", "Monthly"), m])
+    else if (num(d.remaining_requests) != null) {
+      const rem = num(d.remaining_requests), tot = num(d.total_requests)
+      const pct = num(d.remaining_pct) != null ? num(d.remaining_pct) : (tot && tot > 0 ? Math.max(0, Math.min(100, rem / tot * 100)) : 100)
+      rings.push([i18n("快请", "Fast"), { pct, reset: num(d.resets_at), valueText: `${Math.round(rem)}` }])
+    } else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    if (num(d.balance) != null) rings.push([rings.length ? i18n("余额", "Balance") : i18n("月额", "Monthly"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: num(d.resets_at), valueText: fmtMoney(num(d.balance), d.currency || "USD") }])
+  } else if (k === "grokbot") {
+    const wk = winObj(d, "weekly")
+    if (wk) rings.push([i18n("周池", "Weekly"), wk])
+    else if (num(d.remaining_pct) != null && num(d.balance) == null) rings.push([i18n("周池", "Weekly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    if (num(d.balance) != null) rings.push([rings.length ? i18n("加量", "Top-up") : i18n("余额", "Balance"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: null, valueText: fmtMoney(num(d.balance), d.currency || "USD") }])
+  } else if (k === "workbuddy") {
+    if (num(d.remaining_credits) != null || num(d.remaining_pct) != null) {
+      const rem = num(d.remaining_credits), pct = num(d.remaining_pct) != null ? num(d.remaining_pct) : 100
+      rings.push([i18n("积分", "Credits"), { pct, reset: num(d.resets_at), valueText: rem != null ? `${Math.round(rem)}` : null }])
+    }
+  } else if (k === "kimi" || k === "minimax" || k === "glm") {
+    const w5 = winObj(d, "five_hour"), ww = winObj(d, "weekly") || winObj(d, "secondary")
+    if (w5) rings.push(["5h", w5])
+    if (ww) rings.push([i18n("周", "Week"), ww])
+    if (!rings.length && num(d.balance) != null) {
+      rings.push([i18n("余额", "Balance"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: null, valueText: fmtMoney(num(d.balance), d.currency || "CNY") }])
+    }
+  } else if (k === "deepseek" || k === "siliconflow" || k === "openrouter") {
+    if (num(d.balance) != null) {
+      const cur = d.currency || (k === "openrouter" ? "USD" : "CNY")
+      rings.push([i18n("余额", "Balance"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: null, valueText: fmtMoney(num(d.balance), cur) }])
+    }
+  } else if (k === "copilot") {
+    const p = winObj(d, "premium"), ch = winObj(d, "chat")
+    if (p) rings.push([i18n("高级", "Premium"), p])
+    if (ch) rings.push([i18n("对话", "Chat"), ch])
+  }
+  return rings
+}
+
+const PROVIDERS = {
+  claude:      { name: "Claude",     short: "Cl", color: CLAY,       sym: "asterisk",                    say: SAY.claude.medium, inline: SAY.claude.lock, has: c5.pct != null || c7.pct != null, rings: [["5h", c5], [i18n("7天", "7d"), c7]] },
+  gemini:      { name: "Gemini",     short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: g5.pct != null || gw.pct != null, rings: [["5h", g5], [i18n("周", "Week"), gw]] },
+  ag3p:        { name: "AG 3P",      short: "3P", color: PURPLE,     sym: "sparkles",                    say: "", inline: "", has: !!(a5 || aw), rings: (a5 || aw) ? [["5h", a5], [i18n("周", "Week"), aw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
+  codex:       { name: "Codex",      short: "Cx", color: SILVER,     sym: CODE,                          say: SAY.codex.medium, inline: SAY.codex.lock, has: !!(x5 || xw), rings: (x5 || xw) ? [["5h", x5], [i18n("周", "Week"), xw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
+  muse:        { name: "Muse",       short: "Mu", color: TEAL,       sym: "wand.and.stars",              say: "", inline: "", rings: buildExtraProvider("muse") },
+  cursor:      { name: "Cursor",     short: "Cu", color: CURSOR_C,   sym: "cursorarrow.rays",            say: "", inline: "", rings: buildExtraProvider("cursor") },
+  windsurf:    { name: "Windsurf",   short: "Ws", color: WINDSURF_C, sym: "wind",                        say: "", inline: "", rings: buildExtraProvider("windsurf") },
+  trae:        { name: "Trae",       short: "Tr", color: TRAE_C,     sym: "bolt.horizontal.fill",        say: "", inline: "", rings: buildExtraProvider("trae") },
+  grokbot:     { name: "GrokBot",    short: "Gk", color: GROK_C,     sym: "atom",                        say: "", inline: "", rings: buildExtraProvider("grokbot") },
+  kimi:        { name: "Kimi",       short: "Km", color: KIMI_C,     sym: "moon.stars.fill",             say: "", inline: "", rings: buildExtraProvider("kimi") },
+  minimax:     { name: "MiniMax",    short: "MM", color: MINIMAX_C,  sym: "waveform.circle.fill",        say: "", inline: "", rings: buildExtraProvider("minimax") },
+  glm:         { name: i18n("智谱GLM", "Zhipu GLM"),    short: "GL", color: GLM_C,      sym: "cube.fill",                   say: "", inline: "", rings: buildExtraProvider("glm") },
+  deepseek:    { name: "DeepSeek",   short: "DS", color: DEEPSEEK_C, sym: "magnifyingglass.circle.fill", say: "", inline: "", rings: buildExtraProvider("deepseek") },
+  siliconflow: { name: i18n("硅基流动", "SiliconFlow"),   short: "SF", color: SILICON_C,  sym: "cpu.fill",                    say: "", inline: "", rings: buildExtraProvider("siliconflow") },
+  workbuddy:   { name: "WorkBuddy",  short: "WB", color: WB_C,       sym: "briefcase.fill",              say: "", inline: "", rings: buildExtraProvider("workbuddy") },
+  copilot:     { name: "Copilot",    short: "CP", color: COPILOT_C,  sym: "cpu",                         say: "", inline: "", rings: buildExtraProvider("copilot") },
+  openrouter:  { name: "OpenRouter", short: "OR", color: OR_C,       sym: "arrow.triangle.branch",       say: "", inline: "", rings: buildExtraProvider("openrouter") },
+}
+const ALL = ["claude", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
+ALL.forEach(k => {
+  const pv = PROVIDERS[k]
+  if (pv.has === undefined) pv.has = pv.rings.length > 0
+  pv.accountCount = 1
+})
+
+// 多账号汇总：角标显示 ×N，主环自动展示余量最足的账号
+const insAllGlobal = (data.insights && data.insights.providers) || {}
+ALL.forEach(k => {
+  const ins = insAllGlobal[k]
+  if (!ins || !Array.isArray(ins.accounts) || !ins.accounts.length) return
+  const pv = PROVIDERS[k]
+  pv.accountCount = Math.max(1, num(ins.account_count) || ins.accounts.filter(a => a.primary_pct != null || a.secondary_pct != null).length)
+  const best = ins.best_account
+  if (best) {
+    pv.has = true
+    if (best.id !== "default" || !pv.rings.length || pv.rings.every(r => r[1].pct == null)) {
+      const promoted = [[best.primary_label || i18n("额度", "Quota"), { pct: num(best.primary_pct), reset: num(best.reset_at), valueText: best.value_text || null }]]
+      if (num(best.secondary_pct) != null && best.secondary_label) {
+        promoted.push([best.secondary_label, { pct: num(best.secondary_pct), reset: num(best.reset_at) }])
+      }
+      pv.rings = promoted
+    }
+  }
+})
+
+// 如果用户刚才点了「查看详细刷新时间与省额建议」，弹出可选择的各家详情
+if (!config.runsInWidget && prefs.__showDetail) {
+  delete prefs.__showDetail
+  const insAll = (data.insights && data.insights.providers) || {}
+  const pick = new Alert()
+  pick.title = i18n("选择要查看的 AI", "Choose a service")
+  const keys = ALL.filter(k => PROVIDERS[k].has)
+  const list = keys.length ? keys : ALL
+  list.forEach(k => pick.addAction(PROVIDERS[k].name))
+  pick.addCancelAction(i18n("返回", "Back"))
+  const idx = await pick.presentSheet()
+  if (idx >= 0 && idx < list.length) {
+    const k = list[idx], pv = PROVIDERS[k], ins = insAll[k] || {}
+    const lines = []
+    pv.rings.forEach(r => {
+      const p = r[1].valueText ? r[1].valueText : (r[1].pct == null ? i18n("暂无", "No data") : i18n(`剩 ${Math.round(r[1].pct)}%`, `${Math.round(r[1].pct)}% left`))
+      const cd = countdown(r[1].reset)
+      lines.push(i18n(`• ${r[0]}：${p}\n  重置：${formatExactReset(r[1].reset)}${cd ? "（" + cd + "）" : ""}`, `• ${r[0]}: ${p}\n  Resets: ${formatExactReset(r[1].reset)}${cd ? " (in " + cd + ")" : ""}`))
+    })
+    if (ins.accounts && ins.accounts.length >= 2) {
+      lines.push(i18n(`\n【多账号明细（共 ${ins.accounts.length} 个号）】`, `\n[Accounts (${ins.accounts.length})]`))
+      ins.accounts.forEach(a => {
+        const tag = a.is_best ? i18n(" [最优]", " [best]") : ""
+        const val = a.value_text ? a.value_text : (a.primary_pct != null ? i18n(`${a.primary_label} 剩 ${Math.round(a.primary_pct)}%`, `${a.primary_label} ${Math.round(a.primary_pct)}% left`) : i18n("待同步", "Syncing"))
+        lines.push(i18n(`• ${a.label}${tag}：${val}`, `• ${a.label}${tag}: ${val}`))
+      })
+    }
+    if (ins.surfaces && ins.surfaces.length) {
+      lines.push(i18n("\n【近 7 天端别占比（含 Claude Duet）】", "\n[Usage by app, last 7 days (incl. Claude Duet)]"))
+      ins.surfaces.forEach(s => lines.push(i18n(`• ${s.label}：${s.pct}%${s.detail ? " (" + s.detail + ")" : ""}`, `• ${s.label}: ${s.pct}%${s.detail ? " (" + s.detail + ")" : ""}`)))
+    }
+    if (ins.breakdown && ins.breakdown.length) {
+      lines.push(i18n("\n【近 7 天消耗分布】", "\n[Where your quota went, last 7 days]"))
+      ins.breakdown.forEach(b => lines.push(i18n(`• ${b.label}：${b.pct}%${b.detail ? " (" + b.detail + ")" : ""}`, `• ${b.label}: ${b.pct}%${b.detail ? " (" + b.detail + ")" : ""}`)))
+    }
+    if (ins.models && ins.models.length) {
+      lines.push(i18n("• 模型：", "• Models: ") + ins.models.map(m => `${m.label} ${m.pct}%`).join(" / "))
+    }
+    if (ins.tips && ins.tips.length) {
+      lines.push(i18n("\n【省额度建议】", "\n[Tips to save quota]"))
+      ins.tips.forEach(t => lines.push("• " + t))
+    }
+    await tell(i18n(`${pv.name} 额度详情`, `${pv.name} Details`), lines.join("\n"))
+  }
+}
+
+// 想自己选显示哪几家或排版：长按小组件 → 编辑小组件 → Parameter，填名字，用空格或逗号隔开。
+// 例如 “compact iphone claude codex” 或只填 “codex”。写 compact 用嵌套双环，写 grouped 用展开分组。
 const param = String((typeof args !== "undefined" && args.widgetParameter) || "").toLowerCase()
-const want = param.split(/[^a-z]+/).filter(Boolean)
+const want = param.split(/[^a-z0-9]+/).filter(Boolean).map(k => k === "3p" ? "ag3p" : k)
+const isCompact = want.includes("compact") ? true : (want.includes("grouped") ? false : prefs.layout === "compact")
 let order = want.filter(k => PROVIDERS[k])
 let showPhone = want.includes("iphone")
 if (!order.length && !showPhone) {
   showPhone = true
   order = ALL.filter(k => PROVIDERS[k].has)
-  if (!order.length) order = ALL   // 一家数据都没有（刚装好）：全部显示“—”，让人知道支持哪几家
+  if (!order.length) order = ["claude", "gemini", "codex"]
 }
 
 // 按家分组：组名只写一次（彩色），每个圆环下面只写窗口（5h / 7天 / 周）
 const groups = []
-if (showPhone) groups.push({ name: "iPhone", color: GREEN, rings: [{ label: charging ? "充电中" : "电量", sym: charging ? "bolt.fill" : "iphone", pct: Device.batteryLevel() * 100, reset: null }] })
+if (showPhone) groups.push({ name: "iPhone", color: GREEN, isDevice: true, sym: charging ? "bolt.fill" : "iphone",
+  rings: [{ label: charging ? i18n("充电中", "Charging") : i18n("电量", "Battery"), sym: charging ? "bolt.fill" : "iphone", pct: Device.batteryLevel() * 100, reset: null }] })
 order.forEach(k => {
   const pv = PROVIDERS[k]
-  groups.push({ name: pv.name, color: pv.color, rings: pv.rings.map(r => ({ label: r[0], sym: pv.sym, pct: r[1].pct, reset: r[1].reset })) })
+  groups.push({ name: pv.name, color: pv.color, isDevice: false, sym: pv.sym, accountCount: pv.accountCount || 1,
+    rings: pv.rings.map(r => ({ label: r[0], sym: pv.sym, pct: r[1].pct, reset: r[1].reset, valueText: r[1].valueText || null })) })
 })
 // 底部欢迎语和锁屏文字行：只说显示出来的那几家
 const TALK = ["gemini", "claude", "codex"].filter(k => order.includes(k))
-// 按小组件实际宽度算圆环大小：小号不被裁，中号不挤在中间
-const isSmall = (config.widgetFamily || "") === "small"
+// 按小组件实际宽度算圆环大小：小号/中号/大号自适应，多 AI 自动折行
+const wf = config.widgetFamily || ""
+const isSmall = wf === "small"
+const isLarge = wf === "large"
 if (isSmall) {
-  // 小号最多放 3 个圆环，多的按顺序省掉（想看全部用中号）
-  let left = 3
-  groups.forEach(g => { g.rings = g.rings.slice(0, Math.max(0, left)); left -= g.rings.length })
-  for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].rings.length) groups.splice(i, 1)
+  if (isCompact) {
+    groups.splice(3)   // 嵌套双环模式：小号可以完整放 3 家（含 5h+周）
+  } else {
+    let left = 3
+    groups.forEach(g => { g.rings = g.rings.slice(0, Math.max(0, left)); left -= g.rings.length })
+    for (let i = groups.length - 1; i >= 0; i--) if (!groups[i].rings.length) groups.splice(i, 1)
+  }
 }
-const total = groups.reduce((n, g) => n + g.rings.length, 0)
-// 各尺寸屏幕上小组件的宽度（单位是点），宁可偏小一点，保证不裁边
+
+function splitRows(list, maxUnits, countFn) {
+  const tot = list.reduce((n, g) => n + countFn(g), 0)
+  if (tot <= maxUnits || list.length <= 1) return [list]
+  const half = Math.ceil(tot / 2)
+  let best = 1, bestDiff = 999, acc = 0
+  for (let i = 0; i < list.length - 1; i++) {
+    acc += countFn(list[i])
+    const diff = Math.abs(acc - half)
+    if (diff < bestDiff) { bestDiff = diff; best = i + 1 }
+  }
+  return [list.slice(0, best), list.slice(best)]
+}
+
 const SW = Device.screenSize().width
 const WIDGET_W = SW >= 414 ? (isSmall ? 169 : 360)
   : SW >= 390 ? (isSmall ? 158 : 338)
   : SW >= 375 ? (isSmall ? 155 : 329)
   : (isSmall ? 141 : 292)
+
+const unitFn = g => isCompact ? 1 : g.rings.length
+const maxPerRow = isSmall ? 3 : (isLarge ? 5 : (isCompact ? 6 : 7))
+const rows = isSmall ? [groups] : splitRows(groups, maxPerRow, unitFn)
+const maxRowUnits = Math.max(1, ...rows.map(r => r.reduce((n, g) => n + unitFn(g), 0)))
+const maxRowGroups = Math.max(1, ...rows.map(r => r.length))
+const twoRows = rows.length > 1
+
 const PAD = 6
-const INNER = 2                                   // 同一家两个圆环之间
-const innerGaps = groups.reduce((n, g) => n + Math.max(0, g.rings.length - 1) * INNER, 0)
-const MIN_GAP = isSmall ? 4 : 6                    // 不同家之间至少留多少
-const avail = WIDGET_W - PAD * 2 - innerGaps - MIN_GAP * Math.max(0, groups.length - 1)
-const COL_W = Math.max(30, Math.min(70, Math.floor(avail / Math.max(1, total))))
-const RING = Math.max(28, Math.min(52, COL_W - 8))
-const ICON = Math.round(RING * 0.38)
-// 剩下的宽度平均分到两边和各家之间，让整排铺开
-const spare = avail - COL_W * total
-const GAP = MIN_GAP + Math.max(0, Math.floor(spare / (groups.length + 1)))
-const many = 50 > COL_W   // 列窄时倒计时去掉“后”字、字号小一点
+const INNER = 2
+const MIN_GAP = isSmall ? 4 : (isCompact ? 6 : 8)
+const innerGapsEst = isCompact ? 0 : Math.max(0, maxRowUnits - maxRowGroups) * INNER
+const avail = WIDGET_W - PAD * 2 - innerGapsEst - MIN_GAP * Math.max(0, maxRowGroups - 1)
+const COL_W = Math.max(30, Math.min(isCompact ? 68 : 66, Math.floor(avail / maxRowUnits)))
+const RING = Math.max(28, Math.min(twoRows && !isLarge ? 38 : 52, COL_W - 6))
+const ICON = Math.round(RING * (isCompact ? 0.28 : 0.38))
+const many = 50 > COL_W
 
 function centeredText(parent, text, font, color) {
   const s = parent.addStack()
@@ -471,64 +763,110 @@ function centeredText(parent, text, font, color) {
 
 const w = new ListWidget()
 w.backgroundColor = new Color("#1C1C1E")
-w.setPadding(12, PAD, 12, PAD)
+w.setPadding(twoRows && !isLarge ? 8 : 12, PAD, twoRows && !isLarge ? 8 : 12, PAD)
 w.refreshAfterDate = new Date(Date.now() + 10 * 60 * 1000)
 
-const row = w.addStack()
-row.layoutHorizontally()
-row.topAlignContent()
-row.addSpacer()
+rows.forEach((rowGroups, rIdx) => {
+  if (rIdx > 0) w.addSpacer(isLarge ? 16 : 6)
+  const rowUnits = rowGroups.reduce((n, g) => n + unitFn(g), 0)
+  const rowInner = isCompact ? 0 : rowGroups.reduce((n, g) => n + Math.max(0, g.rings.length - 1) * INNER, 0)
+  const spare = Math.max(0, WIDGET_W - PAD * 2 - rowInner - COL_W * rowUnits - MIN_GAP * Math.max(0, rowGroups.length - 1))
+  const GAP = MIN_GAP + Math.floor(spare / (rowGroups.length + 1))
 
-groups.forEach((g, gi) => {
-  if (gi > 0) row.addSpacer(GAP)
-  const n = g.rings.length
-  const gs = row.addStack()
-  gs.layoutVertically()
+  const row = w.addStack()
+  row.layoutHorizontally()
+  row.topAlignContent()
+  row.addSpacer()
 
-  // 组名（彩色，跨这一组的所有圆环居中）
-  const head = gs.addStack()
-  head.size = new Size(n * COL_W + (n - 1) * 2, 0)
-  head.addSpacer()
-  const ht = head.addText(g.name)
-  ht.font = Font.semiboldSystemFont(10)
-  ht.textColor = g.color
-  ht.lineLimit = 1
-  ht.minimumScaleFactor = 0.6
-  head.addSpacer()
-  gs.addSpacer(5)
+  if (isCompact) {
+    rowGroups.forEach((g, gi) => {
+      if (gi > 0) row.addSpacer(GAP)
+      const col = row.addStack()
+      col.layoutVertically()
+      col.size = new Size(COL_W, 0)
+      col.centerAlignContent()
 
-  const rr = gs.addStack()
-  rr.layoutHorizontally()
-  g.rings.forEach((it, i) => {
-    if (i > 0) rr.addSpacer(2)
-    const col = rr.addStack()
-    col.layoutVertically()
-    col.size = new Size(COL_W, 0)
-    col.centerAlignContent()   // 竖排时让圆环水平居中，不用左右空白撑（之前圆环右边会被裁掉）
+      const p1 = g.rings[0]
+      const p2 = g.rings.length >= 2 ? g.rings[1] : null
+      const ring = col.addStack()
+      ring.size = new Size(RING, RING)
+      ring.backgroundImage = p2
+        ? nestedRingImage(p1.pct, p2.pct, g.color)
+        : ringImage(p1.pct, g.color)
+      ring.centerAlignContent()
+      ring.addSpacer()
+      const sf = SFSymbol.named(g.sym) || SFSymbol.named("circle")
+      sf.applyMediumWeight()
+      const img = ring.addImage(sf.image)
+      const isz = p2 ? ICON : Math.round(RING * 0.38)
+      img.imageSize = new Size(isz, isz)
+      img.tintColor = Color.white()
+      ring.addSpacer()
 
-    const ring = col.addStack()
-    ring.size = new Size(RING, RING)
-    ring.backgroundImage = ringImage(it.pct, g.color)
-    ring.centerAlignContent()
-    ring.addSpacer()
-    const sf = SFSymbol.named(it.sym) || SFSymbol.named("circle")
-    sf.applyMediumWeight()
-    const img = ring.addImage(sf.image)
-    img.imageSize = new Size(ICON, ICON)
-    img.tintColor = Color.white()
-    ring.addSpacer()
+      col.addSpacer(3)
+      centeredText(col, p1.valueText || (p1.pct == null ? "—" : `${Math.round(p1.pct)}%`), Font.semiboldRoundedSystemFont(many ? 12 : 13), Color.white())
+      const titleTxt = (g.accountCount && g.accountCount > 1) ? `${g.name} ×${g.accountCount}` : g.name
+      centeredText(col, titleTxt, Font.semiboldSystemFont(9.5), g.color)
+      let subTxt = g.isDevice ? p1.label : (countdown(p1.reset) || " ")
+      let subCol = new Color("#ffffff", 0.45)
+      if (!g.isDevice && p2) {
+        subTxt = p2.label + (IS_ZH ? "" : " ") + (p2.pct == null ? "—" : `${Math.round(p2.pct)}%`)
+        if (p2.pct != null && 20 >= p2.pct) subCol = RED
+      }
+      centeredText(col, subTxt, Font.systemFont(8.5), subCol)
+    })
+  } else {
+    rowGroups.forEach((g, gi) => {
+      if (gi > 0) row.addSpacer(GAP)
+      const n = g.rings.length
+      const gs = row.addStack()
+      gs.layoutVertically()
 
-    col.addSpacer(4)
-    const cd = countdown(it.reset)
-    centeredText(col, it.pct == null ? "—" : `${Math.round(it.pct)}%`, Font.semiboldRoundedSystemFont(many ? 12 : 13), Color.white())
-    centeredText(col, it.label, Font.mediumSystemFont(9), new Color("#ffffff", 0.62))
-    centeredText(col, (many ? cd.replace("后", "") : cd) || " ", Font.systemFont(8), new Color("#ffffff", 0.42))
-  })
+      const head = gs.addStack()
+      head.size = new Size(n * COL_W + (n - 1) * INNER, 0)
+      head.addSpacer()
+      const ht = head.addText((g.accountCount && g.accountCount > 1) ? `${g.name} ×${g.accountCount}` : g.name)
+      ht.font = Font.semiboldSystemFont(10)
+      ht.textColor = g.color
+      ht.lineLimit = 1
+      ht.minimumScaleFactor = 0.6
+      head.addSpacer()
+      gs.addSpacer(twoRows && !isLarge ? 3 : 5)
+
+      const rr = gs.addStack()
+      rr.layoutHorizontally()
+      g.rings.forEach((it, i) => {
+        if (i > 0) rr.addSpacer(INNER)
+        const col = rr.addStack()
+        col.layoutVertically()
+        col.size = new Size(COL_W, 0)
+        col.centerAlignContent()
+
+        const ring = col.addStack()
+        ring.size = new Size(RING, RING)
+        ring.backgroundImage = ringImage(it.pct, g.color)
+        ring.centerAlignContent()
+        ring.addSpacer()
+        const sf = SFSymbol.named(it.sym) || SFSymbol.named("circle")
+        sf.applyMediumWeight()
+        const img = ring.addImage(sf.image)
+        img.imageSize = new Size(ICON, ICON)
+        img.tintColor = Color.white()
+        ring.addSpacer()
+
+        col.addSpacer(twoRows && !isLarge ? 2 : 4)
+        const cd = countdown(it.reset)
+        centeredText(col, it.valueText || (it.pct == null ? "—" : `${Math.round(it.pct)}%`), Font.semiboldRoundedSystemFont(many ? 11.5 : 13), Color.white())
+        centeredText(col, it.label, Font.mediumSystemFont(9), new Color("#ffffff", 0.62))
+        centeredText(col, (many ? cd.replace("后", "") : cd) || " ", Font.systemFont(8), new Color("#ffffff", 0.42))
+      })
+    })
+  }
+  row.addSpacer()
 })
-row.addSpacer()
 
 // 底部一行：两个 AI 各说一句；还没收到 Mac 的数据时显示同步提示
-const hasData = Object.keys(data.claude || {}).length + Object.keys(data.gemini || {}).length + Object.keys(data.codex || {}).length > 0
+const hasData = ALL.some(k => PROVIDERS[k].has)
 w.addSpacer(6)
 const talk = w.addStack()
 talk.layoutHorizontally()
@@ -542,7 +880,7 @@ if (phoneNotice) {
   t.minimumScaleFactor = 0.6
 } else if (hasData) {
   const say = (who, text, color) => {
-    const t = talk.addText(`${who}：${text}`)
+    const t = talk.addText(i18n(`${who}：${text}`, `${who}: ${text}`))
     t.font = Font.mediumSystemFont(9)
     t.textColor = color
     t.lineLimit = 1
@@ -553,7 +891,7 @@ if (phoneNotice) {
     say(PROVIDERS[k].name, PROVIDERS[k].say, PROVIDERS[k].color)
   })
 } else {
-  const t = talk.addText("还没有数据：等电脑同步，或在 App 里开启手机直连")
+  const t = talk.addText(i18n("还没有数据：等电脑同步，或在 App 里开启手机直连", "No data yet: wait for your computer to sync, or connect on this phone in the app"))
   t.lineLimit = 1
   t.minimumScaleFactor = 0.6
   t.font = Font.systemFont(9)

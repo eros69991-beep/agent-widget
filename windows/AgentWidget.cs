@@ -34,6 +34,13 @@ using System.Windows.Forms;
 
 namespace AgentWidget
 {
+    // 界面语言：系统显示语言是中文就显示中文，否则显示英文
+    static class I18n
+    {
+        public static readonly bool IsZh = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
+        public static string L(string zh, string en) { return IsZh ? zh : en; }
+    }
+
     // ===================== 小型 JSON 读写（不依赖额外的库） =====================
     static class Json
     {
@@ -261,11 +268,22 @@ namespace AgentWidget
         {
             if (t == null) return "";
             int s = (int)Math.Floor(t.Value - Now());
-            if (s <= 0) return "已重置";
+            if (s <= 0) return I18n.L("已重置", "Reset");
             int h = s / 3600, m = (s % 3600) / 60;
-            if (h >= 24) return (h / 24) + "天" + (h % 24) + "时后";
-            if (h > 0) return h + "时" + m + "分后";
-            return m + "分后";
+            if (h >= 24) return (h / 24) + I18n.L("天", "d ") + (h % 24) + I18n.L("时后", "h");
+            if (h > 0) return h + I18n.L("时", "h ") + m + I18n.L("分后", "m");
+            return m + I18n.L("分后", "m");
+        }
+
+        public static string FormatExactReset(double? t)
+        {
+            if (t == null) return I18n.L("暂无重置时间", "No reset time yet");
+            if (t.Value <= Now()) return I18n.L("已重置", "Reset");
+            DateTime local = Epoch.AddSeconds(t.Value).ToLocalTime();
+            DateTime today = DateTime.Now.Date;
+            if (local.Date == today) return I18n.L("今天 ", "Today ") + local.ToString("HH:mm");
+            if (local.Date == today.AddDays(1)) return I18n.L("明天 ", "Tomorrow ") + local.ToString("HH:mm");
+            return local.ToString(I18n.L("M月d日 HH:mm", "MMM d, HH:mm"));
         }
 
         public static string RunProcess(string exe, string args, string stdin, int timeoutMs, out int exitCode)
@@ -356,9 +374,11 @@ namespace AgentWidget
             string root = Path.Combine(Home, "iCloudDrive");
             if (!Directory.Exists(root)) return;
             var combined = new Dictionary<string, object>();
-            combined["claude"] = Load("claude.json");
-            combined["gemini"] = Load("gemini.json");
-            combined["codex"] = Load("codex.json");
+            string[] syncKeys = new string[] {
+                "claude", "gemini", "codex", "muse", "cursor", "windsurf", "trae", "grokbot",
+                "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter", "insights"
+            };
+            foreach (string sk in syncKeys) combined[sk] = Load(sk + ".json");
             var targets = new List<string>();
             try
             {
@@ -589,7 +609,7 @@ namespace AgentWidget
         void FetchClaude()
         {
             string token = ClaudeToken();
-            if (token == null) { Log("claude: 没有找到登录令牌（.claude\\.credentials.json）"); return; }
+            if (token == null) { Log(I18n.L("claude: 没有找到登录令牌（.claude\\.credentials.json）", "claude: no sign-in token found (.claude\\.credentials.json)")); return; }
             var h = new Dictionary<string, string>();
             h["Authorization"] = "Bearer " + token;
             h["anthropic-beta"] = "oauth-2025-04-20";
@@ -598,14 +618,14 @@ namespace AgentWidget
             string body = HttpGet("https://api.anthropic.com/api/oauth/usage", h, out code);
             if (body == null)
             {
-                Log("claude: http " + code + (code == 401 ? "（令牌过期：打开一次 Claude Code 就会续上）" : ""));
+                Log("claude: http " + code + (code == 401 ? I18n.L("（令牌过期：打开一次 Claude Code 就会续上）", " (token expired: open Claude Code once to renew it)") : ""));
                 if (code > 0) next["claude"] = Util.Now() + Backoff;
                 return;
             }
             var data = Json.Parse(body);
             object five = ClaudeWindow(Json.Get(data, "five_hour"));
             object seven = ClaudeWindow(Json.Get(data, "seven_day"));
-            if (five == null && seven == null) { Log("claude: 返回里没有额度数据"); return; }
+            if (five == null && seven == null) { Log(I18n.L("claude: 返回里没有额度数据", "claude: no quota data in the response")); return; }
             var old = Store.Load("claude.json");
             var o = new Dictionary<string, object>();
             o["updated"] = Util.Now();
@@ -655,7 +675,7 @@ namespace AgentWidget
         void FetchCodex()
         {
             var auth = CodexAuth();
-            if (auth == null) { Log("codex: 没有登录 Codex"); return; }
+            if (auth == null) { Log(I18n.L("codex: 没有登录 Codex", "codex: not signed in to Codex")); return; }
             var h = new Dictionary<string, string>();
             h["Authorization"] = "Bearer " + auth[0];
             h["User-Agent"] = "codex-cli";
@@ -665,7 +685,7 @@ namespace AgentWidget
             string body = HttpGet("https://chatgpt.com/backend-api/wham/usage", h, out code);
             if (body == null)
             {
-                Log("codex: http " + code + (code == 401 ? "（令牌过期：打开一次 Codex 就会续上）" : ""));
+                Log("codex: http " + code + (code == 401 ? I18n.L("（令牌过期：打开一次 Codex 就会续上）", " (token expired: open Codex once to renew it)") : ""));
                 if (code > 0) next["codex"] = Util.Now() + Backoff;
                 return;
             }
@@ -698,7 +718,7 @@ namespace AgentWidget
                 o[secs > 0 && secs <= 86400 ? "five_hour" : "weekly"] = win;
                 found++;
             }
-            if (found == 0) { Log("codex: 返回里没有 rate_limit"); return; }
+            if (found == 0) { Log(I18n.L("codex: 返回里没有 rate_limit", "codex: no rate_limit in the response")); return; }
             Store.Save("codex.json", o);
             Log("codex: ok, plan " + Json.Get(data, "plan_type"));
         }
@@ -754,7 +774,7 @@ namespace AgentWidget
                 }
                 catch { }
             }
-            Log("gemini: hub 文件 " + res.Count + " 个");
+            Log(I18n.L("gemini: hub 文件 ", "gemini: hub files: ") + res.Count + I18n.L(" 个", ""));
             return res;
         }
 
@@ -797,7 +817,7 @@ namespace AgentWidget
                     res.Add(c);
                 }
             }
-            Log("gemini: 进程 " + res.Count + " 个");
+            Log(I18n.L("gemini: 进程 ", "gemini: processes: ") + res.Count + I18n.L(" 个", ""));
             return res;
         }
 
@@ -911,8 +931,8 @@ namespace AgentWidget
             if (quota == null)
             {
                 var cands = new List<Candidate>();
-                try { cands.AddRange(HubCandidates()); } catch (Exception e) { Log("gemini: 读 hub 文件出错 " + e.Message); }
-                try { cands.AddRange(ProcessCandidates()); } catch (Exception e) { Log("gemini: 查进程出错 " + e.Message); }
+                try { cands.AddRange(HubCandidates()); } catch (Exception e) { Log(I18n.L("gemini: 读 hub 文件出错 ", "gemini: error reading hub files: ") + e.Message); }
+                try { cands.AddRange(ProcessCandidates()); } catch (Exception e) { Log(I18n.L("gemini: 查进程出错 ", "gemini: error checking processes: ") + e.Message); }
                 Dictionary<int, List<int>> listening = null;
                 foreach (var c in cands)
                 {
@@ -935,7 +955,7 @@ namespace AgentWidget
                                 conn.Tls = tls;
                                 conn.Token = token;
                                 var q = TryConn(conn);
-                                Log("gemini: pid " + c.Pid + " 端口 " + port + (tls ? " https" : " http") + (q != null ? " -> ok" : " -> 不行"));
+                                Log("gemini: pid " + c.Pid + I18n.L(" 端口 ", " port ") + port + (tls ? " https" : " http") + (q != null ? " -> ok" : I18n.L(" -> 不行", " -> failed")));
                                 if (q != null) { quota = q; agConn = conn; break; }
                             }
                             if (quota != null) break;
@@ -945,7 +965,7 @@ namespace AgentWidget
                     if (quota != null) break;
                 }
             }
-            if (quota == null) { Log("gemini: 没找到 Antigravity 本地服务（Antigravity 要开着）"); return; }
+            if (quota == null) { Log(I18n.L("gemini: 没找到 Antigravity 本地服务（Antigravity 要开着）", "gemini: Antigravity's local service not found (Antigravity needs to be open)")); return; }
             var o = new Dictionary<string, object>();
             o["updated"] = Util.Now();
             o["source"] = "local";
@@ -959,13 +979,31 @@ namespace AgentWidget
     // ===================== 圆环数据（逻辑同 Mac 版） =====================
     class Ring
     {
-        public string Id, Label, Sub, Icon;
-        public double? Pct;   // 剩余百分比，null = 还没有数据
+        public string Id, Label, Sub, Icon, ValueText;
+        public double? Pct;       // 剩余百分比，null = 还没有数据
+        public double? ResetAt;   // 精确重置时间戳
         public Color Color;
 
-        public Ring(string id, string label, string icon, double? pct, Color color, string sub)
+        public Ring(string id, string label, string icon, double? pct, Color color, string sub, double? resetAt)
+            : this(id, label, icon, pct, color, sub, resetAt, null) { }
+
+        public Ring(string id, string label, string icon, double? pct, Color color, string sub, double? resetAt, string valueText)
         {
-            Id = id; Label = label; Icon = icon; Pct = pct; Color = color; Sub = sub;
+            Id = id; Label = label; Icon = icon; Pct = pct; Color = color; Sub = sub; ResetAt = resetAt; ValueText = valueText;
+        }
+    }
+
+    class ProviderGroup
+    {
+        public string Id, Name, Icon;
+        public Color Color;
+        public bool IsDevice;
+        public int AccountCount;
+        public List<Ring> Rings;
+
+        public ProviderGroup(string id, string name, string icon, Color color, bool isDevice, List<Ring> rings)
+        {
+            Id = id; Name = name; Icon = icon; Color = color; IsDevice = isDevice; Rings = rings; AccountCount = 1;
         }
     }
 
@@ -973,9 +1011,149 @@ namespace AgentWidget
     {
         public static readonly Color Clay = Color.FromArgb(217, 120, 87);
         public static readonly Color GeminiBlue = Color.FromArgb(77, 140, 245);
+        public static readonly Color Ag3pPurple = Color.FromArgb(158, 115, 250);
         public static readonly Color CodexSilver = Color.FromArgb(219, 224, 235);
+        public static readonly Color MuseTeal = Color.FromArgb(56, 199, 191);
+        public static readonly Color CursorTint = Color.FromArgb(143, 184, 255);
+        public static readonly Color WindsurfAqua = Color.FromArgb(20, 204, 184);
+        public static readonly Color TraeCoral = Color.FromArgb(252, 87, 112);
+        public static readonly Color GrokGold = Color.FromArgb(242, 158, 64);
+        public static readonly Color KimiCyan = Color.FromArgb(64, 184, 255);
+        public static readonly Color MinimaxCoral = Color.FromArgb(250, 107, 133);
+        public static readonly Color GlmIndigo = Color.FromArgb(92, 128, 250);
+        public static readonly Color DeepseekBlue = Color.FromArgb(77, 158, 250);
+        public static readonly Color SiliconPurple = Color.FromArgb(148, 112, 250);
+        public static readonly Color WorkbuddyGreen = Color.FromArgb(31, 199, 143);
+        public static readonly Color CopilotMint = Color.FromArgb(115, 219, 173);
+        public static readonly Color OpenrouterAmber = Color.FromArgb(245, 173, 61);
         public static readonly Color Green = Color.FromArgb(48, 209, 89);
         public static readonly Color LowRed = Color.FromArgb(255, 69, 59);
+
+        static string FmtMoney(double v, string cur)
+        {
+            string sym = (cur != null && cur.ToUpperInvariant() == "CNY") ? "¥" : "$";
+            return v >= 100 ? (sym + ((int)Math.Round(v)).ToString()) : (sym + v.ToString("0.0", CultureInfo.InvariantCulture));
+        }
+
+        static Ring WinRing(Dictionary<string, object> d, string key, string id, string label, string icon, Color col)
+        {
+            var w = Json.Get(d, key);
+            double? used = Json.Num(Json.Get(w, "used_percentage"));
+            if (used == null) return null;
+            double? reset = Json.Num(Json.Get(w, "resets_at"));
+            double pct = (reset != null && reset.Value < Util.Now()) ? 100 : Math.Max(0, Math.Min(100, 100 - used.Value));
+            return new Ring(id, label, icon, pct, col, Util.Countdown(reset), reset);
+        }
+
+        static List<Ring> ExtraProviderRings(string id, string icon, Color col)
+        {
+            var d = Store.Load(id + ".json");
+            var list = new List<Ring>();
+            if (d == null || d.Count == 0) return list;
+            if (id == "muse")
+            {
+                var u = Json.Get(d, "usage");
+                string st = (Json.Str(Json.Get(u, "state")) ?? "").ToUpperInvariant();
+                if (st == "UNLIMITED")
+                    list.Add(new Ring("mu-main", I18n.L("额度", "Quota"), icon, 100, col, Util.Countdown(Json.Num(Json.Get(u, "resets_at"))), Json.Num(Json.Get(u, "resets_at")), I18n.L("不限", "∞")));
+                else
+                {
+                    var r = WinRing(d, "usage", "mu-main", I18n.L("额度", "Quota"), icon, col);
+                    if (r != null) list.Add(r);
+                }
+            }
+            else if (id == "cursor")
+            {
+                object unlim = Json.Get(d, "is_unlimited");
+                if (unlim is bool && (bool)unlim)
+                    list.Add(new Ring("cur-plan", I18n.L("套餐", "Plan"), icon, 100, col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at")), I18n.L("不限", "∞")));
+                else
+                {
+                    var m = WinRing(d, "monthly", "cur-plan", I18n.L("月额", "Monthly"), icon, col);
+                    if (m != null) list.Add(m);
+                    else if (Json.Num(Json.Get(d, "remaining_pct")) != null)
+                        list.Add(new Ring("cur-plan", I18n.L("月额", "Monthly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                }
+                var od = Json.Get(d, "on_demand");
+                object odEn = Json.Get(od, "enabled");
+                double? odUsed = Json.Num(Json.Get(od, "used_usd"));
+                if (odEn is bool && (bool)odEn && odUsed != null && odUsed.Value > 0)
+                {
+                    double? odLim = Json.Num(Json.Get(od, "limit_usd"));
+                    double? odRem = Json.Num(Json.Get(od, "remaining_usd"));
+                    double pct = (odLim != null && odLim.Value > 0) ? Math.Max(0, Math.Min(100, (1.0 - odUsed.Value / odLim.Value) * 100.0)) : 100;
+                    double show = odRem != null ? odRem.Value : ((odLim != null && odLim.Value > 0) ? Math.Max(0, odLim.Value - odUsed.Value) : odUsed.Value);
+                    list.Add(new Ring("cur-od", I18n.L("按量", "On-Demand"), icon, pct, col, "OnDemand", null, FmtMoney(show, "USD")));
+                }
+            }
+            else if (id == "windsurf")
+            {
+                var day = WinRing(d, "daily", "ws-day", I18n.L("日额", "Daily"), icon, col);
+                var wk = WinRing(d, "weekly", "ws-wk", I18n.L("周额", "Weekly"), icon, col);
+                if (day != null) list.Add(day);
+                if (wk != null) list.Add(wk);
+                if (list.Count == 0 && Json.Num(Json.Get(d, "remaining_pct")) != null)
+                    list.Add(new Ring("ws-main", I18n.L("额度", "Quota"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+            }
+            else if (id == "trae")
+            {
+                var m = WinRing(d, "monthly", "tr-m", I18n.L("月额", "Monthly"), icon, col);
+                if (m != null) list.Add(m);
+                else if (Json.Num(Json.Get(d, "remaining_requests")) != null)
+                {
+                    double rem = Json.Num(Json.Get(d, "remaining_requests")).Value;
+                    double? tot = Json.Num(Json.Get(d, "total_requests"));
+                    double pct = Json.Num(Json.Get(d, "remaining_pct")) ?? ((tot != null && tot.Value > 0) ? Math.Max(0, Math.Min(100, rem / tot.Value * 100)) : 100);
+                    list.Add(new Ring("tr-req", I18n.L("快请", "Fast"), icon, pct, col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at")), ((int)Math.Round(rem)).ToString()));
+                }
+                else if (Json.Num(Json.Get(d, "remaining_pct")) != null)
+                    list.Add(new Ring("tr-m", I18n.L("月额", "Monthly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                if (Json.Num(Json.Get(d, "balance")) != null)
+                    list.Add(new Ring("tr-bal", list.Count == 0 ? I18n.L("余额", "Balance") : I18n.L("额度", "Quota"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? 100, col, I18n.L("月余额", "Monthly balance"), Json.Num(Json.Get(d, "resets_at")), FmtMoney(Json.Num(Json.Get(d, "balance")).Value, Json.Str(Json.Get(d, "currency")) ?? "USD")));
+            }
+            else if (id == "grokbot")
+            {
+                var wk = WinRing(d, "weekly", "gb-wk", I18n.L("周池", "Weekly"), icon, col);
+                if (wk != null) list.Add(wk);
+                else if (Json.Num(Json.Get(d, "remaining_pct")) != null && Json.Num(Json.Get(d, "balance")) == null)
+                    list.Add(new Ring("gb-wk", I18n.L("周池", "Weekly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                if (Json.Num(Json.Get(d, "balance")) != null)
+                    list.Add(new Ring("gb-bal", list.Count == 0 ? I18n.L("余额", "Balance") : I18n.L("加量", "Top-up"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? 100, col, "Additional", null, FmtMoney(Json.Num(Json.Get(d, "balance")).Value, Json.Str(Json.Get(d, "currency")) ?? "USD")));
+            }
+            else if (id == "workbuddy")
+            {
+                double? rem = Json.Num(Json.Get(d, "remaining_credits"));
+                double? pct = Json.Num(Json.Get(d, "remaining_pct"));
+                if (rem != null || pct != null)
+                    list.Add(new Ring("wb-main", I18n.L("积分", "Credits"), icon, pct ?? 100, col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at")), rem != null ? ((int)Math.Round(rem.Value)).ToString() : null));
+            }
+            else if (id == "kimi" || id == "minimax" || id == "glm")
+            {
+                var w5 = WinRing(d, "five_hour", id + "-5h", "5h", icon, col);
+                var ww = WinRing(d, "weekly", id + "-wk", I18n.L("周", "Week"), icon, col) ?? WinRing(d, "secondary", id + "-sec", I18n.L("周期", "Cycle"), icon, col);
+                if (w5 != null) list.Add(w5);
+                if (ww != null) list.Add(ww);
+                if (list.Count == 0 && Json.Num(Json.Get(d, "balance")) != null)
+                    list.Add(new Ring(id + "-bal", I18n.L("余额", "Balance"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? 100, col, I18n.L("余额", "Balance"), null, FmtMoney(Json.Num(Json.Get(d, "balance")).Value, Json.Str(Json.Get(d, "currency")) ?? "CNY")));
+            }
+            else if (id == "deepseek" || id == "siliconflow" || id == "openrouter")
+            {
+                double? bal = Json.Num(Json.Get(d, "balance"));
+                if (bal != null)
+                {
+                    string cur = Json.Str(Json.Get(d, "currency")) ?? (id == "openrouter" ? "USD" : "CNY");
+                    list.Add(new Ring(id + "-bal", I18n.L("余额", "Balance"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? (bal.Value > 0 ? 100 : 0), col, I18n.L("余额", "Balance"), null, FmtMoney(bal.Value, cur)));
+                }
+            }
+            else if (id == "copilot")
+            {
+                var p = WinRing(d, "premium", "cp-prem", I18n.L("高级", "Premium"), icon, col);
+                var ch = WinRing(d, "chat", "cp-chat", I18n.L("对话", "Chat"), icon, col);
+                if (p != null) list.Add(p);
+                if (ch != null) list.Add(ch);
+            }
+            return list;
+        }
 
         static Ring ClaudeRing(Dictionary<string, object> c, string key, string label)
         {
@@ -984,36 +1162,30 @@ namespace AgentWidget
             double? used = Json.Num(Json.Get(w, "used_percentage"));
             double? pct = null;
             if (used != null) pct = (reset ?? double.MaxValue) < Util.Now() ? 100 : Math.Max(0, 100 - used.Value);
-            return new Ring("c-" + key, label, "claude", pct, Clay, Util.Countdown(reset));
+            return new Ring("c-" + key, label, "claude", pct, Clay, Util.Countdown(reset), reset);
         }
 
-        static Ring GeminiRing(Dictionary<string, object> g, string[] match, string label, string id)
+        static Ring AgBucketRing(Dictionary<string, object> g, string prefix, string[] match, string label, string id, string icon, Color color)
         {
             var quota = Json.Get(g, "quota") as Dictionary<string, object>;
+            if (quota == null) return null;
             double updated = Json.Num(Json.Get(g, "updated")) ?? 0;
+            var keys = quota.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
+            string pick = keys.FirstOrDefault(k => k.ToLowerInvariant().Contains(prefix) && match.Any(m => k.ToLowerInvariant().Contains(m)));
+            if (pick == null) return null;
+            var b = quota[pick];
             double? pct = null, reset = null;
-            if (quota != null)
+            var f = Json.Num(Json.Get(b, "remaining_fraction"));
+            if (f != null) pct = f.Value * 100;
+            reset = Json.Num(Json.Get(b, "reset_epoch"))
+                ?? Util.IsoToEpoch(Json.Str(Json.Get(b, "reset_time")));
+            if (reset == null)
             {
-                var keys = quota.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
-                string pick = keys.FirstOrDefault(k => k.ToLowerInvariant().Contains("gemini") && match.Any(m => k.ToLowerInvariant().Contains(m)))
-                    ?? keys.FirstOrDefault(k => match.Any(m => k.ToLowerInvariant().Contains(m)));
-                if (pick != null)
-                {
-                    var b = quota[pick];
-                    var f = Json.Num(Json.Get(b, "remaining_fraction"));
-                    if (f != null) pct = f.Value * 100;
-                    reset = Json.Num(Json.Get(b, "reset_epoch"))
-                        ?? Util.IsoToEpoch(Json.Str(Json.Get(b, "reset_time")));
-                    if (reset == null)
-                    {
-                        var r = Json.Num(Json.Get(b, "reset_in_seconds"));
-                        if (r != null) reset = updated + r.Value;
-                    }
-                    // 本地服务偶尔给出已经过去的重置时间，这时以剩余比例为准，只是不显示倒计时
-                    if (reset != null && reset.Value < Util.Now()) reset = null;
-                }
+                var r = Json.Num(Json.Get(b, "reset_in_seconds"));
+                if (r != null) reset = updated + r.Value;
             }
-            return new Ring(id, label, "gemini", pct, GeminiBlue, Util.Countdown(reset));
+            if (reset != null && reset.Value < Util.Now()) reset = null;
+            return new Ring(id, label, icon, pct, color, Util.Countdown(reset), reset);
         }
 
         static Ring CodexRing(Dictionary<string, object> x, string key, string label)
@@ -1023,88 +1195,186 @@ namespace AgentWidget
             if (used == null) return null;
             double? reset = Json.Num(Json.Get(w, "resets_at"));
             double pct = (reset ?? double.MaxValue) < Util.Now() ? 100 : Math.Max(0, 100 - used.Value);
-            return new Ring("x-" + key, label, "codex", pct, CodexSilver, Util.Countdown(reset));
+            return new Ring("x-" + key, label, "codex", pct, CodexSilver, Util.Countdown(reset), reset);
         }
 
-        // 显示哪几家：%USERPROFILE%\.agent-widget\config.json 写 {"show": ["pc", "claude", "codex"]} 可以手动指定（按写的顺序）；
-        // 没有这个文件就自动：哪家有数据显示哪家，再加上电脑电量。一家数据都没有（刚装好）就三家都显示“—”。
-        public static List<Ring> Build()
+        public static List<ProviderGroup> BuildGroups()
         {
             var claudeData = Store.Load("claude.json");
             var geminiData = Store.Load("gemini.json");
             var codexData = Store.Load("codex.json");
 
-            var claude = new List<Ring> { ClaudeRing(claudeData, "five_hour", "Claude 5h"), ClaudeRing(claudeData, "seven_day", "Claude 7天") };
-            var gemini = new List<Ring> {
-                GeminiRing(geminiData, new[] { "5h", "five" }, "Gemini 5h", "g-5h"),
-                GeminiRing(geminiData, new[] { "week", "7d" }, "Gemini 周", "g-week") };
-            var codexReal = new List<Ring> { CodexRing(codexData, "five_hour", "Codex 5h"), CodexRing(codexData, "weekly", "Codex 周") }
+            var claude = new List<Ring> { ClaudeRing(claudeData, "five_hour", "5h"), ClaudeRing(claudeData, "seven_day", I18n.L("7天", "7d")) };
+
+            var g5 = AgBucketRing(geminiData, "gemini", new[] { "5h", "five" }, "5h", "g-5h", "gemini", GeminiBlue)
+                ?? new Ring("g-5h", "5h", "gemini", null, GeminiBlue, "", null);
+            var gw = AgBucketRing(geminiData, "gemini", new[] { "week", "7d" }, I18n.L("周", "Week"), "g-week", "gemini", GeminiBlue)
+                ?? new Ring("g-week", I18n.L("周", "Week"), "gemini", null, GeminiBlue, "", null);
+            var gemini = new List<Ring> { g5, gw };
+
+            var ag3pReal = new List<Ring> {
+                AgBucketRing(geminiData, "3p", new[] { "5h", "five" }, "5h", "a3-5h", "ag3p", Ag3pPurple),
+                AgBucketRing(geminiData, "3p", new[] { "week", "7d" }, I18n.L("周", "Week"), "a3-week", "ag3p", Ag3pPurple)
+            }.Where(r => r != null).ToList();
+            var ag3p = ag3pReal.Count > 0 ? ag3pReal : new List<Ring> {
+                new Ring("a3-5h", "5h", "ag3p", null, Ag3pPurple, "", null),
+                new Ring("a3-week", I18n.L("周", "Week"), "ag3p", null, Ag3pPurple, "", null) };
+
+            var codexReal = new List<Ring> { CodexRing(codexData, "five_hour", "5h"), CodexRing(codexData, "weekly", I18n.L("周", "Week")) }
                 .Where(r => r != null).ToList();
             var codex = codexReal.Count > 0 ? codexReal : new List<Ring> {
-                new Ring("x-five_hour", "Codex 5h", "codex", null, CodexSilver, ""),
-                new Ring("x-weekly", "Codex 周", "codex", null, CodexSilver, "") };
+                new Ring("x-five_hour", "5h", "codex", null, CodexSilver, "", null),
+                new Ring("x-weekly", I18n.L("周", "Week"), "codex", null, CodexSilver, "", null) };
 
-            var groups = new Dictionary<string, List<Ring>>();
-            groups["claude"] = claude;
-            groups["gemini"] = gemini;
-            groups["codex"] = codex;
+            var map = new Dictionary<string, ProviderGroup>();
+            map["claude"] = new ProviderGroup("claude", "Claude", "claude", Clay, false, claude);
+            map["gemini"] = new ProviderGroup("gemini", "Gemini", "gemini", GeminiBlue, false, gemini);
+            map["ag3p"] = new ProviderGroup("ag3p", "AG 3P", "ag3p", Ag3pPurple, false, ag3p);
+            map["codex"] = new ProviderGroup("codex", "Codex", "codex", CodexSilver, false, codex);
+
+            var extraDefs = new object[][] {
+                new object[] { "muse", "Muse", "muse", MuseTeal },
+                new object[] { "cursor", "Cursor", "cursor", CursorTint },
+                new object[] { "windsurf", "Windsurf", "windsurf", WindsurfAqua },
+                new object[] { "trae", "Trae", "trae", TraeCoral },
+                new object[] { "grokbot", "GrokBot", "grokbot", GrokGold },
+                new object[] { "kimi", "Kimi", "kimi", KimiCyan },
+                new object[] { "minimax", "MiniMax", "minimax", MinimaxCoral },
+                new object[] { "glm", I18n.L("智谱GLM", "Zhipu GLM"), "glm", GlmIndigo },
+                new object[] { "deepseek", "DeepSeek", "deepseek", DeepseekBlue },
+                new object[] { "siliconflow", I18n.L("硅基流动", "SiliconFlow"), "siliconflow", SiliconPurple },
+                new object[] { "workbuddy", "WorkBuddy", "workbuddy", WorkbuddyGreen },
+                new object[] { "copilot", "Copilot", "copilot", CopilotMint },
+                new object[] { "openrouter", "OpenRouter", "openrouter", OpenrouterAmber },
+            };
             var has = new Dictionary<string, bool>();
             has["claude"] = claude.Any(r => r.Pct != null);
             has["gemini"] = gemini.Any(r => r.Pct != null);
+            has["ag3p"] = ag3pReal.Count > 0;
             has["codex"] = codexReal.Count > 0;
-            var all = new[] { "claude", "gemini", "codex" };
+            foreach (var def in extraDefs)
+            {
+                string eid = (string)def[0], ename = (string)def[1], eicon = (string)def[2];
+                Color ecol = (Color)def[3];
+                var erings = ExtraProviderRings(eid, eicon, ecol);
+                map[eid] = new ProviderGroup(eid, ename, eicon, ecol, false, erings);
+                has[eid] = erings.Count > 0;
+            }
+
+            // 读取 insights.json 的多账号汇总（角标 ×N + 最优号主环映射）
+            var insProvs = Json.Get(Store.Load("insights.json"), "providers") as Dictionary<string, object>;
+            if (insProvs != null)
+            {
+                foreach (var kv in insProvs)
+                {
+                    if (!map.ContainsKey(kv.Key)) continue;
+                    var grp = map[kv.Key];
+                    var accs = Json.Get(kv.Value, "accounts") as List<object>;
+                    if (accs == null || accs.Count == 0) continue;
+                    double? cnt = Json.Num(Json.Get(kv.Value, "account_count"));
+                    grp.AccountCount = Math.Max(1, cnt != null ? (int)Math.Round(cnt.Value) : accs.Count);
+                    var best = Json.Get(kv.Value, "best_account");
+                    if (best != null)
+                    {
+                        has[kv.Key] = true;
+                        string bid = Json.Str(Json.Get(best, "id")) ?? "";
+                        if (bid != "default" || grp.Rings.Count == 0 || grp.Rings.All(r => r.Pct == null))
+                        {
+                            var promoted = new List<Ring>();
+                            string pl = Json.Str(Json.Get(best, "primary_label")) ?? I18n.L("额度", "Quota");
+                            string vt = Json.Str(Json.Get(best, "value_text"));
+                            double? rst = Json.Num(Json.Get(best, "reset_at"));
+                            promoted.Add(new Ring(kv.Key + "-b1", pl, grp.Icon, Json.Num(Json.Get(best, "primary_pct")), grp.Color,
+                                rst != null ? Util.Countdown(rst) : (Json.Str(Json.Get(best, "label")) ?? ""), rst, string.IsNullOrEmpty(vt) ? null : vt));
+                            double? sp = Json.Num(Json.Get(best, "secondary_pct"));
+                            string sl = Json.Str(Json.Get(best, "secondary_label")) ?? "";
+                            if (sp != null && sl.Length > 0)
+                                promoted.Add(new Ring(kv.Key + "-b2", sl, grp.Icon, sp, grp.Color, Json.Str(Json.Get(best, "label")) ?? "", rst));
+                            grp.Rings = promoted;
+                        }
+                    }
+                }
+            }
+
+            var all = new[] { "claude", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter" };
 
             var want = new List<string>();
             var show = Json.Get(Store.Load("config.json"), "show") as List<object>;
-            if (show != null) foreach (object s in show) if (s is string) want.Add(((string)s).ToLowerInvariant());
-            var order = want.Where(k => groups.ContainsKey(k)).ToList();
+            if (show != null)
+            {
+                foreach (object s in show)
+                {
+                    if (s is string)
+                    {
+                        string low = ((string)s).ToLowerInvariant();
+                        want.Add(low == "3p" ? "ag3p" : low);
+                    }
+                }
+            }
+            var order = want.Where(k => map.ContainsKey(k)).ToList();
             bool showPc = want.Contains("pc") || want.Contains("mac") || want.Contains("device");
             if (order.Count == 0 && !showPc)
             {
                 showPc = true;
                 order = all.Where(k => has[k]).ToList();
-                if (order.Count == 0) order = all.ToList();
+                if (order.Count == 0) order = new List<string> { "claude", "gemini", "codex" };
             }
 
-            var rings = new List<Ring>();
+            var result = new List<ProviderGroup>();
             if (showPc)
             {
                 try
                 {
                     var ps = SystemInformation.PowerStatus;
                     bool noBattery = (ps.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) != 0;
-                    if (!noBattery)   // 台式机没有电池，就不显示电量环
+                    if (!noBattery)
                     {
                         bool onAC = ps.PowerLineStatus == PowerLineStatus.Online;
                         double? bat = ps.BatteryLifePercent <= 1 ? (double?)(ps.BatteryLifePercent * 100) : null;
-                        rings.Add(new Ring("pc", "电脑", onAC ? "bolt" : "pc", bat, Green, onAC ? "充电中" : ""));
+                        string icon = onAC ? "bolt" : "pc";
+                        var pcRing = new Ring("pc", onAC ? I18n.L("充电中", "Charging") : I18n.L("电量", "Battery"), icon, bat, Green, "", null);
+                        result.Add(new ProviderGroup("pc", I18n.L("电脑", "PC"), icon, Green, true, new List<Ring> { pcRing }));
                     }
                 }
-                catch { }   // 读不到电池信息就不显示电量环
+                catch { }
             }
-            foreach (string k in order) rings.AddRange(groups[k]);
-            return rings;
+            foreach (string k in order) result.Add(map[k]);
+            return result;
         }
 
-        public static List<Ring> Demo()
+        public static List<ProviderGroup> DemoGroups()
         {
             double now = Util.Now();
-            return new List<Ring> {
-                new Ring("pc", "电脑", "bolt", 91, Green, "充电中"),
-                new Ring("c-five_hour", "Claude 5h", "claude", 82, Clay, Util.Countdown(now + 17 * 60)),
-                new Ring("c-seven_day", "Claude 7天", "claude", 18, Clay, Util.Countdown(now + 3 * 86400 + 10 * 3600)),
-                new Ring("g-5h", "Gemini 5h", "gemini", 100, GeminiBlue, Util.Countdown(now + 4 * 3600 + 59 * 60)),
-                new Ring("g-week", "Gemini 周", "gemini", 58, GeminiBlue, Util.Countdown(now + 2 * 86400 + 4 * 3600)),
-                new Ring("x-five_hour", "Codex 5h", "codex", 65, CodexSilver, Util.Countdown(now + 2 * 3600 + 9 * 60)),
-                new Ring("x-weekly", "Codex 周", "codex", 12, CodexSilver, Util.Countdown(now + 2 * 86400 + 23 * 3600)),
+            return new List<ProviderGroup> {
+                new ProviderGroup("pc", I18n.L("电脑", "PC"), "bolt", Green, true, new List<Ring> {
+                    new Ring("pc", I18n.L("充电中", "Charging"), "bolt", 91, Green, "", null) }),
+                new ProviderGroup("claude", "Claude", "claude", Clay, false, new List<Ring> {
+                    new Ring("c-five_hour", "5h", "claude", 82, Clay, Util.Countdown(now + 17 * 60), now + 17 * 60),
+                    new Ring("c-seven_day", I18n.L("7天", "7d"), "claude", 18, Clay, Util.Countdown(now + 3 * 86400 + 10 * 3600), now + 3 * 86400 + 10 * 3600) }),
+                new ProviderGroup("gemini", "Gemini", "gemini", GeminiBlue, false, new List<Ring> {
+                    new Ring("g-5h", "5h", "gemini", 100, GeminiBlue, Util.Countdown(now + 4 * 3600 + 59 * 60), now + 4 * 3600 + 59 * 60),
+                    new Ring("g-week", I18n.L("周", "Week"), "gemini", 58, GeminiBlue, Util.Countdown(now + 2 * 86400 + 4 * 3600), now + 2 * 86400 + 4 * 3600) }),
+                new ProviderGroup("ag3p", "AG 3P", "ag3p", Ag3pPurple, false, new List<Ring> {
+                    new Ring("a3-5h", "5h", "ag3p", 12, Ag3pPurple, Util.Countdown(now + 1 * 3600 + 30 * 60), now + 1 * 3600 + 30 * 60),
+                    new Ring("a3-week", I18n.L("周", "Week"), "ag3p", 50, Ag3pPurple, Util.Countdown(now + 5 * 86400 + 2 * 3600), now + 5 * 86400 + 2 * 3600) }),
+                new ProviderGroup("codex", "Codex", "codex", CodexSilver, false, new List<Ring> {
+                    new Ring("x-five_hour", "5h", "codex", 65, CodexSilver, Util.Countdown(now + 2 * 3600 + 9 * 60), now + 2 * 3600 + 9 * 60),
+                    new Ring("x-weekly", I18n.L("周", "Week"), "codex", 12, CodexSilver, Util.Countdown(now + 2 * 86400 + 23 * 3600), now + 2 * 86400 + 23 * 3600) }),
             };
         }
     }
 
-    // ===================== 画图（尺寸和 Mac 版一致） =====================
+    // ===================== 画图（与 Mac 版双模式一致：展开分组自动折行 / 紧凑嵌套双环） =====================
     static class Renderer
     {
-        const float ColW = 64, Gap = 8, PadX = 16, PadY = 16, RingD = 54, LineW = 6, Radius = 24;
+        const float PadX = 16, PadY = 14, Radius = 24;
+        // 展开分组尺寸
+        const float ColW = 60, InnerGap = 5, GroupGap = 18, HeaderH = 17, RingD = 50, LineW = 5.5f;
+        // 紧凑嵌套双环尺寸
+        const float CompactColW = 64, CompactGap = 8, OuterD = 52, OuterW = 5.2f, InnerD = 37, InnerW = 4.0f;
+        const float RowSepGap = 16;
+
+        public static readonly List<KeyValuePair<RectangleF, ProviderGroup>> HitBoxes = new List<KeyValuePair<RectangleF, ProviderGroup>>();
         static string fontName;
 
         static string FontName()
@@ -1129,25 +1399,100 @@ namespace AgentWidget
             return p;
         }
 
-        public static SizeF LogicalSize(List<Ring> rings)
+        static List<List<ProviderGroup>> SplitRows(List<ProviderGroup> groups, bool compact)
         {
-            int n = Math.Max(1, rings.Count);
-            bool sep = rings.Count > 1 && rings[0].Id == "pc";
-            float w = PadX * 2 + n * ColW + (n - 1) * Gap + (sep ? Gap + 0.5f : 0);
-            float h = PadY * 2 + RingD + 4 + 20 + 2 + 14 + 1 + 12;
-            return new SizeF(w, h);
+            int maxUnits = 7;
+            int total = 0;
+            foreach (var g in groups) total += compact ? 1 : Math.Max(1, g.Rings.Count);
+            if (total <= maxUnits || groups.Count <= 1)
+                return new List<List<ProviderGroup>> { groups };
+
+            int half = (total + 1) / 2;
+            int bestIdx = 1, bestDiff = int.MaxValue, acc = 0;
+            for (int i = 0; i < groups.Count - 1; i++)
+            {
+                acc += compact ? 1 : Math.Max(1, groups[i].Rings.Count);
+                int diff = Math.Abs(acc - half);
+                if (diff < bestDiff) { bestDiff = diff; bestIdx = i + 1; }
+            }
+            return new List<List<ProviderGroup>> {
+                groups.GetRange(0, bestIdx),
+                groups.GetRange(bestIdx, groups.Count - bestIdx)
+            };
         }
 
-        public static Bitmap Render(List<Ring> rings, float scale)
+        static float GroupWidth(ProviderGroup g)
         {
-            SizeF size = LogicalSize(rings);
+            int n = Math.Max(1, g.Rings.Count);
+            return n * ColW + (n - 1) * InnerGap;
+        }
+
+        static float RowWidth(List<ProviderGroup> row, bool compact)
+        {
+            if (row.Count == 0) return ColW;
+            if (compact)
+            {
+                float w = row.Count * CompactColW + (row.Count - 1) * CompactGap;
+                if (row.Count > 1 && row[0].IsDevice) w += CompactGap + 1;
+                return w;
+            }
+            float gw = 0;
+            for (int i = 0; i < row.Count; i++)
+            {
+                if (i > 0) gw += GroupGap;
+                gw += GroupWidth(row[i]);
+            }
+            return gw;
+        }
+
+        static float SingleRowHeight(bool compact)
+        {
+            if (compact) return OuterD + 4 + 20 + 14 + 13;
+            return HeaderH + RingD + 4 + 20 + 14 + 13;
+        }
+
+        public static SizeF LogicalSize(List<ProviderGroup> groups, bool compact)
+        {
+            var rows = SplitRows(groups, compact);
+            float maxW = 0;
+            foreach (var row in rows) maxW = Math.Max(maxW, RowWidth(row, compact));
+            float rowH = SingleRowHeight(compact);
+            float h = PadY * 2 + rows.Count * rowH + (rows.Count - 1) * RowSepGap;
+            return new SizeF(PadX * 2 + maxW, h);
+        }
+
+        static void DrawArcRing(Graphics g, float cx, float cy, float diam, float lw, double? pct, Color color, int trackAlpha)
+        {
+            float rad = (diam - lw) / 2f;
+            var rect = new RectangleF(cx - rad, cy - rad, rad * 2, rad * 2);
+            using (var track = new Pen(Color.FromArgb(trackAlpha, 255, 255, 255), lw))
+                g.DrawEllipse(track, rect);
+            if (pct != null && pct.Value > 0.2)
+            {
+                using (var pen = new Pen(color, lw))
+                {
+                    pen.StartCap = LineCap.Round;
+                    pen.EndCap = LineCap.Round;
+                    float sweep = (float)Math.Min(359.99, 360 * pct.Value / 100.0);
+                    g.DrawArc(pen, rect, -90, sweep);
+                }
+            }
+        }
+
+        public static Bitmap Render(List<ProviderGroup> groups, bool compact, float scale)
+        {
+            HitBoxes.Clear();
+            SizeF size = LogicalSize(groups, compact);
+            var rows = SplitRows(groups, compact);
+            float rowH = SingleRowHeight(compact);
+
             var bmp = new Bitmap((int)Math.Ceiling(size.Width * scale), (int)Math.Ceiling(size.Height * scale), PixelFormat.Format32bppArgb);
             using (var g = Graphics.FromImage(bmp))
             {
                 g.Clear(Color.Transparent);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;   // 透明背景上不能用 ClearType
+                g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                 g.ScaleTransform(scale, scale);
 
                 var bg = new RectangleF(0.5f, 0.5f, size.Width - 1, size.Height - 1);
@@ -1158,7 +1503,8 @@ namespace AgentWidget
                 }
 
                 string fn = FontName();
-                using (var fPct = new Font(fn, 16, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var fHead = new Font(fn, 10, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var fPct = new Font(fn, 15, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (var fLabel = new Font(fn, 10, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var fSub = new Font(fn, 9, FontStyle.Regular, GraphicsUnit.Pixel))
                 using (var sf = new StringFormat())
@@ -1168,42 +1514,126 @@ namespace AgentWidget
                     sf.Trimming = StringTrimming.EllipsisCharacter;
                     sf.FormatFlags = StringFormatFlags.NoWrap;
 
-                    float x = PadX;
-                    for (int i = 0; i < rings.Count; i++)
+                    float y = PadY;
+                    for (int rIdx = 0; rIdx < rows.Count; rIdx++)
                     {
-                        var r = rings[i];
-                        float cx = x + ColW / 2, cy = PadY + RingD / 2;
-                        float rad = (RingD - LineW) / 2;
-                        var rect = new RectangleF(cx - rad, cy - rad, rad * 2, rad * 2);
-                        using (var track = new Pen(Color.FromArgb(33, 255, 255, 255), LineW)) g.DrawEllipse(track, rect);
-                        if (r.Pct != null && r.Pct.Value > 0.2)
+                        if (rIdx > 0)
                         {
-                            Color tint = r.Pct.Value <= 20 ? Model.LowRed : r.Color;
-                            using (var pen = new Pen(tint, LineW))
+                            float sepY = y - RowSepGap / 2f;
+                            using (var b = new SolidBrush(Color.FromArgb(22, 255, 255, 255)))
+                                g.FillRectangle(b, PadX, sepY, size.Width - PadX * 2, 0.7f);
+                        }
+
+                        var row = rows[rIdx];
+                        float rw = RowWidth(row, compact);
+                        float x = (size.Width - rw) / 2f;
+
+                        if (compact)
+                        {
+                            for (int gi = 0; gi < row.Count; gi++)
                             {
-                                pen.StartCap = LineCap.Round;
-                                pen.EndCap = LineCap.Round;
-                                float sweep = (float)Math.Min(359.99, 360 * r.Pct.Value / 100);
-                                g.DrawArc(pen, rect, -90, sweep);
+                                var grp = row[gi];
+                                HitBoxes.Add(new KeyValuePair<RectangleF, ProviderGroup>(
+                                    new RectangleF(x * scale, y * scale, CompactColW * scale, rowH * scale), grp));
+                                float cx = x + CompactColW / 2f;
+                                float cy = y + OuterD / 2f;
+                                Ring primary = grp.Rings.Count > 0 ? grp.Rings[0] : null;
+                                Ring secondary = grp.Rings.Count >= 2 ? grp.Rings[1] : null;
+
+                                if (secondary != null)
+                                {
+                                    Color outerCol = (primary != null && primary.Pct != null && primary.Pct.Value <= 20) ? Model.LowRed : grp.Color;
+                                    Color innerBase = Color.FromArgb(175, grp.Color.R, grp.Color.G, grp.Color.B);
+                                    Color innerCol = (secondary.Pct != null && secondary.Pct.Value <= 20) ? Model.LowRed : innerBase;
+                                    DrawArcRing(g, cx, cy, OuterD, OuterW, primary != null ? primary.Pct : null, outerCol, 30);
+                                    DrawArcRing(g, cx, cy, InnerD, InnerW, secondary.Pct, innerCol, 24);
+                                    DrawIcon(g, grp.Icon, cx, cy, 0.76f);
+                                }
+                                else
+                                {
+                                    Color col = (primary != null && primary.Pct != null && primary.Pct.Value <= 20) ? Model.LowRed : grp.Color;
+                                    DrawArcRing(g, cx, cy, OuterD, LineW, primary != null ? primary.Pct : null, col, 33);
+                                    DrawIcon(g, grp.Icon, cx, cy, 0.96f);
+                                }
+
+                                float ty = y + OuterD + 4;
+                                string pctText = (primary == null) ? "—" : (!string.IsNullOrEmpty(primary.ValueText) ? primary.ValueText : (primary.Pct == null ? "—" : ((int)Math.Round(primary.Pct.Value)) + "%"));
+                                using (var b = new SolidBrush(Color.White))
+                                    g.DrawString(pctText, fPct, b, new RectangleF(x - 2, ty, CompactColW + 4, 20), sf);
+                                ty += 20;
+                                string nameText = grp.AccountCount > 1 ? (grp.Name + " ×" + grp.AccountCount) : grp.Name;
+                                using (var b = new SolidBrush(grp.Color))
+                                    g.DrawString(nameText, fHead, b, new RectangleF(x - 2, ty, CompactColW + 4, 14), sf);
+                                ty += 14;
+
+                                string subText = grp.IsDevice ? (primary != null ? primary.Label : I18n.L("电量", "Battery")) : (primary != null ? primary.Sub : "");
+                                bool subLow = false;
+                                if (!grp.IsDevice && secondary != null)
+                                {
+                                    subText = secondary.Label + (I18n.IsZh ? "" : " ") + (secondary.Pct == null ? "—" : ((int)Math.Round(secondary.Pct.Value)) + "%");
+                                    subLow = secondary.Pct != null && secondary.Pct.Value <= 20;
+                                }
+                                Color subCol = subLow ? Model.LowRed : Color.FromArgb(120, 255, 255, 255);
+                                using (var b = new SolidBrush(subCol))
+                                    g.DrawString(subText ?? "", fSub, b, new RectangleF(x - 2, ty, CompactColW + 4, 13), sf);
+
+                                x += CompactColW + CompactGap;
+                                if (grp.IsDevice && gi < row.Count - 1)
+                                {
+                                    using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255)))
+                                        g.FillRectangle(b, x - CompactGap / 2f, y + 6, 0.7f, rowH - 14);
+                                    x += CompactGap + 1;
+                                }
                             }
                         }
-                        DrawIcon(g, r.Icon, cx, cy);
-
-                        float ty = PadY + RingD + 4;
-                        string pctText = r.Pct == null ? "—" : ((int)Math.Round(r.Pct.Value)) + "%";
-                        using (var b = new SolidBrush(Color.White)) g.DrawString(pctText, fPct, b, new RectangleF(x - 2, ty, ColW + 4, 22), sf);
-                        ty += 22;
-                        using (var b = new SolidBrush(Color.FromArgb(158, 255, 255, 255))) g.DrawString(r.Label, fLabel, b, new RectangleF(x - 2, ty, ColW + 4, 14), sf);
-                        ty += 15;
-                        using (var b = new SolidBrush(Color.FromArgb(107, 255, 255, 255))) g.DrawString(r.Sub ?? "", fSub, b, new RectangleF(x - 2, ty, ColW + 4, 13), sf);
-
-                        x += ColW + Gap;
-                        if (i == 0 && r.Id == "pc" && rings.Count > 1)
+                        else
                         {
-                            float sh = 70, sy = PadY + (size.Height - PadY * 2 - sh) / 2;
-                            using (var b = new SolidBrush(Color.FromArgb(26, 255, 255, 255))) g.FillRectangle(b, x, sy, 0.6f, sh);
-                            x += 0.5f + Gap;
+                            for (int gi = 0; gi < row.Count; gi++)
+                            {
+                                var grp = row[gi];
+                                if (gi > 0)
+                                {
+                                    float sepX = x - GroupGap / 2f;
+                                    using (var b = new SolidBrush(Color.FromArgb(24, 255, 255, 255)))
+                                        g.FillRectangle(b, sepX, y + 14, 0.7f, rowH - 22);
+                                }
+
+                                float gw = GroupWidth(grp);
+                                HitBoxes.Add(new KeyValuePair<RectangleF, ProviderGroup>(
+                                    new RectangleF(x * scale, y * scale, gw * scale, rowH * scale), grp));
+                                string grpTitle = grp.AccountCount > 1 ? (grp.Name + " ×" + grp.AccountCount) : grp.Name;
+                                using (var b = new SolidBrush(grp.Color))
+                                    g.DrawString(grpTitle, fHead, b, new RectangleF(x - 2, y, gw + 4, 15), sf);
+
+                                float rx = x;
+                                for (int ri = 0; ri < grp.Rings.Count; ri++)
+                                {
+                                    var r = grp.Rings[ri];
+                                    float cx = rx + ColW / 2f;
+                                    float cy = y + HeaderH + RingD / 2f;
+                                    Color tint = (r.Pct != null && r.Pct.Value <= 20) ? Model.LowRed : r.Color;
+                                    DrawArcRing(g, cx, cy, RingD, LineW, r.Pct, tint, 33);
+                                    DrawIcon(g, r.Icon, cx, cy, 0.92f);
+
+                                    float ty = y + HeaderH + RingD + 4;
+                                    string pctText = !string.IsNullOrEmpty(r.ValueText) ? r.ValueText : (r.Pct == null ? "—" : ((int)Math.Round(r.Pct.Value)) + "%");
+                                    using (var b = new SolidBrush(Color.White))
+                                        g.DrawString(pctText, fPct, b, new RectangleF(rx - 2, ty, ColW + 4, 20), sf);
+                                    ty += 20;
+                                    using (var b = new SolidBrush(Color.FromArgb(158, 255, 255, 255)))
+                                        g.DrawString(r.Label, fLabel, b, new RectangleF(rx - 2, ty, ColW + 4, 14), sf);
+                                    ty += 14;
+                                    using (var b = new SolidBrush(Color.FromArgb(107, 255, 255, 255)))
+                                        g.DrawString(r.Sub ?? "", fSub, b, new RectangleF(rx - 2, ty, ColW + 4, 13), sf);
+
+                                    rx += ColW + InnerGap;
+                                }
+
+                                x += gw + GroupGap;
+                            }
                         }
+
+                        y += rowH + RowSepGap;
                     }
                 }
             }
@@ -1211,10 +1641,11 @@ namespace AgentWidget
         }
 
         // 图标全部用线条画，不依赖系统字体里有没有这个符号
-        static void DrawIcon(Graphics g, string icon, float cx, float cy)
+        static void DrawIcon(Graphics g, string icon, float cx, float cy, float iconScale)
         {
             var st = g.Save();
             g.TranslateTransform(cx, cy);
+            g.ScaleTransform(iconScale, iconScale);
             using (var pen = new Pen(Color.White, 1.9f))
             using (var brush = new SolidBrush(Color.White))
             {
@@ -1243,6 +1674,28 @@ namespace AgentWidget
                             g.FillPath(brush, p);
                         }
                         break;
+                    case "ag3p":     // 双四角星（Antigravity 第三方模型独立额度）
+                        using (var p = new GraphicsPath())
+                        {
+                            float R = 7.2f, k = 1.0f, ox = -2.0f, oy = 1.2f;
+                            p.AddBezier(ox, oy - R, ox + k, oy - k, ox + k, oy - k, ox + R, oy);
+                            p.AddBezier(ox + R, oy, ox + k, oy + k, ox + k, oy + k, ox, oy + R);
+                            p.AddBezier(ox, oy + R, ox - k, oy + k, ox - k, oy + k, ox - R, oy);
+                            p.AddBezier(ox - R, oy, ox - k, oy - k, ox - k, oy - k, ox, oy - R);
+                            p.CloseFigure();
+                            g.FillPath(brush, p);
+                        }
+                        using (var p2 = new GraphicsPath())
+                        {
+                            float R = 3.8f, k = 0.6f, ox = 5.4f, oy = -5.2f;
+                            p2.AddBezier(ox, oy - R, ox + k, oy - k, ox + k, oy - k, ox + R, oy);
+                            p2.AddBezier(ox + R, oy, ox + k, oy + k, ox + k, oy + k, ox, oy + R);
+                            p2.AddBezier(ox, oy + R, ox - k, oy + k, ox - k, oy + k, ox - R, oy);
+                            p2.AddBezier(ox - R, oy, ox - k, oy - k, ox - k, oy - k, ox, oy - R);
+                            p2.CloseFigure();
+                            g.FillPath(brush, p2);
+                        }
+                        break;
                     case "codex":    // </>
                         pen.Width = 1.7f;
                         g.DrawLines(pen, new[] { new PointF(-4.5f, -4.5f), new PointF(-9, 0), new PointF(-4.5f, 4.5f) });
@@ -1253,6 +1706,39 @@ namespace AgentWidget
                         g.FillPolygon(brush, new[] {
                             new PointF(1.8f, -9), new PointF(-5.5f, 1.2f), new PointF(-0.6f, 1.2f),
                             new PointF(-1.8f, 9), new PointF(5.5f, -1.2f), new PointF(0.6f, -1.2f) });
+                        break;
+                    case "cursor":   // 指针箭头
+                        g.FillPolygon(brush, new[] {
+                            new PointF(-5f, -7.5f), new PointF(6.5f, 1.5f), new PointF(0.5f, 2.2f),
+                            new PointF(-2.5f, 7.5f) });
+                        break;
+                    case "windsurf": // 三道风线
+                        pen.Width = 1.6f;
+                        g.DrawLine(pen, -7.5f, -4f, 5.5f, -4f);
+                        g.DrawLine(pen, -5.5f, 0f, 8.0f, 0f);
+                        g.DrawLine(pen, -7.5f, 4f, 4.0f, 4f);
+                        break;
+                    case "grokbot":  // 原子轨道
+                        pen.Width = 1.4f;
+                        g.DrawEllipse(pen, -7.5f, -3.5f, 15, 7);
+                        g.DrawEllipse(pen, -3.5f, -7.5f, 7, 15);
+                        g.FillEllipse(brush, -2f, -2f, 4, 4);
+                        break;
+                    case "muse":
+                    case "trae":
+                    case "kimi":
+                    case "minimax":
+                    case "glm":
+                    case "deepseek":
+                    case "siliconflow":
+                    case "workbuddy":
+                    case "copilot":
+                    case "openrouter":
+                        // 统一圆润首字母 / 菱形芯片图标
+                        pen.Width = 1.6f;
+                        g.DrawPolygon(pen, new[] {
+                            new PointF(0, -7.5f), new PointF(7.5f, 0), new PointF(0, 7.5f), new PointF(-7.5f, 0) });
+                        g.FillEllipse(brush, -2.2f, -2.2f, 4.4f, 4.4f);
                         break;
                     default:         // 笔记本电脑
                         pen.Width = 1.6f;
@@ -1298,7 +1784,11 @@ namespace AgentWidget
         readonly System.Windows.Forms.Timer uiTimer = new System.Windows.Forms.Timer();
         System.Threading.Timer fetchTimer;
         readonly ContextMenuStrip menu = new ContextMenuStrip();
+        readonly ToolStripMenuItem menuGrouped = new ToolStripMenuItem(I18n.L("展开分组排版", "Grouped Layout"));
+        readonly ToolStripMenuItem menuCompact = new ToolStripMenuItem(I18n.L("紧凑嵌套双环（每家 1 环）", "Compact Layout (one ring per service)"));
         readonly string posFile = Path.Combine(Store.Dir, "windows_position.txt");
+        readonly string layoutFile = Path.Combine(Store.Dir, "windows_layout.txt");
+        bool compactMode = false;
         float scale = 1;
         int lastWidth = -1;
 
@@ -1308,8 +1798,32 @@ namespace AgentWidget
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             Text = "AgentWidget";
-            menu.Items.Add("立即刷新", null, delegate { ThreadPool.QueueUserWorkItem(delegate { fetcher.Run(true); Redraw(); }); });
-            menu.Items.Add("退出小组件", null, delegate { Close(); });
+            try { compactMode = File.ReadAllText(layoutFile).Trim() == "compact"; } catch { }
+            menuGrouped.Checked = !compactMode;
+            menuCompact.Checked = compactMode;
+            menuGrouped.Click += delegate { SetCompact(false); };
+            menuCompact.Click += delegate { SetCompact(true); };
+
+            menu.Items.Add(I18n.L("立即刷新", "Refresh Now"), null, delegate { ThreadPool.QueueUserWorkItem(delegate { fetcher.Run(true); Redraw(); }); });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(menuGrouped);
+            menu.Items.Add(menuCompact);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(I18n.L("退出小组件", "Quit Agent Widget"), null, delegate { Close(); });
+        }
+
+        void SetCompact(bool compact)
+        {
+            compactMode = compact;
+            menuGrouped.Checked = !compact;
+            menuCompact.Checked = compact;
+            try
+            {
+                Directory.CreateDirectory(Store.Dir);
+                File.WriteAllText(layoutFile, compact ? "compact" : "grouped");
+            }
+            catch { }
+            Redraw();
         }
 
         protected override CreateParams CreateParams
@@ -1326,8 +1840,8 @@ namespace AgentWidget
         {
             base.OnLoad(e);
             using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-            var rings = Model.Build();
-            SizeF ls = Renderer.LogicalSize(rings);
+            var groups = Model.BuildGroups();
+            SizeF ls = Renderer.LogicalSize(groups, compactMode);
             int w = (int)Math.Ceiling(ls.Width * scale), h = (int)Math.Ceiling(ls.Height * scale);
             Rectangle wa = Screen.PrimaryScreen.WorkingArea;
             Point pos = new Point(wa.Right - w - (int)(24 * scale), wa.Top + (int)(24 * scale));   // 默认放在右上角
@@ -1361,7 +1875,7 @@ namespace AgentWidget
             if (IsDisposed) return;
             try
             {
-                using (var bmp = Renderer.Render(Model.Build(), scale)) SetBitmap(bmp);
+                using (var bmp = Renderer.Render(Model.BuildGroups(), compactMode, scale)) SetBitmap(bmp);
             }
             catch (Exception ex)
             {
@@ -1410,14 +1924,136 @@ namespace AgentWidget
             catch { }
         }
 
+        Point dragStartPos;
+        Point clickLocal;
+        Form detailPopup;
+
+        void ShowDetailPopup(ProviderGroup grp, List<ProviderGroup> allGroups)
+        {
+            if (detailPopup != null && !detailPopup.IsDisposed) { detailPopup.Close(); detailPopup = null; }
+            var sb = new StringBuilder();
+            sb.AppendLine(grp.Name + (grp.Id == "ag3p" ? I18n.L("（Antigravity 第三方模型独立额度）", " (Antigravity's separate limit for third-party models)") : (grp.Id == "gemini" ? I18n.L("（Antigravity Gemini 独立额度）", " (Antigravity's Gemini limit)") : "")));
+            sb.AppendLine("─────────────────");
+            foreach (var r in grp.Rings)
+            {
+                string p = !string.IsNullOrEmpty(r.ValueText) ? r.ValueText : (r.Pct == null ? I18n.L("暂无数据", "No data yet") : (I18n.L("剩 ", "") + ((int)Math.Round(r.Pct.Value)) + "%"));
+                if (grp.IsDevice)
+                {
+                    sb.AppendLine("• " + r.Label + I18n.L("：", ": ") + p);
+                }
+                else
+                {
+                    string rst = Util.FormatExactReset(r.ResetAt);
+                    string cd = string.IsNullOrEmpty(r.Sub) ? "" : (I18n.L("（", " (in ") + r.Sub + I18n.L("）", ")"));
+                    sb.AppendLine("• " + r.Label + I18n.L("：", ": ") + p);
+                    sb.AppendLine(I18n.L("  重置时间：", "  Resets: ") + rst + cd);
+                }
+            }
+            if (!grp.IsDevice)
+            {
+                var insProvs = Json.Get(Store.Load("insights.json"), "providers") as Dictionary<string, object>;
+                var ins = (insProvs != null && insProvs.ContainsKey(grp.Id)) ? insProvs[grp.Id] : null;
+                var accs = Json.Get(ins, "accounts") as List<object>;
+                if (accs != null && accs.Count >= 2)
+                {
+                    sb.AppendLine();
+                    sb.AppendLine(I18n.L("多账号明细（共 ", "Accounts (") + accs.Count + I18n.L(" 个号）：", "):"));
+                    foreach (object ao in accs)
+                    {
+                        string al = Json.Str(Json.Get(ao, "label")) ?? "";
+                        object ib = Json.Get(ao, "is_best");
+                        string tag = (ib is bool && (bool)ib) ? I18n.L(" [最优]", " [best]") : "";
+                        string vt = Json.Str(Json.Get(ao, "value_text"));
+                        double? pp = Json.Num(Json.Get(ao, "primary_pct"));
+                        string pl = Json.Str(Json.Get(ao, "primary_label")) ?? I18n.L("额度", "Quota");
+                        string val = !string.IsNullOrEmpty(vt) ? vt : (pp != null ? (pl + I18n.L(" 剩 ", " ") + ((int)Math.Round(pp.Value)) + "%") : I18n.L("待同步", "Syncing"));
+                        sb.AppendLine("• " + al + tag + I18n.L("：", ": ") + val);
+                    }
+                }
+            }
+            if (!grp.IsDevice)
+            {
+                sb.AppendLine();
+                sb.AppendLine(I18n.L("省额度建议：", "Tips to save quota:"));
+                var r0 = grp.Rings.Count > 0 ? grp.Rings[0] : null;
+                var r1 = grp.Rings.Count > 1 ? grp.Rings[1] : null;
+                if (r0 != null && r0.Pct != null && r0.Pct.Value <= 20)
+                {
+                    ProviderGroup best = null;
+                    double bestP = -1;
+                    foreach (var og in allGroups)
+                    {
+                        if (og.IsDevice || og.Id == grp.Id || og.Rings.Count == 0 || og.Rings[0].Pct == null) continue;
+                        if (og.Rings[0].Pct.Value > bestP) { bestP = og.Rings[0].Pct.Value; best = og; }
+                    }
+                    if (best != null && bestP >= 50)
+                        sb.AppendLine(I18n.L("• 5h 窗口告急，建议先切到余量充足的 ", "• Your 5-hour limit is almost used up. Switch to ") + best.Name + I18n.L("（剩 ", " (") + ((int)Math.Round(bestP)) + I18n.L("%）过渡。", "% left) for now."));
+                    else
+                        sb.AppendLine(I18n.L("• 5h 窗口告急，建议暂停大范围重构，等待重置。", "• Your 5-hour limit is almost used up. Pause big refactors until it resets."));
+                }
+                if (r1 != null && r1.Pct != null && r1.Pct.Value <= 30 && r1.ResetAt != null && r1.ResetAt.Value > Util.Now() + 86400)
+                {
+                    double days = Math.Max(1.0, (r1.ResetAt.Value - Util.Now()) / 86400.0);
+                    sb.AppendLine(I18n.L("• 周额度偏紧，建议接下来每天控制在 ", "• Your weekly limit is getting tight. Try to stay under ") + Math.Max(1, (int)Math.Round(r1.Pct.Value / days)) + I18n.L("% 以内。", "% a day."));
+                }
+                if (grp.Id == "ag3p")
+                    sb.AppendLine(I18n.L("• AG 3P 与 Gemini 额度分开算：简单改代码切回 Gemini，复杂任务再用 Claude 等 3P 模型。", "• AG 3P and Gemini have separate limits: use Gemini for simple code changes and 3P models like Claude for complex tasks."));
+                else if (grp.Id == "claude")
+                    sb.AppendLine(I18n.L("• 换子任务时用 /compact 或新开会话，常规改动切 Sonnet，能明显省额度。", "• Use /compact or a new session when you switch tasks, and Sonnet for routine changes. It saves a lot."));
+                else if (grp.Id == "gemini")
+                    sb.AppendLine(I18n.L("• 对话变长时及时新开窗口，简单任务切 Medium/Flash 档位更省额。", "• Start a new conversation when one gets long, and use Medium/Flash for simple tasks."));
+                else
+                    sb.AppendLine(I18n.L("• 提问时直接给出文件路径和验收命令，减少反复搜索消耗。", "• Give exact file paths and a command to check the result, so it doesn't search over and over."));
+            }
+
+            var f = new Form();
+            f.FormBorderStyle = FormBorderStyle.None;
+            f.ShowInTaskbar = false;
+            f.StartPosition = FormStartPosition.Manual;
+            f.TopMost = true;
+            f.BackColor = Color.FromArgb(30, 30, 34);
+            f.Padding = new Padding(14);
+            var lbl = new Label();
+            lbl.AutoSize = true;
+            lbl.MaximumSize = new Size((int)(310 * scale), 0);
+            lbl.ForeColor = Color.White;
+            lbl.Font = new Font("Microsoft YaHei UI", 9.5f);
+            lbl.Text = sb.ToString().TrimEnd();
+            f.Controls.Add(lbl);
+            f.ClientSize = new Size(lbl.PreferredWidth + 28, lbl.PreferredHeight + 28);
+
+            Rectangle wa = Screen.FromControl(this).WorkingArea;
+            int px = Math.Max(wa.Left + 8, Math.Min(wa.Right - f.Width - 8, Left + clickLocal.X - f.Width / 2));
+            int py = Bottom + 8;
+            if (py + f.Height > wa.Bottom - 8) py = Math.Max(wa.Top + 8, Top - f.Height - 8);
+            f.Location = new Point(px, py);
+            f.Deactivate += delegate { f.Close(); };
+            lbl.Click += delegate { f.Close(); };
+            f.Click += delegate { f.Close(); };
+            detailPopup = f;
+            f.Show();
+        }
+
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
             if (e.Button == MouseButtons.Left)
             {
-                // 按住拖动：交给系统处理，跟拖标题栏一样
+                dragStartPos = Location;
+                clickLocal = e.Location;
                 ReleaseCapture();
                 SendMessage(Handle, WM_NCLBUTTONDOWN, new IntPtr(2), IntPtr.Zero);
+                if (Math.Abs(Location.X - dragStartPos.X) <= 3 && Math.Abs(Location.Y - dragStartPos.Y) <= 3)
+                {
+                    foreach (var kv in Renderer.HitBoxes)
+                    {
+                        if (kv.Key.Contains(clickLocal.X, clickLocal.Y))
+                        {
+                            ShowDetailPopup(kv.Value, Model.BuildGroups());
+                            break;
+                        }
+                    }
+                }
             }
         }
 
@@ -1506,11 +2142,13 @@ namespace AgentWidget
         [STAThread]
         static void Main(string[] args)
         {
-            // 开发用：把界面画成图片看效果。AgentWidget.exe --render out.png [demo]
+            // 开发用：把界面画成图片看效果。AgentWidget.exe --render out.png [demo] [compact|grouped]
             if (args.Length >= 2 && args[0] == "--render")
             {
-                var rings = args.Length >= 3 && args[2] == "demo" ? Model.Demo() : Model.Build();
-                using (var bmp = Renderer.Render(rings, 2)) bmp.Save(args[1], ImageFormat.Png);
+                bool useDemo = args.Any(a => a == "demo");
+                bool useCompact = args.Any(a => a == "compact");
+                var groups = useDemo ? Model.DemoGroups() : Model.BuildGroups();
+                using (var bmp = Renderer.Render(groups, useCompact, 2)) bmp.Save(args[1], ImageFormat.Png);
                 return;
             }
             // 演示数据：AgentWidget.exe --demo 写入三家的假额度（拍视频、没装 agent 时看效果）；--clear-demo 删除
@@ -1531,9 +2169,9 @@ namespace AgentWidget
             {
                 Fetcher.Debug = true;
                 try { File.Delete(Fetcher.LogPath); } catch { }
-                Fetcher.Log("Agent 额度小组件 · 调试日志（不含登录令牌）");
+                Fetcher.Log(I18n.L("Agent 额度小组件 · 调试日志（不含登录令牌）", "Agent Widget · debug log (no sign-in tokens)"));
                 new Fetcher().Run(true);
-                Fetcher.Log("完成。数据文件在 " + Store.Dir);
+                Fetcher.Log(I18n.L("完成。数据文件在 ", "Done. Data files are in ") + Store.Dir);
                 try { Process.Start("notepad.exe", "\"" + Fetcher.LogPath + "\""); } catch { }
                 return;
             }

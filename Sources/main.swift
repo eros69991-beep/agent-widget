@@ -3,43 +3,186 @@ import AppKit
 import Combine
 import IOKit.ps
 
-// 数据目录：采集脚本把 Claude / Gemini 额度写到这里
+// ───────── 界面语言：系统首选语言是中文就显示中文，否则显示英文 ─────────
+enum AppLang {
+    static let isChinese: Bool = (Locale.preferredLanguages.first ?? "").hasPrefix("zh")
+}
+func loc(_ zh: String, _ en: String) -> String { AppLang.isChinese ? zh : en }
+
+// 数据目录：采集脚本把 Claude / Gemini / Codex / insights 写到这里
 let dataDir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agent-widget")
 
-struct Ring: Identifiable {
+struct Ring: Identifiable, Equatable {
     let id: String
-    let label: String
+    let label: String      // 短标签：5h / 7天 / 周 / 电量 / 充电中
+    let fullLabel: String  // 完整名称：Claude 5h 等
     let symbol: String
-    let pct: Double?      // 剩余百分比，nil = 还没有数据
+    let pct: Double?       // 剩余百分比，nil = 还没有数据
     let color: Color
-    let sub: String       // 重置倒计时 / 充电状态
+    let sub: String        // 相对倒计时：4时22分后 / 充电中
+    let resetAt: Double?   // 精确重置 Unix 时间戳（点击详情显示具体时刻）
+    var valueText: String? = nil // 可选主数值文本（如 ¥48.5 / $12.3 / 800分），为空则显示百分比
 }
 
-let clay = Color(red: 0.85, green: 0.47, blue: 0.34)     // Claude 陶土橙
-let geminiBlue = Color(red: 0.30, green: 0.55, blue: 0.96)
-let codexSilver = Color(red: 0.86, green: 0.88, blue: 0.92)  // ChatGPT 黑白配色，用浅银灰
+struct ProviderGroup: Identifiable, Equatable {
+    let id: String         // mac / claude / gemini / ag3p / codex
+    let name: String       // Mac / Claude / Gemini / AG 3P / Codex
+    let color: Color
+    let symbol: String
+    let rings: [Ring]
+    let isDevice: Bool
+    var accountCount: Int = 1
+}
+
+struct AccountSummary: Identifiable, Equatable {
+    let id: String
+    let label: String
+    let primaryPct: Double?
+    let secondaryPct: Double?
+    let primaryLabel: String
+    let secondaryLabel: String
+    let valueText: String
+    let resetAt: Double?
+    let plan: String
+    let isBest: Bool
+}
+
+struct BreakdownItem: Identifiable, Equatable {
+    var id: String { label }
+    let label: String
+    let pct: Int
+    let detail: String
+}
+
+struct DuetInsight: Equatable {
+    let installed: Bool
+    let state: String
+    let headline: String
+    let turns7d: Int
+    let turns24h: Int
+    let threads7d: Int
+}
+
+struct ProviderInsight: Equatable {
+    let activeModel: String
+    let drop1h: Double
+    let drop24h: Double
+    let turns7d: Int
+    let turns24h: Int
+    let userMsgs7d: Int
+    let breakdown: [BreakdownItem]
+    let models: [BreakdownItem]
+    let projects: [BreakdownItem]
+    let surfaces: [BreakdownItem]
+    let duet: DuetInsight?
+    let installed: Bool
+    let authConfigured: Bool
+    let usageState: String
+    let quotaStatus: String
+    let usageFooter: String
+    let tips: [String]
+    let accounts: [AccountSummary]
+    let accountCount: Int
+    let bestAccount: AccountSummary?
+}
+
+let clay = Color(red: 0.85, green: 0.47, blue: 0.34)          // Claude 陶土橙
+let geminiBlue = Color(red: 0.30, green: 0.55, blue: 0.96)    // Gemini 蓝
+let ag3pPurple = Color(red: 0.62, green: 0.45, blue: 0.98)    // Antigravity 3P（第三方模型独立桶）星云紫
+let codexSilver = Color(red: 0.86, green: 0.88, blue: 0.92)   // Codex 浅银灰
+let museTeal = Color(red: 0.22, green: 0.78, blue: 0.75)      // Muse 青绿
+let kimiCyan = Color(red: 0.25, green: 0.72, blue: 1.00)      // Kimi 天青
+let minimaxCoral = Color(red: 0.98, green: 0.42, blue: 0.52)  // MiniMax 珊瑚红
+let glmIndigo = Color(red: 0.36, green: 0.50, blue: 0.98)     // 智谱 GLM 靛蓝
+let deepseekBlue = Color(red: 0.30, green: 0.62, blue: 0.98)  // DeepSeek 深海蓝
+let workbuddyGreen = Color(red: 0.12, green: 0.78, blue: 0.56)// WorkBuddy 腾讯翠绿
+let grokGold = Color(red: 0.95, green: 0.62, blue: 0.25)      // GrokBot 熔岩琥珀
+let cursorTint = Color(red: 0.56, green: 0.72, blue: 1.00)    // Cursor 冰川蓝紫
+let windsurfAqua = Color(red: 0.08, green: 0.80, blue: 0.72)  // Windsurf 海蓝青
+let traeCoral = Color(red: 0.99, green: 0.34, blue: 0.44)     // Trae 跃动珊瑚红
+let siliconPurple = Color(red: 0.58, green: 0.44, blue: 0.98) // 硅基流动 科技紫
+let copilotMint = Color(red: 0.45, green: 0.86, blue: 0.68)   // GitHub Copilot 薄荷绿
+let openrouterAmber = Color(red: 0.96, green: 0.68, blue: 0.24)// OpenRouter 琥珀金
 let codeSymbol = "chevron.left.forwardslash.chevron.right"
+let museSymbol = "wand.and.stars"
 let appleGreen = Color(red: 0.19, green: 0.82, blue: 0.35)
 let lowRed = Color(red: 1.0, green: 0.27, blue: 0.23)
 
-// 显示方式：桌面小组件 / 灵动岛 / 只用菜单栏（菜单栏图标三种方式下都在）
+func openMuseLoginWindow() {
+    controller()?.openHelper(args: [])
+}
+
+func openWorkBuddyLoginWindow() {
+    controller()?.openHelper(args: ["--workbuddy"])
+}
+
+func openGrokBotLoginWindow() {
+    controller()?.openHelper(args: ["--grokbot"])
+}
+
+func openCursorLoginWindow() {
+    controller()?.openHelper(args: ["--cursor"])
+}
+
+func openWindsurfLoginWindow() {
+    controller()?.openHelper(args: ["--windsurf"])
+}
+
+func openTraeLoginWindow() {
+    controller()?.openHelper(args: ["--trae"])
+}
+
+func openProvidersManager() {
+    controller()?.openHelper(args: ["--settings"])
+}
+
+func openOrchestratorWindow() {
+    controller()?.popover.performClose(nil)
+    controller()?.openHelper(args: ["--orchestrator"])
+}
+
+func formatMoney(_ amount: Double, currency: String) -> String {
+    let sym = currency.uppercased() == "CNY" ? "¥" : "$"
+    if amount >= 100 { return "\(sym)\(Int(amount.rounded()))" }
+    return String(format: "%@%.1f", sym, amount)
+}
+
 enum Mode: String { case desktop, island, menubar }
+enum LayoutStyle: String { case grouped, compact }
+
+func formatExactReset(_ epoch: Double?) -> String {
+    guard let epoch else { return loc("暂无重置时间", "No reset time yet") }
+    let date = Date(timeIntervalSince1970: epoch)
+    if date.timeIntervalSinceNow <= 0 { return loc("已重置", "Reset") }
+    let cal = Calendar.current
+    let tf = DateFormatter()
+    tf.locale = Locale(identifier: AppLang.isChinese ? "zh_CN" : "en_US")
+    if cal.isDateInToday(date) {
+        tf.dateFormat = loc("今天 HH:mm", "'Today' h:mm a")
+    } else if cal.isDateInTomorrow(date) {
+        tf.dateFormat = loc("明天 HH:mm", "'Tomorrow' h:mm a")
+    } else {
+        tf.dateFormat = loc("M月d日 HH:mm", "MMM d, h:mm a")
+    }
+    return tf.string(from: date)
+}
 
 final class WidgetModel: ObservableObject {
+    @Published var groups: [ProviderGroup] = []
     @Published var rings: [Ring] = []
+    @Published var insights: [String: ProviderInsight] = [:]
     @Published var mode: Mode = .desktop
-    // 菜单栏和灵动岛收起时显示的那一个：第一家 AI 的第一个圆环（一般是 5h），没有就用电量
-    var primary: Ring? { rings.first { $0.id != "mac" } ?? rings.first }
-    private var timer: Timer?
-
+    @Published var layout: LayoutStyle = .grouped
+    private var uiTimer: Timer?
     private var fetchTimer: Timer?
     private var fetching = false
 
+    var primary: Ring? { rings.first { $0.id != "mac" } ?? rings.first }
+
     init() {
         reload()
-        timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
-        // 每分钟主动查一次额度（fetcher.py 自己会控制各接口的查询频率）
         runFetcher()
+        uiTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
         fetchTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.runFetcher() }
     }
 
@@ -50,6 +193,7 @@ final class WidgetModel: ObservableObject {
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+            p.environment = ProcessInfo.processInfo.environment.merging(["AGENT_WIDGET_LANG": AppLang.isChinese ? "zh" : "en"]) { $1 }
             p.arguments = force ? [script, "--force"] : [script]
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
@@ -63,21 +207,21 @@ final class WidgetModel: ObservableObject {
     }
 
     private func readJSON(_ name: String) -> [String: Any]? {
-        guard let d = try? Data(contentsOf: dataDir.appendingPathComponent(name)),
-              let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
-        return o
+        let url = dataDir.appendingPathComponent(name)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
     private func battery() -> (Double?, Bool) {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return (nil, false) }
+        guard let snap = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let list = IOPSCopyPowerSourcesList(snap)?.takeRetainedValue() as? [CFTypeRef] else { return (nil, false) }
         for ps in list {
-            if let d = IOPSGetPowerSourceDescription(info, ps)?.takeUnretainedValue() as? [String: Any],
-               let cur = d[kIOPSCurrentCapacityKey] as? Int,
-               let mx = d[kIOPSMaxCapacityKey] as? Int, mx > 0 {
-                let onAC = (d[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
-                return (Double(cur) * 100 / Double(mx), onAC)
-            }
+            guard let info = IOPSGetPowerSourceDescription(snap, ps)?.takeUnretainedValue() as? [String: Any],
+                  let cur = info[kIOPSCurrentCapacityKey] as? Double,
+                  let max = info[kIOPSMaxCapacityKey] as? Double, max > 0 else { continue }
+            let charging = (info[kIOPSIsChargingKey] as? Bool) ?? false
+            let ac = (info[kIOPSPowerSourceStateKey] as? String) == kIOPSACPowerValue
+            return (cur / max * 100, charging || ac)
         }
         return (nil, false)
     }
@@ -85,11 +229,11 @@ final class WidgetModel: ObservableObject {
     private func countdown(_ t: Double?) -> String {
         guard let t else { return "" }
         let s = Int(t - Date().timeIntervalSince1970)
-        if s <= 0 { return "已重置" }
+        if s <= 0 { return loc("已重置", "Reset") }
         let h = s / 3600, m = (s % 3600) / 60
-        if h >= 24 { return "\(h / 24)天\(h % 24)时后" }
-        if h > 0 { return "\(h)时\(m)分后" }
-        return "\(m)分后"
+        if h >= 24 { return loc("\(h / 24)天\(h % 24)时后", "\(h / 24)d \(h % 24)h") }
+        if h > 0 { return loc("\(h)时\(m)分后", "\(h)h \(m)m") }
+        return loc("\(m)分后", "\(m)m")
     }
 
     private func num(_ v: Any?) -> Double? {
@@ -107,76 +251,521 @@ final class WidgetModel: ObservableObject {
         return f.date(from: s)?.timeIntervalSince1970
     }
 
-    // Claude：used_percentage + resets_at（Unix 秒）
     private func claudeRing(_ key: String, label: String) -> Ring {
-        let w = (readJSON("claude.json")?[key]) as? [String: Any]
-        let reset = num(w?["resets_at"])
-        var pct: Double? = nil
-        if let used = num(w?["used_percentage"]) {
-            pct = (reset ?? .infinity) < Date().timeIntervalSince1970 ? 100 : max(0, 100 - used)
+        let full = "Claude \(label)"
+        guard let d = readJSON("claude.json"),
+              let w = d[key] as? [String: Any],
+              let used = num(w["used_percentage"]) else {
+            return Ring(id: "c-\(key)", label: label, fullLabel: full, symbol: "asterisk", pct: nil, color: clay, sub: "", resetAt: nil)
         }
-        return Ring(id: "c-\(key)", label: label, symbol: "asterisk", pct: pct, color: clay, sub: countdown(reset))
-    }
-
-    // Gemini（Antigravity CLI）：quota 按桶 ID 存 remaining_fraction / reset_time / reset_in_seconds
-    private func geminiRing(match: [String], label: String, id: String) -> Ring {
-        let g = readJSON("gemini.json")
-        let updated = num(g?["updated"]) ?? 0
-        let quota = (g?["quota"] as? [String: Any]) ?? [:]
-        let keys = quota.keys.sorted()
-        let pick = keys.first { k in let l = k.lowercased(); return l.contains("gemini") && match.contains { l.contains($0) } }
-            ?? keys.first { k in let l = k.lowercased(); return match.contains { l.contains($0) } }
-        var pct: Double? = nil
-        var reset: Double? = nil
-        if let k = pick, let b = quota[k] as? [String: Any] {
-            if let f = num(b["remaining_fraction"]) { pct = f * 100 }
-            if let e = num(b["reset_epoch"]) { reset = e }
-            else if let s = b["reset_time"] as? String { reset = parseDate(s) }
-            else if let r = num(b["reset_time"]) { reset = r > 1e12 ? r / 1000 : r }
-            else if let r = num(b["reset_in_seconds"]) { reset = updated + r }
-            // 本地服务偶尔给出已经过去的重置时间，这时以剩余比例为准，只是不显示倒计时
-            if let r = reset, r < Date().timeIntervalSince1970 { reset = nil }
-        }
-        return Ring(id: id, label: label, symbol: "sparkle", pct: pct, color: geminiBlue, sub: countdown(reset))
-    }
-
-    // Codex（ChatGPT）：格式同 Claude；没有 codex.json 或该窗口不存在（免费账号可能只有一个窗口）就不显示
-    private func codexRing(_ key: String, label: String) -> Ring? {
-        guard let w = (readJSON("codex.json")?[key]) as? [String: Any], let used = num(w["used_percentage"]) else { return nil }
         let reset = num(w["resets_at"])
-        let pct = (reset ?? .infinity) < Date().timeIntervalSince1970 ? 100 : max(0, 100 - used)
-        return Ring(id: "x-\(key)", label: label, symbol: codeSymbol,
-                    pct: pct, color: codexSilver, sub: countdown(reset))
+        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
+        let pct = expired ? 100.0 : max(0, 100 - used)
+        return Ring(id: "c-\(key)", label: label, fullLabel: full, symbol: "asterisk", pct: pct, color: clay, sub: countdown(reset), resetAt: reset)
     }
 
-    // 显示哪几家：~/.agent-widget/config.json 写 {"show": ["mac", "claude", "codex"]} 可以手动指定（按写的顺序）；
-    // 没有这个文件就自动：哪家有数据显示哪家，再加上 Mac 电量。一家数据都没有（刚装好）就三家都显示“—”。
+    /// Antigravity 本地配额拆成两组：prefix = "gemini" (Gemini 独立桶) 与 prefix = "3p" (Antigravity 第三方模型独立桶)
+    private func agBucketRing(prefix: String, match: [String], label: String, fullPrefix: String, id: String, symbol: String, color: Color) -> Ring? {
+        guard let d = readJSON("gemini.json"),
+              let quota = d["quota"] as? [String: [String: Any]] else { return nil }
+        let keys = quota.keys.sorted()
+        guard let key = keys.first(where: { k in
+            let l = k.lowercased()
+            return l.contains(prefix) && match.contains { l.contains($0) }
+        }), let b = quota[key] else { return nil }
+
+        let pct = num(b["remaining_fraction"]).map { $0 * 100 }
+        var reset: Double? = num(b["reset_epoch"])
+        if reset == nil, let s = b["reset_time"] as? String { reset = parseDate(s) }
+        if reset == nil, let sec = num(b["reset_in_seconds"]), let upd = num(d["updated"]) { reset = upd + sec }
+        if let r = reset, Date().timeIntervalSince1970 > r { reset = nil }
+        return Ring(id: id, label: label, fullLabel: "\(fullPrefix) \(label)", symbol: symbol, pct: pct, color: color, sub: countdown(reset), resetAt: reset)
+    }
+
+    private func codexRing(_ key: String, label: String) -> Ring? {
+        guard let d = readJSON("codex.json"),
+              let w = d[key] as? [String: Any],
+              let used = num(w["used_percentage"]) else { return nil }
+        let reset = num(w["resets_at"])
+        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
+        let pct = expired ? 100.0 : max(0, 100 - used)
+        return Ring(id: "x-\(key)", label: label, fullLabel: "Codex \(label)", symbol: codeSymbol, pct: pct, color: codexSilver, sub: countdown(reset), resetAt: reset)
+    }
+
+    private func museRings(insight: ProviderInsight?) -> ([Ring], Bool) {
+        var list: [Ring] = []
+        if let d = readJSON("muse.json"), let u = d["usage"] as? [String: Any] {
+            let state = ((u["state"] as? String) ?? "").uppercased()
+            let reset = num(u["resets_at"])
+            let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
+            if state == "UNLIMITED" {
+                list.append(Ring(id: "m-main", label: loc("无限", "Unlimited"), fullLabel: loc("Muse 额度", "Muse Quota"), symbol: museSymbol,
+                                 pct: 100.0, color: museTeal, sub: loc("不限额", "Unlimited"), resetAt: reset))
+            } else if let used = num(u["used_percentage"]) {
+                let pct = expired ? 100.0 : max(0, 100 - used)
+                list.append(Ring(id: "m-main", label: loc("额度", "Quota"), fullLabel: loc("Muse 额度", "Muse Quota"), symbol: museSymbol,
+                                 pct: pct, color: museTeal, sub: countdown(reset), resetAt: reset))
+            }
+            if let top = d["topup"] as? [String: Any],
+               let tot = num(top["total"]), tot > 0,
+               let bal = num(top["balance"]) {
+                let pct = max(0, min(100, bal / tot * 100))
+                let sub = (top["value_label"] as? String) ?? ""
+                list.append(Ring(id: "m-topup", label: loc("加量", "Top-up"), fullLabel: loc("Muse 加量包", "Muse Top-up"), symbol: "bolt.circle",
+                                 pct: pct, color: museTeal, sub: sub, resetAt: nil))
+            }
+        }
+        if !list.isEmpty {
+            return (list, true)
+        }
+        let turns = insight?.turns7d ?? 0
+        let label = (insight?.authConfigured == true) ? loc("待同步", "Syncing") : loc("未登录", "Not signed in")
+        let sub = turns > 0 ? loc("\(turns)条/7天", "\(turns) msgs/7d") : loc("点此登录", "Sign in")
+        return ([Ring(id: "m-main", label: label, fullLabel: "Muse", symbol: museSymbol,
+                      pct: nil, color: museTeal, sub: sub, resetAt: nil)], false)
+    }
+
+    private func windowRing(file: String, key: String, id: String, label: String, full: String, symbol: String, color: Color) -> Ring? {
+        guard let d = readJSON(file), let w = d[key] as? [String: Any], let used = num(w["used_percentage"]) else { return nil }
+        let reset = num(w["resets_at"])
+        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
+        let pct = expired ? 100.0 : max(0, 100 - used)
+        var sub = countdown(reset)
+        if sub.isEmpty, let rem = num(w["remaining_count"]), let tot = num(w["total_count"]), tot > 0 {
+            sub = loc("剩\(Int(rem))/\(Int(tot))", "\(Int(rem))/\(Int(tot)) left")
+        }
+        return Ring(id: id, label: label, fullLabel: full, symbol: symbol, pct: pct, color: color, sub: sub, resetAt: reset)
+    }
+
+    private func kimiRings() -> [Ring] {
+        guard let d = readJSON("kimi.json") else { return [] }
+        if (d["mode"] as? String) == "balance", let bal = num(d["balance"]) {
+            let cur = (d["currency"] as? String) ?? "CNY"
+            let pct = num(d["remaining_pct"]) ?? 100.0
+            return [Ring(id: "k-bal", label: loc("余额", "Balance"), fullLabel: loc("Kimi 余额", "Kimi Balance"), symbol: "moon.stars.fill",
+                         pct: pct, color: kimiCyan, sub: "Moonshot", resetAt: nil, valueText: formatMoney(bal, currency: cur))]
+        }
+        return [
+            windowRing(file: "kimi.json", key: "five_hour", id: "k-5h", label: "5h", full: "Kimi 5h", symbol: "moon.stars.fill", color: kimiCyan),
+            windowRing(file: "kimi.json", key: "weekly", id: "k-w", label: loc("周", "Week"), full: loc("Kimi 周", "Kimi Weekly"), symbol: "moon.stars.fill", color: kimiCyan),
+        ].compactMap { $0 }
+    }
+
+    private func minimaxRings() -> [Ring] {
+        [
+            windowRing(file: "minimax.json", key: "five_hour", id: "mm-5h", label: "5h", full: "MiniMax 5h", symbol: "waveform.circle.fill", color: minimaxCoral),
+            windowRing(file: "minimax.json", key: "weekly", id: "mm-w", label: loc("周", "Week"), full: loc("MiniMax 周", "MiniMax Weekly"), symbol: "waveform.circle.fill", color: minimaxCoral),
+        ].compactMap { $0 }
+    }
+
+    private func glmRings() -> [Ring] {
+        var list: [Ring] = []
+        if let r5 = windowRing(file: "glm.json", key: "five_hour", id: "glm-5h", label: "5h", full: loc("智谱 GLM 5h", "Zhipu GLM 5h"), symbol: "cube.fill", color: glmIndigo) {
+            list.append(r5)
+        }
+        if let d = readJSON("glm.json"), let sec = d["secondary"] as? [String: Any],
+           let lbl = (sec["label"] as? String) ?? loc("周期", "Cycle") as String?,
+           let r2 = windowRing(file: "glm.json", key: "secondary", id: "glm-sec", label: lbl, full: loc("智谱 GLM \(lbl)", "Zhipu GLM \(lbl)"), symbol: "cube.fill", color: glmIndigo) {
+            list.append(r2)
+        }
+        return list
+    }
+
+    private func deepseekRings() -> [Ring] {
+        guard let d = readJSON("deepseek.json"), let bal = num(d["balance"]) else { return [] }
+        let cur = (d["currency"] as? String) ?? "CNY"
+        let pct = num(d["remaining_pct"]) ?? (bal > 0 ? 100.0 : 0.0)
+        return [Ring(id: "ds-bal", label: loc("余额", "Balance"), fullLabel: loc("DeepSeek 余额", "DeepSeek Balance"), symbol: "magnifyingglass.circle.fill",
+                     pct: pct, color: deepseekBlue, sub: loc("API 余额", "API Balance"), resetAt: nil, valueText: formatMoney(bal, currency: cur))]
+    }
+
+    private func workbuddyRings() -> [Ring] {
+        guard let d = readJSON("workbuddy.json") else { return [] }
+        let rem = num(d["remaining_credits"])
+        let tot = num(d["total_credits"])
+        let pct = num(d["remaining_pct"])
+        let reset = num(d["resets_at"])
+        guard rem != nil || pct != nil else { return [] }
+        let finalPct = pct ?? ((rem != nil && tot != nil && tot! > 0) ? max(0, min(100, rem! / tot! * 100.0)) : nil)
+        let vt: String? = (finalPct == nil && rem != nil) ? loc("\(Int(rem!.rounded()))分", "\(Int(rem!.rounded())) cr") : nil
+        var sub = countdown(reset)
+        if sub.isEmpty, let r = rem {
+            if let t = tot, t > 0 { sub = loc("剩\(Int(r))/\(Int(t))", "\(Int(r))/\(Int(t)) left") } else { sub = loc("剩\(Int(r))分", "\(Int(r)) cr left") }
+        }
+        return [Ring(id: "wb-main", label: loc("积分", "Credits"), fullLabel: loc("WorkBuddy 积分", "WorkBuddy Credits"), symbol: "briefcase.fill",
+                     pct: finalPct ?? 100.0, color: workbuddyGreen, sub: sub, resetAt: reset, valueText: vt)]
+    }
+
+    private func grokbotRings() -> [Ring] {
+        guard let d = readJSON("grokbot.json") else { return [] }
+        var list: [Ring] = []
+        if let w = windowRing(file: "grokbot.json", key: "weekly", id: "gb-week", label: loc("周池", "Weekly"), full: loc("GrokBot 周额度池", "GrokBot Weekly Pool"), symbol: "atom", color: grokGold) {
+            list.append(w)
+        } else if let pct = num(d["remaining_pct"]), num(d["balance"]) == nil {
+            let reset = num(d["resets_at"])
+            list.append(Ring(id: "gb-week", label: loc("周池", "Weekly"), fullLabel: loc("GrokBot 周额度池", "GrokBot Weekly Pool"), symbol: "atom",
+                             pct: pct, color: grokGold, sub: countdown(reset), resetAt: reset))
+        }
+        if let bal = num(d["balance"]) {
+            let cur = (d["currency"] as? String) ?? "USD"
+            let pct = num(d["remaining_pct"]) ?? (bal > 0 ? 100.0 : 0.0)
+            list.append(Ring(id: "gb-bal", label: list.isEmpty ? loc("余额", "Balance") : loc("加量", "Top-up"), fullLabel: loc("GrokBot 余额", "GrokBot Balance"), symbol: "atom",
+                             pct: pct, color: grokGold, sub: "Additional", resetAt: nil, valueText: formatMoney(bal, currency: cur)))
+        }
+        return list
+    }
+
+    private func cursorRings() -> [Ring] {
+        guard let d = readJSON("cursor.json") else { return [] }
+        var list: [Ring] = []
+        let isUnlim = (d["is_unlimited"] as? Bool) == true
+        if let m = d["monthly"] as? [String: Any] {
+            let reset = num(m["resets_at"]) ?? num(d["resets_at"])
+            if isUnlim {
+                list.append(Ring(id: "cur-plan", label: loc("套餐", "Plan"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
+                                 pct: 100.0, color: cursorTint, sub: countdown(reset), resetAt: reset, valueText: loc("不限", "∞")))
+            } else if let used = num(m["used_percentage"]) {
+                let pct = (reset != nil && Date().timeIntervalSince1970 > reset!) ? 100.0 : max(0, min(100, 100 - used))
+                list.append(Ring(id: "cur-plan", label: loc("月额", "Monthly"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
+                                 pct: pct, color: cursorTint, sub: countdown(reset), resetAt: reset))
+            }
+        } else if let pct = num(d["remaining_pct"]) {
+            let reset = num(d["resets_at"])
+            list.append(Ring(id: "cur-plan", label: loc("月额", "Monthly"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
+                             pct: pct, color: cursorTint, sub: countdown(reset), resetAt: reset))
+        }
+        if let od = d["on_demand"] as? [String: Any], (od["enabled"] as? Bool) == true,
+           let usedU = num(od["used_usd"]) {
+            if let limU = num(od["limit_usd"]), limU > 0 {
+                let remU = num(od["remaining_usd"]) ?? max(0, limU - usedU)
+                let pct = max(0, min(100, (1.0 - usedU / limU) * 100.0))
+                list.append(Ring(id: "cur-od", label: loc("按量", "On-Demand"), fullLabel: "Cursor On-Demand", symbol: "cursorarrow.rays",
+                                 pct: pct, color: cursorTint, sub: String(format: loc("已用$%.0f", "$%.0f used"), usedU), resetAt: nil,
+                                 valueText: formatMoney(remU, currency: "USD")))
+            } else if usedU > 0 {
+                list.append(Ring(id: "cur-od", label: loc("按量", "On-Demand"), fullLabel: "Cursor On-Demand", symbol: "cursorarrow.rays",
+                                 pct: 100.0, color: cursorTint, sub: loc("已用", "Used"), resetAt: nil,
+                                 valueText: formatMoney(usedU, currency: "USD")))
+            }
+        }
+        return list
+    }
+
+    private func windsurfRings() -> [Ring] {
+        guard let d = readJSON("windsurf.json") else { return [] }
+        var list: [Ring] = []
+        if let day = windowRing(file: "windsurf.json", key: "daily", id: "ws-day", label: loc("日额", "Daily"), full: loc("Windsurf 日额度", "Windsurf Daily"), symbol: "wind", color: windsurfAqua) {
+            list.append(day)
+        }
+        if let wk = windowRing(file: "windsurf.json", key: "weekly", id: "ws-week", label: loc("周额", "Weekly"), full: loc("Windsurf 周额度", "Windsurf Weekly"), symbol: "wind", color: windsurfAqua) {
+            list.append(wk)
+        }
+        if list.isEmpty, let pct = num(d["remaining_pct"]) {
+            let reset = num(d["resets_at"])
+            list.append(Ring(id: "ws-main", label: loc("额度", "Quota"), fullLabel: loc("Windsurf 额度", "Windsurf Quota"), symbol: "wind",
+                             pct: pct, color: windsurfAqua, sub: countdown(reset), resetAt: reset))
+        }
+        if let bal = num(d["balance"]), bal > 0 {
+            list.append(Ring(id: "ws-bal", label: loc("加量", "Top-up"), fullLabel: loc("Windsurf 余额", "Windsurf Balance"), symbol: "wind",
+                             pct: 100.0, color: windsurfAqua, sub: "Extra", resetAt: nil,
+                             valueText: formatMoney(bal, currency: "USD")))
+        }
+        return list
+    }
+
+    private func traeRings() -> [Ring] {
+        guard let d = readJSON("trae.json") else { return [] }
+        var list: [Ring] = []
+        if let m = windowRing(file: "trae.json", key: "monthly", id: "tr-month", label: loc("月额", "Monthly"), full: loc("Trae 月度额度", "Trae Monthly"), symbol: "bolt.horizontal.fill", color: traeCoral) {
+            list.append(m)
+        } else if let rem = num(d["remaining_requests"]) {
+            let tot = num(d["total_requests"])
+            let pct = num(d["remaining_pct"]) ?? ((tot != nil && tot! > 0) ? max(0, min(100, rem / tot! * 100)) : 100)
+            let reset = num(d["resets_at"])
+            let sub = reset != nil ? countdown(reset) : (tot != nil ? "/\(Int(tot!))" : loc("快请", "Fast"))
+            list.append(Ring(id: "tr-req", label: loc("快请", "Fast"), fullLabel: "Trae Fast Requests", symbol: "bolt.horizontal.fill",
+                             pct: pct, color: traeCoral, sub: sub, resetAt: reset, valueText: "\(Int(rem.rounded()))"))
+        } else if let pct = num(d["remaining_pct"]) {
+            let reset = num(d["resets_at"])
+            list.append(Ring(id: "tr-main", label: loc("月额", "Monthly"), fullLabel: loc("Trae 月度额度", "Trae Monthly"), symbol: "bolt.horizontal.fill",
+                             pct: pct, color: traeCoral, sub: countdown(reset), resetAt: reset))
+        }
+        if let bal = num(d["balance"]) {
+            let cur = (d["currency"] as? String) ?? "USD"
+            let pct = num(d["remaining_pct"]) ?? (bal > 0 ? 100.0 : 0.0)
+            list.append(Ring(id: "tr-bal", label: list.isEmpty ? loc("余额", "Balance") : loc("额度", "Quota"), fullLabel: loc("Trae 余额", "Trae Balance"), symbol: "bolt.horizontal.fill",
+                             pct: pct, color: traeCoral, sub: loc("月余额", "Monthly balance"), resetAt: num(d["resets_at"]),
+                             valueText: formatMoney(bal, currency: cur)))
+        }
+        return list
+    }
+
+    private func siliconflowRings() -> [Ring] {
+        guard let d = readJSON("siliconflow.json"), let bal = num(d["balance"]) else { return [] }
+        let cur = (d["currency"] as? String) ?? "CNY"
+        let pct = num(d["remaining_pct"]) ?? (bal > 0 ? 100.0 : 0.0)
+        return [Ring(id: "sf-bal", label: loc("余额", "Balance"), fullLabel: loc("硅基流动余额", "SiliconFlow Balance"), symbol: "cpu.fill",
+                     pct: pct, color: siliconPurple, sub: loc("余额", "Balance"), resetAt: nil,
+                     valueText: formatMoney(bal, currency: cur))]
+    }
+
+    private func copilotRings() -> [Ring] {
+        [
+            windowRing(file: "copilot.json", key: "premium", id: "cp-prem", label: loc("高级", "Premium"), full: loc("Copilot 高级请求", "Copilot Premium Requests"), symbol: "cpu", color: copilotMint),
+            windowRing(file: "copilot.json", key: "chat", id: "cp-chat", label: loc("对话", "Chat"), full: loc("Copilot 对话", "Copilot Chat"), symbol: "cpu", color: copilotMint),
+        ].compactMap { $0 }
+    }
+
+    private func openrouterRings() -> [Ring] {
+        guard let d = readJSON("openrouter.json"), let bal = num(d["balance"]) else { return [] }
+        let pct = num(d["remaining_pct"]) ?? 100.0
+        return [Ring(id: "or-bal", label: loc("余额", "Balance"), fullLabel: loc("OpenRouter 余额", "OpenRouter Balance"), symbol: "arrow.triangle.branch",
+                     pct: pct, color: openrouterAmber, sub: "Credits", resetAt: nil, valueText: formatMoney(bal, currency: "USD"))]
+    }
+
+    private func loadInsights() -> [String: ProviderInsight] {
+        guard let root = readJSON("insights.json"),
+              let provs = root["providers"] as? [String: [String: Any]] else { return [:] }
+        func parseItems(_ arr: Any?) -> [BreakdownItem] {
+            guard let list = arr as? [[String: Any]] else { return [] }
+            return list.compactMap { o in
+                guard let label = o["label"] as? String else { return nil }
+                let pct = Int((num(o["pct"]) ?? 0).rounded())
+                let detail = (o["detail"] as? String) ?? ""
+                return BreakdownItem(label: label, pct: pct, detail: detail)
+            }
+        }
+        var out: [String: ProviderInsight] = [:]
+        for (k, v) in provs {
+            var duetObj: DuetInsight? = nil
+            if let dm = v["duet"] as? [String: Any] {
+                duetObj = DuetInsight(
+                    installed: (dm["installed"] as? Bool) ?? false,
+                    state: (dm["state"] as? String) ?? "off",
+                    headline: (dm["headline"] as? String) ?? "",
+                    turns7d: Int(num(dm["turns_7d"]) ?? 0),
+                    turns24h: Int(num(dm["turns_24h"]) ?? 0),
+                    threads7d: Int(num(dm["threads_7d"]) ?? 0)
+                )
+            }
+            func parseAcc(_ obj: [String: Any]) -> AccountSummary? {
+                guard let aid = obj["id"] as? String else { return nil }
+                return AccountSummary(
+                    id: aid,
+                    label: (obj["label"] as? String) ?? aid,
+                    primaryPct: num(obj["primary_pct"]),
+                    secondaryPct: num(obj["secondary_pct"]),
+                    primaryLabel: (obj["primary_label"] as? String) ?? loc("额度", "Quota"),
+                    secondaryLabel: (obj["secondary_label"] as? String) ?? "",
+                    valueText: (obj["value_text"] as? String) ?? "",
+                    resetAt: num(obj["reset_at"]),
+                    plan: (obj["plan"] as? String) ?? "",
+                    isBest: (obj["is_best"] as? Bool) ?? false
+                )
+            }
+            let accList = ((v["accounts"] as? [[String: Any]]) ?? []).compactMap(parseAcc)
+            let bestAcc = (v["best_account"] as? [String: Any]).flatMap(parseAcc)
+            let accCnt = Int(num(v["account_count"]) ?? Double(max(1, accList.filter { $0.primaryPct != nil || $0.secondaryPct != nil }.count)))
+            out[k] = ProviderInsight(
+                activeModel: (v["active_model"] as? String) ?? "",
+                drop1h: num(v["drop_1h"]) ?? 0,
+                drop24h: num(v["drop_24h"]) ?? 0,
+                turns7d: Int(num(v["turns_7d"]) ?? 0),
+                turns24h: Int(num(v["turns_24h"]) ?? 0),
+                userMsgs7d: Int(num(v["user_msgs_7d"]) ?? 0),
+                breakdown: parseItems(v["breakdown"]),
+                models: parseItems(v["models"]),
+                projects: parseItems(v["projects"]),
+                surfaces: parseItems(v["surfaces"]),
+                duet: duetObj,
+                installed: (v["installed"] as? Bool) ?? false,
+                authConfigured: (v["auth_configured"] as? Bool) ?? false,
+                usageState: (v["usage_state"] as? String) ?? "",
+                quotaStatus: (v["quota_status"] as? String) ?? "",
+                usageFooter: (v["usage_footer"] as? String) ?? "",
+                tips: (v["tips"] as? [String]) ?? [],
+                accounts: accList,
+                accountCount: accCnt,
+                bestAccount: bestAcc
+            )
+        }
+        return out
+    }
+
     func reload() {
+        let loadedInsights = loadInsights()
         let (bat, onAC) = battery()
-        let mac = Ring(id: "mac", label: "Mac", symbol: onAC ? "bolt.fill" : "laptopcomputer", pct: bat, color: appleGreen, sub: onAC ? "充电中" : "")
-        let claude = [claudeRing("five_hour", label: "Claude 5h"), claudeRing("seven_day", label: "Claude 7天")]
-        let gemini = [geminiRing(match: ["5h", "five"], label: "Gemini 5h", id: "g-5h"),
-                      geminiRing(match: ["week", "7d"], label: "Gemini 周", id: "g-week")]
-        let codexReal = [codexRing("five_hour", label: "Codex 5h"), codexRing("weekly", label: "Codex 周")].compactMap { $0 }
-        let codex = codexReal.isEmpty
-            ? [Ring(id: "x-five_hour", label: "Codex 5h", symbol: codeSymbol, pct: nil, color: codexSilver, sub: ""),
-               Ring(id: "x-weekly", label: "Codex 周", symbol: codeSymbol, pct: nil, color: codexSilver, sub: "")]
+        let macRing = Ring(id: "mac", label: onAC ? loc("充电中", "Charging") : loc("电量", "Battery"), fullLabel: loc("Mac 电量", "Mac Battery"),
+                           symbol: onAC ? "bolt.fill" : "laptopcomputer", pct: bat, color: appleGreen, sub: "", resetAt: nil)
+        let macGroup = ProviderGroup(id: "mac", name: "Mac", color: appleGreen,
+                                     symbol: macRing.symbol, rings: [macRing], isDevice: true)
+
+        let claudeRings = [claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))]
+
+        let gem5 = agBucketRing(prefix: "gemini", match: ["5h", "five"], label: "5h", fullPrefix: "Gemini", id: "g-5h", symbol: "sparkle", color: geminiBlue)
+            ?? Ring(id: "g-5h", label: "5h", fullLabel: "Gemini 5h", symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
+        let gemW = agBucketRing(prefix: "gemini", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "Gemini", id: "g-week", symbol: "sparkle", color: geminiBlue)
+            ?? Ring(id: "g-week", label: loc("周", "Week"), fullLabel: loc("Gemini 周", "Gemini Weekly"), symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
+        let geminiRings = [gem5, gemW]
+
+        let ag3pReal = [
+            agBucketRing(prefix: "3p", match: ["5h", "five"], label: "5h", fullPrefix: "AG 3P", id: "a3-5h", symbol: "sparkles", color: ag3pPurple),
+            agBucketRing(prefix: "3p", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "AG 3P", id: "a3-week", symbol: "sparkles", color: ag3pPurple),
+        ].compactMap { $0 }
+        let ag3pRings = ag3pReal.isEmpty
+            ? [Ring(id: "a3-5h", label: "5h", fullLabel: "AG 3P 5h", symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil),
+               Ring(id: "a3-week", label: loc("周", "Week"), fullLabel: loc("AG 3P 周", "AG 3P Weekly"), symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil)]
+            : ag3pReal
+
+        let codexReal = [codexRing("five_hour", label: "5h"), codexRing("weekly", label: loc("周", "Week"))].compactMap { $0 }
+        let codexRings = codexReal.isEmpty
+            ? [Ring(id: "x-five_hour", label: "5h", fullLabel: "Codex 5h", symbol: codeSymbol, pct: nil, color: codexSilver, sub: "", resetAt: nil),
+               Ring(id: "x-weekly", label: loc("周", "Week"), fullLabel: loc("Codex 周", "Codex Weekly"), symbol: codeSymbol, pct: nil, color: codexSilver, sub: "", resetAt: nil)]
             : codexReal
-        let groups: [String: [Ring]] = ["claude": claude, "gemini": gemini, "codex": codex]
-        let has: [String: Bool] = ["claude": claude.contains { $0.pct != nil },
-                                   "gemini": gemini.contains { $0.pct != nil },
-                                   "codex": !codexReal.isEmpty]
-        let all = ["claude", "gemini", "codex"]
-        let want = ((readJSON("config.json")?["show"] as? [String]) ?? []).map { $0.lowercased() }
-        var order = want.filter { groups[$0] != nil }
+
+        let museIns = loadedInsights["muse"]
+        let (museRingList, museHasQuota) = museRings(insight: museIns)
+
+        let kimiList = kimiRings()
+        let minimaxList = minimaxRings()
+        let glmList = glmRings()
+        let deepseekList = deepseekRings()
+        let workbuddyList = workbuddyRings()
+        let grokbotList = grokbotRings()
+        let cursorList = cursorRings()
+        let windsurfList = windsurfRings()
+        let traeList = traeRings()
+        let siliconflowList = siliconflowRings()
+        let copilotList = copilotRings()
+        let openrouterList = openrouterRings()
+
+        var providerGroups: [String: ProviderGroup] = [
+            "claude":     ProviderGroup(id: "claude",     name: "Claude",     color: clay,            symbol: "asterisk",                   rings: claudeRings,   isDevice: false),
+            "gemini":     ProviderGroup(id: "gemini",     name: "Gemini",     color: geminiBlue,      symbol: "sparkle",                    rings: geminiRings,   isDevice: false),
+            "ag3p":       ProviderGroup(id: "ag3p",       name: "AG 3P",      color: ag3pPurple,      symbol: "sparkles",                   rings: ag3pRings,     isDevice: false),
+            "codex":      ProviderGroup(id: "codex",      name: "Codex",      color: codexSilver,     symbol: codeSymbol,                   rings: codexRings,    isDevice: false),
+            "muse":       ProviderGroup(id: "muse",       name: "Muse",       color: museTeal,        symbol: museSymbol,                   rings: museRingList,  isDevice: false),
+            "cursor":      ProviderGroup(id: "cursor",      name: "Cursor",     color: cursorTint,      symbol: "cursorarrow.rays",           rings: cursorList,      isDevice: false),
+            "windsurf":    ProviderGroup(id: "windsurf",    name: "Windsurf",   color: windsurfAqua,    symbol: "wind",                       rings: windsurfList,    isDevice: false),
+            "trae":        ProviderGroup(id: "trae",        name: "Trae",       color: traeCoral,       symbol: "bolt.horizontal.fill",       rings: traeList,        isDevice: false),
+            "grokbot":     ProviderGroup(id: "grokbot",     name: "GrokBot",    color: grokGold,        symbol: "atom",                       rings: grokbotList,     isDevice: false),
+            "kimi":        ProviderGroup(id: "kimi",        name: "Kimi",       color: kimiCyan,        symbol: "moon.stars.fill",            rings: kimiList,        isDevice: false),
+            "minimax":     ProviderGroup(id: "minimax",     name: "MiniMax",    color: minimaxCoral,    symbol: "waveform.circle.fill",       rings: minimaxList,     isDevice: false),
+            "glm":         ProviderGroup(id: "glm",         name: loc("智谱GLM", "Zhipu GLM"),    color: glmIndigo,       symbol: "cube.fill",                  rings: glmList,         isDevice: false),
+            "deepseek":    ProviderGroup(id: "deepseek",    name: "DeepSeek",   color: deepseekBlue,    symbol: "magnifyingglass.circle.fill", rings: deepseekList,   isDevice: false),
+            "siliconflow": ProviderGroup(id: "siliconflow", name: loc("硅基流动", "SiliconFlow"),   color: siliconPurple,   symbol: "cpu.fill",                   rings: siliconflowList, isDevice: false),
+            "workbuddy":   ProviderGroup(id: "workbuddy",   name: "WorkBuddy",  color: workbuddyGreen,  symbol: "briefcase.fill",             rings: workbuddyList,   isDevice: false),
+            "copilot":    ProviderGroup(id: "copilot",    name: "Copilot",    color: copilotMint,     symbol: "cpu",                        rings: copilotList,   isDevice: false),
+            "openrouter": ProviderGroup(id: "openrouter", name: "OpenRouter", color: openrouterAmber, symbol: "arrow.triangle.branch",      rings: openrouterList, isDevice: false),
+        ]
+        var has: [String: Bool] = [
+            "claude":     claudeRings.contains { $0.pct != nil },
+            "gemini":     geminiRings.contains { $0.pct != nil },
+            "ag3p":       !ag3pReal.isEmpty,
+            "codex":      !codexReal.isEmpty,
+            "muse":       museHasQuota || (museIns?.installed == true) || ((museIns?.turns7d ?? 0) > 0),
+            "cursor":      !cursorList.isEmpty,
+            "windsurf":    !windsurfList.isEmpty,
+            "trae":        !traeList.isEmpty,
+            "grokbot":     !grokbotList.isEmpty,
+            "kimi":        !kimiList.isEmpty,
+            "minimax":     !minimaxList.isEmpty,
+            "glm":         !glmList.isEmpty,
+            "deepseek":    !deepseekList.isEmpty,
+            "siliconflow": !siliconflowList.isEmpty,
+            "workbuddy":   !workbuddyList.isEmpty,
+            "copilot":    !copilotList.isEmpty,
+            "openrouter": !openrouterList.isEmpty,
+        ]
+        // 多账号汇总：角标显示 ×N，桌面主环自动展示「余量最足」的那个账号
+        for (pid, ins) in loadedInsights {
+            guard var g = providerGroups[pid], !ins.accounts.isEmpty else { continue }
+            let cnt = max(1, ins.accountCount)
+            g.accountCount = cnt
+            if let best = ins.bestAccount {
+                has[pid] = true
+                if best.id != "default" || g.rings.isEmpty || g.rings.allSatisfy({ $0.pct == nil }) {
+                    var promoted: [Ring] = []
+                    promoted.append(Ring(
+                        id: "\(pid)-best-1",
+                        label: best.primaryLabel,
+                        fullLabel: loc("\(g.name)（\(best.label)）", "\(g.name) (\(best.label))"),
+                        symbol: g.symbol,
+                        pct: best.primaryPct,
+                        color: g.color,
+                        sub: best.resetAt != nil ? countdown(best.resetAt) : best.label,
+                        resetAt: best.resetAt,
+                        valueText: best.valueText.isEmpty ? nil : best.valueText
+                    ))
+                    if let sp = best.secondaryPct, !best.secondaryLabel.isEmpty {
+                        promoted.append(Ring(
+                            id: "\(pid)-best-2",
+                            label: best.secondaryLabel,
+                            fullLabel: loc("\(g.name) \(best.secondaryLabel)（\(best.label)）", "\(g.name) \(best.secondaryLabel) (\(best.label))"),
+                            symbol: g.symbol,
+                            pct: sp,
+                            color: g.color,
+                            sub: best.label,
+                            resetAt: best.resetAt
+                        ))
+                    }
+                    g = ProviderGroup(id: g.id, name: g.name, color: g.color, symbol: g.symbol,
+                                      rings: promoted, isDevice: g.isDevice, accountCount: cnt)
+                }
+            }
+            providerGroups[pid] = g
+        }
+        let all = ["claude", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
+        let rawWant = ((readJSON("config.json")?["show"] as? [String]) ?? []).map { $0.lowercased() }
+        // 兼容把 "3p" 写成 "ag3p"
+        let want = rawWant.map { $0 == "3p" ? "ag3p" : $0 }
+        var order = want.filter { providerGroups[$0] != nil }
         var showMac = want.contains("mac")
         if order.isEmpty && !showMac {
             showMac = true
             order = all.filter { has[$0] == true }
-            if order.isEmpty { order = all }
+            if order.isEmpty { order = ["claude", "gemini", "codex"] }
         }
-        rings = (showMac ? [mac] : []) + order.flatMap { groups[$0] ?? [] }
+        if bat == nil { showMac = false }
+
+        var built: [ProviderGroup] = []
+        if showMac { built.append(macGroup) }
+        for k in order {
+            if let g = providerGroups[k] { built.append(g) }
+        }
+        groups = built
+        rings = built.flatMap { $0.rings }
+        insights = loadedInsights
     }
+}
+
+// ───────── 精准点击命中框收集（桌面/灵动岛共用） ─────────
+
+struct GroupFramesKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { _, n in n })
+    }
+}
+
+// ───────── 排版视图（双模式：展开分组自动折行 / 紧凑嵌套双环） ─────────
+
+func splitIntoRows(_ groups: [ProviderGroup], maxUnitsPerRow: Int, countOf: (ProviderGroup) -> Int) -> [[ProviderGroup]] {
+    let total = groups.reduce(0) { $0 + countOf($1) }
+    guard total > maxUnitsPerRow, groups.count > 1 else { return [groups] }
+    let half = (total + 1) / 2
+    var bestIdx = 1
+    var bestDiff = Int.max
+    var acc = 0
+    for i in 0..<(groups.count - 1) {
+        acc += countOf(groups[i])
+        let diff = abs(acc - half)
+        if diff < bestDiff {
+            bestDiff = diff
+            bestIdx = i + 1
+        }
+    }
+    return [Array(groups[..<bestIdx]), Array(groups[bestIdx...])]
 }
 
 struct RingView: View {
@@ -186,73 +775,668 @@ struct RingView: View {
         return p <= 20 ? lowRed : r.color
     }
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             ZStack {
-                Circle().stroke(Color.white.opacity(0.13), lineWidth: 6)
+                Circle().stroke(Color.white.opacity(0.13), lineWidth: 5.5)
                 Circle()
                     .trim(from: 0, to: CGFloat((r.pct ?? 0) / 100))
-                    .stroke(tint, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .stroke(tint, style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.easeOut(duration: 0.6), value: r.pct)
                 Image(systemName: r.symbol)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(.white)
             }
-            .frame(width: 54, height: 54)
-            Text(r.pct.map { "\(Int($0.rounded()))%" } ?? "—")
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .frame(width: 50, height: 50)
+            Text(r.valueText ?? (r.pct.map { "\(Int($0.rounded()))%" } ?? "—"))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .monospacedDigit()
                 .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             Text(r.label)
                 .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(.white.opacity(0.60))
                 .lineLimit(1)
-            Text(r.sub)
-                .font(.system(size: 9))
+            Text(r.sub.isEmpty ? " " : r.sub)
+                .font(.system(size: 8.5))
                 .foregroundStyle(.white.opacity(0.42))
                 .lineLimit(1)
                 .frame(height: 11)
         }
-        .frame(width: 64)
+        .frame(width: 60)
     }
 }
 
-// 一排圆环：桌面小组件、灵动岛展开、菜单栏弹窗共用
+struct GroupBlockView: View {
+    let g: ProviderGroup
+    let selected: Bool
+    var body: some View {
+        VStack(spacing: 5) {
+            HStack(spacing: 4) {
+                Text(g.name)
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(g.color)
+                    .lineLimit(1)
+                if g.accountCount > 1 {
+                    Text("×\(g.accountCount)")
+                        .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 0.5)
+                        .background(g.color.opacity(0.85), in: Capsule())
+                }
+            }
+            HStack(spacing: 5) {
+                ForEach(g.rings) { r in RingView(r: r) }
+            }
+        }
+        .padding(.horizontal, 3)
+        .padding(.vertical, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(selected ? Color.white.opacity(0.08) : Color.clear)
+        )
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(key: GroupFramesKey.self, value: [g.id: geo.frame(in: .named("board"))])
+            }
+        )
+    }
+}
+
+struct CompactRingView: View {
+    let g: ProviderGroup
+    let selected: Bool
+
+    var primary: Ring? { g.rings.first }
+    var secondary: Ring? { g.rings.count >= 2 ? g.rings[1] : nil }
+
+    func ringTint(_ r: Ring?, inner: Bool) -> Color {
+        guard let r, let p = r.pct else { return .clear }
+        if p <= 20 { return lowRed }
+        return inner ? r.color.opacity(0.68) : r.color
+    }
+
+    var shortSub: String {
+        if g.isDevice { return primary?.label ?? loc("电量", "Battery") }
+        if let s = secondary {
+            let gap = AppLang.isChinese ? "" : " "
+            return s.pct.map { "\(s.label)\(gap)\(Int($0.rounded()))%" } ?? "\(s.label)\(gap)—"
+        }
+        return primary?.sub ?? ""
+    }
+
+    var subIsLow: Bool {
+        guard let p = secondary?.pct else { return false }
+        return p <= 20
+    }
+
+    var body: some View {
+        VStack(spacing: 3) {
+            ZStack {
+                if let sec = secondary {
+                    Circle().stroke(Color.white.opacity(0.12), lineWidth: 5.2)
+                        .frame(width: 52, height: 52)
+                    Circle()
+                        .trim(from: 0, to: CGFloat((primary?.pct ?? 0) / 100))
+                        .stroke(ringTint(primary, inner: false), style: StrokeStyle(lineWidth: 5.2, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 52, height: 52)
+                        .animation(.easeOut(duration: 0.6), value: primary?.pct)
+
+                    Circle().stroke(Color.white.opacity(0.10), lineWidth: 4.0)
+                        .frame(width: 37, height: 37)
+                    Circle()
+                        .trim(from: 0, to: CGFloat((sec.pct ?? 0) / 100))
+                        .stroke(ringTint(sec, inner: true), style: StrokeStyle(lineWidth: 4.0, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 37, height: 37)
+                        .animation(.easeOut(duration: 0.6), value: sec.pct)
+
+                    Image(systemName: g.symbol)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.white)
+                } else {
+                    Circle().stroke(Color.white.opacity(0.13), lineWidth: 5.5)
+                        .frame(width: 52, height: 52)
+                    Circle()
+                        .trim(from: 0, to: CGFloat((primary?.pct ?? 0) / 100))
+                        .stroke(ringTint(primary, inner: false), style: StrokeStyle(lineWidth: 5.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: 52, height: 52)
+                        .animation(.easeOut(duration: 0.6), value: primary?.pct)
+                    Image(systemName: g.symbol)
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.white)
+                }
+            }
+            .frame(width: 54, height: 54)
+            .overlay(alignment: .topTrailing) {
+                if g.accountCount > 1 {
+                    Text("×\(g.accountCount)")
+                        .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 4.5)
+                        .padding(.vertical, 1)
+                        .background(g.color.opacity(0.95), in: Capsule())
+                        .overlay(Capsule().stroke(Color.black.opacity(0.6), lineWidth: 1))
+                        .offset(x: 5, y: -2)
+                }
+            }
+
+            Text(primary?.valueText ?? (primary?.pct.map { "\(Int($0.rounded()))%" } ?? "—"))
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+
+            Text(g.name)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(g.color)
+                .lineLimit(1)
+
+            Text(shortSub.isEmpty ? " " : shortSub)
+                .font(.system(size: 8.5, weight: subIsLow ? .semibold : .regular))
+                .foregroundStyle(subIsLow ? lowRed.opacity(0.92) : Color.white.opacity(0.48))
+                .lineLimit(1)
+                .frame(height: 11)
+        }
+        .frame(width: 64)
+        .padding(.vertical, 2)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(selected ? Color.white.opacity(0.08) : Color.clear)
+        )
+        .background(
+            GeometryReader { geo in
+                Color.clear.preference(key: GroupFramesKey.self, value: [g.id: geo.frame(in: .named("board"))])
+            }
+        )
+    }
+}
+
 struct RingsRow: View {
     @ObservedObject var model: WidgetModel
+    var selectedId: String? = nil
+    var onTapGroup: ((ProviderGroup) -> Void)? = nil
+
     var body: some View {
-        HStack(spacing: 8) {
-            ForEach(model.rings) { r in
-                RingView(r: r)
-                if r.id == "mac" {
-                    Rectangle().fill(Color.white.opacity(0.1)).frame(width: 0.5, height: 70)
+        Group {
+            if model.layout == .compact {
+                let rows = splitIntoRows(model.groups, maxUnitsPerRow: 7) { _ in 1 }
+                VStack(spacing: 10) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { rIdx, rowGroups in
+                        if rIdx > 0 {
+                            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5)
+                        }
+                        HStack(alignment: .top, spacing: 8) {
+                            ForEach(Array(rowGroups.enumerated()), id: \.element.id) { gIdx, g in
+                                CompactRingView(g: g, selected: selectedId == g.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onTapGroup?(g) }
+                                if g.isDevice && gIdx < rowGroups.count - 1 {
+                                    Rectangle().fill(Color.white.opacity(0.11)).frame(width: 0.5, height: 74)
+                                        .padding(.top, 4)
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                let rows = splitIntoRows(model.groups, maxUnitsPerRow: 7) { $0.rings.count }
+                VStack(spacing: 12) {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { rIdx, rowGroups in
+                        if rIdx > 0 {
+                            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5)
+                        }
+                        HStack(alignment: .top, spacing: 10) {
+                            ForEach(Array(rowGroups.enumerated()), id: \.element.id) { gIdx, g in
+                                if gIdx > 0 {
+                                    Rectangle().fill(Color.white.opacity(0.10)).frame(width: 0.5, height: 76)
+                                        .padding(.top, 14)
+                                }
+                                GroupBlockView(g: g, selected: selectedId == g.id)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onTapGroup?(g) }
+                            }
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+// ───────── 点击对应图标后的详情面板：精确刷新时间 + 消耗构成 + 省额度建议 ─────────
+
+struct ProviderDetailView: View {
+    let group: ProviderGroup
+    let insight: ProviderInsight?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // 标题栏
+            HStack(spacing: 8) {
+                Image(systemName: group.symbol)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(group.color)
+                    .frame(width: 26, height: 26)
+                    .background(group.color.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 6) {
+                        Text(group.name)
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(.white)
+                        if let m = insight?.activeModel, !m.isEmpty {
+                            Text(m)
+                                .font(.system(size: 10, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.75))
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.white.opacity(0.10), in: Capsule())
+                        }
+                    }
+                    if group.id == "ag3p" {
+                        Text(loc("Antigravity 第三方模型独立额度（Claude 等）", "Antigravity's separate limit for third-party models (like Claude)"))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.48))
+                    } else if group.id == "gemini" {
+                        Text(loc("Antigravity Gemini 独立额度", "Antigravity's Gemini limit"))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.48))
+                    } else if group.id == "claude" {
+                        let hasDuet = (insight?.duet?.installed == true) || !(insight?.surfaces.isEmpty ?? true)
+                        let codeNote = (insight?.turns7d ?? 0) > 0 ? loc(" · Code \(insight!.turns7d) 轮", " · \(insight!.turns7d) Code turns") : ""
+                        Text(hasDuet ? loc("与 Claude Duet 共享 5h / 7天 额度\(codeNote)", "Shares the 5h / 7d limits with Claude Duet\(codeNote)") : loc("近 7 天本地记录 \(insight?.turns7d ?? 0) 次推理请求", "\(insight?.turns7d ?? 0) requests on this Mac in the last 7 days"))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.48))
+                    } else if group.id == "muse" {
+                        if let f = insight?.usageFooter, !f.isEmpty {
+                            Text(f)
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.48))
+                        } else if let turns = insight?.turns7d, turns > 0 {
+                            Text(loc("Meta Muse · 近 7 天本机缓存 \(turns) 条回复（24h \(insight?.turns24h ?? 0) 条）", "Meta Muse · \(turns) replies on this Mac in 7 days (\(insight?.turns24h ?? 0) in 24h)"))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.48))
+                        } else {
+                            Text(loc("Meta Muse（点击下方登录自动同步额度）", "Meta Muse (sign in below to sync automatically)"))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.48))
+                        }
+                    } else if let turns = insight?.turns7d, turns > 0 {
+                        Text(loc("近 7 天本地记录 \(turns) 次推理请求", "\(turns) requests on this Mac in the last 7 days"))
+                            .font(.system(size: 10))
+                            .foregroundStyle(.white.opacity(0.48))
+                    }
+                }
+                Spacer()
+            }
+
+            // 1. 详细刷新时间
+            VStack(alignment: .leading, spacing: 8) {
+                Text(group.id == "muse" && group.rings.allSatisfy({ $0.pct == nil }) ? loc("额度与登录状态", "Quota & Sign-in") : loc("详细刷新时间", "Reset Times"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.55))
+                ForEach(group.rings) { r in
+                    let pctVal = r.pct ?? 0
+                    let barCol = (r.pct != nil && pctVal <= 20) ? lowRed : r.color
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(group.isDevice ? r.label : (group.id == "muse" ? "Muse \(r.label)" : loc("\(r.label) 窗口", "\(r.label) window")))
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Spacer()
+                            if group.id == "muse" && r.pct == nil {
+                                Text(insight?.authConfigured == true ? loc("登录已过期或等待同步", "Sign-in expired or waiting to sync") : loc("未登录 Muse", "Not signed in to Muse"))
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.65))
+                            } else {
+                                Text(r.valueText ?? (r.pct.map { loc("剩 \(Int($0.rounded()))%", "\(Int($0.rounded()))% left") } ?? loc("暂无数据", "No data yet")))
+                                    .font(.system(size: 11.5, weight: .bold, design: .rounded))
+                                    .foregroundStyle(barCol)
+                            }
+                        }
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(Color.white.opacity(0.10))
+                                Capsule().fill(barCol)
+                                    .frame(width: max(0, geo.size.width * CGFloat(pctVal / 100.0)))
+                            }
+                        }
+                        .frame(height: 5)
+                        if group.id == "muse" && r.pct == nil {
+                            HStack(spacing: 8) {
+                                Text(loc("登录一次 muse.ai 即可自动同步", "Sign in to muse.ai once to sync automatically"))
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(.white.opacity(0.55))
+                                    .lineLimit(1)
+                                Spacer()
+                                Button(loc("登录 Muse", "Sign In to Muse")) { openMuseLoginWindow() }
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(.black)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 3)
+                                    .background(museTeal, in: Capsule())
+                                    .buttonStyle(.plain)
+                            }
+                        } else if !group.isDevice {
+                            HStack {
+                                Image(systemName: "clock")
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(.white.opacity(0.45))
+                                Text("\(formatExactReset(r.resetAt))\(r.sub.isEmpty ? "" : (AppLang.isChinese ? "（\(r.sub)）" : " (in \(r.sub))"))")
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.white.opacity(0.62))
+                                if group.id == "muse" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openMuseLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(museTeal.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "workbuddy" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openWorkBuddyLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(workbuddyGreen.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "grokbot" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openGrokBotLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(grokGold.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "cursor" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openCursorLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(cursorTint.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "windsurf" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openWindsurfLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(windsurfAqua.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "trae" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openTraeLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(traeCoral.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if ["kimi", "minimax", "glm", "deepseek", "siliconflow", "copilot", "openrouter"].contains(group.id) {
+                                    Spacer()
+                                    Button(loc("管理接入", "Manage")) { openProvidersManager() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(group.color.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .padding(8)
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            }
+
+            // 1.4. 多账号明细（点开看各号）
+            if let ins = insight, ins.accounts.count >= 2 {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text(loc("多账号明细（共 \(ins.accounts.count) 个号）", "Accounts (\(ins.accounts.count))"))
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                        Spacer()
+                        Button(loc("+ 管理账号", "+ Manage Accounts")) { openProvidersManager() }
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(group.color)
+                            .buttonStyle(.plain)
+                    }
+                    ForEach(ins.accounts) { acc in
+                        let pct = acc.primaryPct ?? acc.secondaryPct ?? 0
+                        let barCol: Color = (acc.primaryPct == nil && acc.secondaryPct == nil) ? .white.opacity(0.25) : (pct <= 20 ? lowRed : group.color)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 6) {
+                                Text(acc.label)
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                if acc.isBest {
+                                    Text(loc("最优", "Best"))
+                                        .font(.system(size: 8.5, weight: .bold))
+                                        .foregroundStyle(.black)
+                                        .padding(.horizontal, 5)
+                                        .padding(.vertical, 1)
+                                        .background(appleGreen, in: Capsule())
+                                }
+                                Spacer()
+                                if !acc.valueText.isEmpty {
+                                    Text(acc.valueText)
+                                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                                        .foregroundStyle(barCol)
+                                } else if let p = acc.primaryPct {
+                                    let secStr = acc.secondaryPct.map { " · \(acc.secondaryLabel)\(Int($0.rounded()))%" } ?? ""
+                                    Text(loc("\(acc.primaryLabel) 剩 \(Int(p.rounded()))%\(secStr)", "\(acc.primaryLabel) \(Int(p.rounded()))% left\(secStr)"))
+                                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+                                        .foregroundStyle(barCol)
+                                } else {
+                                    Text(loc("待登录", "Not signed in"))
+                                        .font(.system(size: 10))
+                                        .foregroundStyle(.white.opacity(0.45))
+                                }
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.white.opacity(0.10))
+                                    Capsule().fill(barCol)
+                                        .frame(width: max(0, geo.size.width * CGFloat(max(0, min(100, pct)) / 100.0)))
+                                }
+                            }
+                            .frame(height: 4)
+                        }
+                        .padding(7)
+                        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            }
+
+            // 1.5. Claude 官方端别占比（含 Claude Duet）与 Duet 本机活跃统计
+            if group.id == "claude", let ins = insight, (!ins.surfaces.isEmpty || ins.duet?.installed == true) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(loc("各端消耗占比 · 含 Claude Duet（官方 7 天）", "Usage by app · incl. Claude Duet (official, 7 days)"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+
+                    ForEach(ins.surfaces) { s in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text(s.label)
+                                    .font(.system(size: 11, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.88))
+                                Spacer()
+                                Text(s.detail.isEmpty ? "\(s.pct)%" : "\(s.pct)% · \(s.detail)")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.65))
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.white.opacity(0.08))
+                                    Capsule().fill(clay.opacity(0.85))
+                                        .frame(width: max(4, geo.size.width * CGFloat(s.pct) / 100.0))
+                                }
+                            }
+                            .frame(height: 4)
+                        }
+                    }
+
+                    if let duet = ins.duet, duet.installed || duet.turns7d > 0 {
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack(spacing: 5) {
+                                Image(systemName: "bubble.left.and.bubble.right.fill")
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(clay)
+                                Text(loc("Claude Duet 本机：近 7 天 \(duet.turns7d) 条回复（24h \(duet.turns24h) 条）", "Claude Duet on this Mac: \(duet.turns7d) replies in 7 days (\(duet.turns24h) in 24h)"))
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.82))
+                            }
+                            let duetDesc = !duet.headline.isEmpty
+                                ? duet.headline
+                                : (duet.state == "off" ? loc("独立计量暂未开启（与 Claude Code 共用总池）", "Not metered separately yet (shares the pool with Claude Code)") : loc("独立计量状态：\(duet.state)", "Separate metering: \(duet.state)"))
+                            Text(duetDesc)
+                                .font(.system(size: 9.5))
+                                .foregroundStyle(.white.opacity(0.52))
+                        }
+                        .padding(7)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+                }
+            }
+
+            // 2. 额度耗在哪些部分了
+            if let ins = insight, (!ins.breakdown.isEmpty || !ins.models.isEmpty || !ins.projects.isEmpty) {
+                VStack(alignment: .leading, spacing: 7) {
+                    HStack {
+                        Text(group.id == "claude" ? loc("Claude Code 本机 Token 构成（近 7 天）", "Claude Code tokens on this Mac (7 days)")
+                             : (group.id == "muse" ? loc("Muse 本机活跃分布（近 7 天）", "Muse activity on this Mac (7 days)") : loc("额度耗在哪些部分（近 7 天）", "Where your quota went (7 days)")))
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.55))
+                        Spacer()
+                        if ins.drop1h > 0 {
+                            Text(loc("近1h -\(Int(ins.drop1h.rounded()))%", "Last 1h -\(Int(ins.drop1h.rounded()))%"))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(lowRed.opacity(0.9))
+                        }
+                    }
+
+                    ForEach(ins.breakdown) { b in
+                        VStack(alignment: .leading, spacing: 3) {
+                            HStack {
+                                Text(b.label)
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.white.opacity(0.86))
+                                Spacer()
+                                Text(b.detail.isEmpty ? "\(b.pct)%" : "\(b.pct)% · \(b.detail)")
+                                    .font(.system(size: 10, design: .monospaced))
+                                    .foregroundStyle(.white.opacity(0.62))
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    Capsule().fill(Color.white.opacity(0.08))
+                                    Capsule().fill(group.color.opacity(0.85))
+                                        .frame(width: max(4, geo.size.width * CGFloat(b.pct) / 100.0))
+                                }
+                            }
+                            .frame(height: 4)
+                        }
+                    }
+
+                    if !ins.models.isEmpty {
+                        HStack(spacing: 5) {
+                            Text(loc("模型:", "Models:"))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.45))
+                            ForEach(ins.models.prefix(2)) { m in
+                                Text("\(m.label) \(m.pct)%")
+                                    .font(.system(size: 9.5, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.85))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(group.color.opacity(0.20), in: Capsule())
+                            }
+                        }
+                        .padding(.top, 2)
+                    }
+
+                    if !ins.projects.isEmpty {
+                        HStack(spacing: 5) {
+                            Text(loc("去向:", "Projects:"))
+                                .font(.system(size: 10))
+                                .foregroundStyle(.white.opacity(0.45))
+                            ForEach(ins.projects.prefix(2)) { p in
+                                Text("\(p.label) \(p.pct)%")
+                                    .font(.system(size: 9.5))
+                                    .foregroundStyle(.white.opacity(0.76))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.white.opacity(0.08), in: Capsule())
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. 省额度建议
+            if let ins = insight, !ins.tips.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(loc("省额度建议", "Tips to Save Quota"))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.55))
+                    ForEach(Array(ins.tips.enumerated()), id: \.offset) { _, tip in
+                        HStack(alignment: .top, spacing: 6) {
+                            Image(systemName: "lightbulb.fill")
+                                .font(.system(size: 10))
+                                .foregroundStyle(Color.yellow.opacity(0.88))
+                                .padding(.top, 2)
+                            Text(tip)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white.opacity(0.86))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .padding(9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+        }
+        .padding(14)
+        .frame(width: 316)
+    }
+}
+
 func controller() -> AppDelegate? { NSApp.delegate as? AppDelegate }
 
-// 右键菜单（桌面小组件、灵动岛共用）
 struct ModeMenuItems: View {
     @ObservedObject var model: WidgetModel
     var body: some View {
-        Button("立即刷新") { model.runFetcher(force: true) }
+        Button(loc("✨ 智能任务编排（省额路由）…", "✨ Task Assistant…")) { openOrchestratorWindow() }
         Divider()
-        if model.mode != .desktop { Button("显示桌面小组件") { controller()?.setMode(.desktop) } }
-        if model.mode != .island { Button("灵动岛模式") { controller()?.setMode(.island) } }
-        if model.mode != .menubar { Button("只用菜单栏（隐藏桌面小组件）") { controller()?.setMode(.menubar) } }
+        Button(loc("立即刷新", "Refresh Now")) { model.runFetcher(force: true) }
+        Button(loc("管理更多模型（国产 / 海外）…", "Accounts & API Keys…")) { openProvidersManager() }
+        Menu(loc("网页登录接入（免找 Key）", "Sign In with Browser")) {
+            Button(loc("登录 Muse…", "Sign In to Muse…")) { openMuseLoginWindow() }
+            Button(loc("登录 Cursor…", "Sign In to Cursor…")) { openCursorLoginWindow() }
+            Button(loc("登录 Windsurf…", "Sign In to Windsurf…")) { openWindsurfLoginWindow() }
+            Button(loc("登录 Trae…", "Sign In to Trae…")) { openTraeLoginWindow() }
+            Button(loc("登录 GrokBot…", "Sign In to GrokBot…")) { openGrokBotLoginWindow() }
+            Button(loc("登录 WorkBuddy…", "Sign In to WorkBuddy…")) { openWorkBuddyLoginWindow() }
+        }
         Divider()
-        Button("退出小组件") { NSApp.terminate(nil) }
+        Button(model.layout == .grouped ? loc("✓ 展开分组排版", "✓ Grouped Layout") : loc("展开分组排版", "Grouped Layout")) { controller()?.setLayout(.grouped) }
+        Button(model.layout == .compact ? loc("✓ 紧凑嵌套双环（每家 1 环）", "✓ Compact Layout (one ring per service)") : loc("紧凑嵌套双环（每家 1 环）", "Compact Layout (one ring per service)")) { controller()?.setLayout(.compact) }
+        Divider()
+        if model.mode != .desktop { Button(loc("显示桌面小组件", "Show Desktop Widget")) { controller()?.setMode(.desktop) } }
+        if model.mode != .island { Button(loc("灵动岛模式", "Dynamic Island Mode")) { controller()?.setMode(.island) } }
+        if model.mode != .menubar { Button(loc("只用菜单栏（隐藏桌面小组件）", "Menu Bar Only (hide desktop widget)")) { controller()?.setMode(.menubar) } }
+        Divider()
+        Button(loc("退出小组件", "Quit Agent Widget")) { NSApp.terminate(nil) }
     }
 }
 
 struct WidgetView: View {
     @ObservedObject var model: WidgetModel
+    var onFrames: (([String: CGRect]) -> Void)? = nil
+
     var body: some View {
         RingsRow(model: model)
             .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .padding(.vertical, 14)
+            .coordinateSpace(name: "board")
+            .onPreferenceChange(GroupFramesKey.self) { onFrames?($0) }
             .background(
                 RoundedRectangle(cornerRadius: 24, style: .continuous)
                     .fill(Color(white: 0.11).opacity(0.94))
@@ -267,10 +1451,9 @@ struct WidgetView: View {
 
 // ───────── 灵动岛 ─────────
 
-// 一块屏幕顶部的几何信息：有刘海就贴着刘海，没有就在菜单栏正中
 struct TopGeo {
-    var notchWidth: CGFloat   // 0 = 没有刘海
-    var barHeight: CGFloat    // 刘海 / 菜单栏高度
+    var notchWidth: CGFloat
+    var barHeight: CGFloat
     var centerX: CGFloat
     var top: CGFloat
 }
@@ -278,12 +1461,11 @@ struct TopGeo {
 func topGeo(_ s: NSScreen) -> TopGeo {
     let f = s.frame
     if s.safeAreaInsets.top > 0, let l = s.auxiliaryTopLeftArea, let r = s.auxiliaryTopRightArea {
-        // 只用左右两块的宽度来算刘海，不依赖这两块矩形用的是哪种坐标
         let notch = max(0, f.width - l.width - r.width)
         return TopGeo(notchWidth: notch, barHeight: s.safeAreaInsets.top,
                       centerX: f.minX + l.width + notch / 2, top: f.maxY)
     }
-    var bar = f.maxY - s.visibleFrame.maxY          // 菜单栏高度（菜单栏设成自动隐藏时是 0）
+    var bar = f.maxY - s.visibleFrame.maxY
     if bar < 20 || bar > 44 { bar = max(24, NSStatusBar.system.thickness) }
     return TopGeo(notchWidth: 0, barHeight: bar, centerX: f.midX, top: f.maxY)
 }
@@ -296,7 +1478,7 @@ final class IslandState: ObservableObject {
     @Published var expanded = false
     @Published var notchWidth: CGFloat = 0
     @Published var barHeight: CGFloat = 30
-    @Published var rowSize: CGSize = .zero     // 一排圆环的大小
+    @Published var rowSize: CGSize = .zero
 
     var collapsedSize: CGSize {
         notchWidth > 0 ? CGSize(width: notchWidth + 2 * 62, height: barHeight)
@@ -304,11 +1486,10 @@ final class IslandState: ObservableObject {
     }
     var expandedSize: CGSize {
         CGSize(width: max(rowSize.width + 36, collapsedSize.width),
-               height: barHeight + rowSize.height + 18)
+               height: barHeight + rowSize.height + 20)
     }
 }
 
-// 收起时的小圆环
 struct MiniRing: View {
     let r: Ring?
     var body: some View {
@@ -328,6 +1509,7 @@ struct MiniRing: View {
 struct IslandView: View {
     @ObservedObject var model: WidgetModel
     @ObservedObject var st: IslandState
+    var onFrames: (([String: CGRect]) -> Void)? = nil
 
     var pctText: String { model.primary?.pct.map { "\(Int($0.rounded()))%" } ?? "—" }
 
@@ -340,7 +1522,7 @@ struct IslandView: View {
             if st.expanded {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: st.barHeight)
-                    RingsRow(model: model).padding(.top, 4)
+                    RingsRow(model: model).padding(.top, 6)
                 }
                 .transition(.opacity.combined(with: .scale(scale: 0.85, anchor: .top)))
             } else {
@@ -349,6 +1531,8 @@ struct IslandView: View {
         }
         .frame(width: size.width, height: size.height)
         .clipShape(shape)
+        .coordinateSpace(name: "board")
+        .onPreferenceChange(GroupFramesKey.self) { onFrames?($0) }
         .contextMenu { ModeMenuItems(model: model) }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.38, dampingFraction: 0.72), value: st.expanded)
@@ -360,7 +1544,6 @@ struct IslandView: View {
             .monospacedDigit()
             .foregroundStyle(.white)
         if st.notchWidth > 0 {
-            // 有刘海：圆环在刘海左边，数字在右边
             HStack(spacing: 0) {
                 MiniRing(r: model.primary).frame(width: 62)
                 Spacer(minLength: st.notchWidth)
@@ -374,21 +1557,20 @@ struct IslandView: View {
     }
 }
 
-// 灵动岛窗口：不抢焦点的面板
 final class IslandPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
-    // 系统默认会把窗口挪到菜单栏下面，灵动岛要贴着屏幕最顶上
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
-// ───────── 记住模式和位置：~/.agent-widget/mac_position.json ─────────
+// ───────── 记住模式、排版和位置 ─────────
 
 struct Prefs {
     var mode: Mode = .desktop
-    var x: Double? = nil        // 桌面小组件左上角（屏幕坐标，左下为原点）
+    var layout: LayoutStyle = .grouped
+    var x: Double? = nil
     var y: Double? = nil
-    var screen: UInt32? = nil   // 灵动岛在哪块屏幕
+    var screen: UInt32? = nil
 
     static let url = dataDir.appendingPathComponent("mac_position.json")
     static func load() -> Prefs? {
@@ -396,13 +1578,14 @@ struct Prefs {
               let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return nil }
         var p = Prefs()
         p.mode = Mode(rawValue: (o["mode"] as? String) ?? "") ?? .desktop
+        p.layout = LayoutStyle(rawValue: (o["layout"] as? String) ?? "") ?? .grouped
         p.x = (o["x"] as? NSNumber)?.doubleValue
         p.y = (o["y"] as? NSNumber)?.doubleValue
         p.screen = (o["screen"] as? NSNumber)?.uint32Value
         return p
     }
     func save() {
-        var o: [String: Any] = ["mode": mode.rawValue]
+        var o: [String: Any] = ["mode": mode.rawValue, "layout": layout.rawValue]
         if let x, let y { o["x"] = (x * 10).rounded() / 10; o["y"] = (y * 10).rounded() / 10 }
         if let screen { o["screen"] = screen }
         try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
@@ -412,27 +1595,75 @@ struct Prefs {
     }
 }
 
-// ───────── 菜单栏弹窗 ─────────
+// ───────── 菜单栏弹窗（支持直接点图标就地展开详情） ─────────
 
 struct PopoverView: View {
     @ObservedObject var model: WidgetModel
+    @State private var selectedGroupId: String? = nil
+
+    var selectedGroup: ProviderGroup? {
+        model.groups.first { $0.id == selectedGroupId }
+    }
+
     var body: some View {
         VStack(spacing: 12) {
-            RingsRow(model: model)
+            RingsRow(model: model, selectedId: selectedGroupId) { g in
+                selectedGroupId = (selectedGroupId == g.id) ? nil : g.id
+                controller()?.resizeMenuPopover()
+            }
+
+            if let g = selectedGroup {
+                Divider().opacity(0.25)
+                ProviderDetailView(group: g, insight: model.insights[g.id])
+                    .padding(.vertical, -8)
+            } else {
+                HStack(spacing: 8) {
+                    Text(loc("点击任意图标看详情", "Click any ring for details"))
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.white.opacity(0.38))
+                    Spacer()
+                    Button { openOrchestratorWindow() } label: {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                                .font(.system(size: 10))
+                            Text(loc("智能任务编排 · 省额派单", "Task Assistant"))
+                                .font(.system(size: 10.5, weight: .semibold))
+                        }
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Color(red: 0.30, green: 0.55, blue: 0.96).opacity(0.35), in: Capsule())
+                        .overlay(Capsule().stroke(Color(red: 0.45, green: 0.78, blue: 1.0).opacity(0.45), lineWidth: 0.8))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
             HStack(spacing: 8) {
                 Picker("", selection: Binding(get: { model.mode }, set: { controller()?.setMode($0) })) {
-                    Text("桌面").tag(Mode.desktop)
-                    Text("灵动岛").tag(Mode.island)
-                    Text("只用菜单栏").tag(Mode.menubar)
+                    Text(loc("桌面", "Desktop")).tag(Mode.desktop)
+                    Text(loc("灵动岛", "Island")).tag(Mode.island)
+                    Text(loc("菜单栏", "Menu Bar")).tag(Mode.menubar)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
-                Spacer(minLength: 0)
+
+                Picker("", selection: Binding(get: { model.layout }, set: { controller()?.setLayout($0) })) {
+                    Text(loc("展开", "Grouped")).tag(LayoutStyle.grouped)
+                    Text(loc("嵌套", "Compact")).tag(LayoutStyle.compact)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+
+                Spacer(minLength: 4)
+                Button { openProvidersManager() } label: { Image(systemName: "plus.circle") }
+                    .help(loc("管理更多模型（国产 / 海外）", "Accounts & API Keys"))
                 Button { model.runFetcher(force: true) } label: { Image(systemName: "arrow.clockwise") }
-                    .help("立即刷新")
+                    .help(loc("立即刷新", "Refresh Now"))
                 Button { NSApp.terminate(nil) } label: { Image(systemName: "power") }
-                    .help("退出小组件")
+                    .help(loc("退出小组件", "Quit Agent Widget"))
             }
             .buttonStyle(.borderless)
         }
@@ -443,7 +1674,7 @@ struct PopoverView: View {
 // ───────── 应用 ─────────
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    var window: NSWindow!                       // 桌面小组件
+    var window: NSWindow!
     var host: NSHostingView<WidgetView>!
     var island: IslandPanel!
     var islandHost: NSHostingView<IslandView>!
@@ -455,15 +1686,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var trackingArea: NSTrackingArea?
     var statusItem: NSStatusItem!
     let popover = NSPopover()
+    let detailPopover = NSPopover()
+    var detailGroupId: String? = nil
+    var deskHitRects: [String: CGRect] = [:]
+    var islandHitRects: [String: CGRect] = [:]
     var subs = Set<AnyCancellable>()
     var dragMonitor: Any?
     var islandTimer: Timer?
     var dragging = false
     let model = WidgetModel()
 
-    // ── 桌面小组件 ──
+    func openHelper(args: [String]) {
+        popover.performClose(nil)
+        detailPopover.performClose(nil)
+        let helperURL = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Helpers/MuseLogin.app")
+        let fallbackURL = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications/AgentWidget.app/Contents/Helpers/MuseLogin.app")
+        let target = FileManager.default.fileExists(atPath: helperURL.path) ? helperURL : fallbackURL
+        let cfg = NSWorkspace.OpenConfiguration()
+        cfg.activates = true
+        cfg.arguments = args
+        cfg.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: target, configuration: cfg, completionHandler: nil)
+    }
 
-    // 圆环数量变了（比如刚登录 Codex）就重新算窗口大小，右上角位置不动
     func fitWindow() {
         host.layoutSubtreeIfNeeded()
         let size = host.fittingSize
@@ -475,16 +1722,66 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.setFrame(f, display: true)
     }
 
+    func resizeMenuPopover() {
+        DispatchQueue.main.async {
+            if self.popover.isShown, let v = self.popover.contentViewController?.view {
+                v.layoutSubtreeIfNeeded()
+                self.popover.contentSize = v.fittingSize
+            }
+        }
+    }
+
+    func showDetail(for group: ProviderGroup, anchorSwiftUIRect: CGRect, in view: NSView) {
+        if detailPopover.isShown && detailGroupId == group.id {
+            detailPopover.performClose(nil)
+            detailGroupId = nil
+            return
+        }
+        detailGroupId = group.id
+        let detail = ProviderDetailView(group: group, insight: model.insights[group.id])
+        let vc = NSHostingController(rootView: detail)
+        detailPopover.contentViewController = vc
+        vc.view.layoutSubtreeIfNeeded()
+        detailPopover.contentSize = vc.view.fittingSize
+
+        // SwiftUI 坐标原点在左上角，AppKit NSView 默认原点在左下角
+        let h = view.bounds.height
+        let nsRect = NSRect(
+            x: anchorSwiftUIRect.minX,
+            y: max(0, h - anchorSwiftUIRect.maxY),
+            width: max(20, anchorSwiftUIRect.width),
+            height: max(20, anchorSwiftUIRect.height)
+        )
+        NSApp.activate(ignoringOtherApps: true)
+        detailPopover.show(relativeTo: nsRect, of: view, preferredEdge: .minY)
+    }
+
+    func hitTestAndOpenDetail(at windowPoint: NSPoint, in view: NSView, rects: [String: CGRect]) {
+        // 将 AppKit 左下角坐标转为 SwiftUI 左上角坐标
+        let pt = CGPoint(x: windowPoint.x, y: view.bounds.height - windowPoint.y)
+        for (gid, rect) in rects {
+            if rect.insetBy(dx: -4, dy: -4).contains(pt),
+               let group = model.groups.first(where: { $0.id == gid }) {
+                showDetail(for: group, anchorSwiftUIRect: rect, in: view)
+                return
+            }
+        }
+        if detailPopover.isShown {
+            detailPopover.performClose(nil)
+            detailGroupId = nil
+        }
+    }
+
     func savePrefs() {
         var p = Prefs()
         p.mode = model.mode
+        p.layout = model.layout
         p.x = Double(window.frame.minX)
         p.y = Double(window.frame.maxY)
         p.screen = islandScreenID
         p.save()
     }
 
-    // 把桌面小组件放回某块屏幕的可见范围内
     func clampDesk(_ f: NSRect) -> NSRect {
         let center = NSPoint(x: f.midX, y: f.midY)
         let s = NSScreen.screens.first { NSMouseInRect(center, $0.frame, false) }
@@ -517,7 +1814,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                       width: size.width.rounded(), height: size.height)
     }
 
-    // 窗口只有胶囊 / 展开面板那么大，空白处不会挡住菜单栏和下面的窗口
     func layoutIsland() {
         guard let s = islandScreen() else { return }
         let g = topGeo(s)
@@ -536,12 +1832,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func scheduleCollapse() {
-        guard islandState.expanded, collapseWork == nil, !dragging else { return }
+        guard islandState.expanded, collapseWork == nil, !dragging, !detailPopover.isShown else { return }
         let w = DispatchWorkItem { [weak self] in
             guard let self else { return }
             self.collapseWork = nil
-            // 再确认一次鼠标确实不在上面
-            if NSMouseInRect(NSEvent.mouseLocation, self.island.frame, false) || self.dragging { return }
+            if NSMouseInRect(NSEvent.mouseLocation, self.island.frame, false) || self.dragging || self.detailPopover.isShown { return }
             self.islandState.expanded = false
             self.shrinkGen += 1
             let gen = self.shrinkGen
@@ -563,18 +1858,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         trackingArea = t
     }
     @objc(mouseEntered:) func mouseEntered(with event: NSEvent) {
-        // 系统偶尔会在鼠标不在上面时也发“进入”，再确认一次
         if model.mode == .island, NSMouseInRect(NSEvent.mouseLocation, island.frame, false) { expandIsland() }
     }
     @objc(mouseExited:) func mouseExited(with event: NSEvent) { if model.mode == .island { scheduleCollapse() } }
 
-    // 当前屏幕上有全屏应用（窗口盖住整块屏幕，菜单栏也藏起来了）
     func screenHasFullscreenApp(_ s: NSScreen) -> Bool {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
                 as? [[String: Any]],
               let primaryH = NSScreen.screens.first?.frame.height else { return false }
         let f = s.frame
-        let cg = CGRect(x: f.minX, y: primaryH - f.maxY, width: f.width, height: f.height)  // 换成左上为原点
+        let cg = CGRect(x: f.minX, y: primaryH - f.maxY, width: f.width, height: f.height)
         let me = ProcessInfo.processInfo.processIdentifier
         for w in list {
             guard (w[kCGWindowLayer as String] as? Int) == 0,
@@ -587,7 +1880,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
-    // 灵动岛模式下定时检查：全屏时隐藏；鼠标进出兜底（个别情况下系统不发进出事件）
     func islandTick() {
         guard model.mode == .island, let s = islandScreen() else { return }
         let full = screenHasFullscreenApp(s)
@@ -598,7 +1890,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !full, !dragging else { return }
         let inside = NSMouseInRect(NSEvent.mouseLocation, island.frame, false)
         if inside && !islandState.expanded { expandIsland() }
-        if !inside && islandState.expanded { scheduleCollapse() }
+        if !inside && islandState.expanded && !detailPopover.isShown { scheduleCollapse() }
         if inside { collapseWork?.cancel(); collapseWork = nil }
     }
 
@@ -615,18 +1907,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func hideIsland() {
+        detailPopover.performClose(nil)
         islandTimer?.invalidate(); islandTimer = nil
         collapseWork?.cancel(); collapseWork = nil
         island.orderOut(nil)
         islandState.expanded = false
     }
 
-    // 桌面小组件吸进灵动岛
-    // restore：之后回到桌面模式时小组件放在哪（拖上来吸附时用拖动前的位置）
     func enterIsland(on s: NSScreen, animated: Bool, restore: NSRect? = nil) {
         let deskFrame = restore ?? window.frame
         islandScreenID = displayID(s)
         model.mode = .island
+        detailPopover.performClose(nil)
         if animated && window.isVisible {
             let g = topGeo(s)
             let small = NSRect(x: g.centerX - 60, y: g.top - g.barHeight, width: 120, height: g.barHeight)
@@ -647,6 +1939,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         var p = Prefs()
         p.mode = .island
+        p.layout = model.layout
         p.x = Double(deskFrame.minX); p.y = Double(deskFrame.maxY)
         p.screen = islandScreenID
         p.save()
@@ -654,6 +1947,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func setMode(_ m: Mode) {
         popover.performClose(nil)
+        detailPopover.performClose(nil)
         switch m {
         case .island:
             guard model.mode != .island else { return }
@@ -673,7 +1967,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         savePrefs()
     }
 
-    // ── 拖动 ──
+    func setLayout(_ style: LayoutStyle) {
+        guard model.layout != style else { return }
+        detailPopover.performClose(nil)
+        model.layout = style
+        savePrefs()
+        DispatchQueue.main.async {
+            self.fitWindow()
+            if self.model.mode == .island { self.layoutIsland() }
+            self.resizeMenuPopover()
+        }
+    }
+
+    // ── 拖动 & 点图标看详情 ──
 
     func whenMouseUp(_ f: @escaping () -> Void) {
         if NSEvent.pressedMouseButtons & 1 == 0 { f(); return }
@@ -682,24 +1988,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // 松手时离某块屏幕的顶部正中够近，就吸成灵动岛
     func snapScreen(for f: NSRect) -> NSScreen? {
         let mouse = NSEvent.mouseLocation
         guard let s = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? window.screen
         else { return nil }
         let g = topGeo(s)
         let dx = abs(f.midX - g.centerX)
-        let dy = s.visibleFrame.maxY - f.maxY          // 小组件顶边到菜单栏下沿的距离
+        let dy = s.visibleFrame.maxY - f.maxY
         return (dx <= 100 && dy <= 80) ? s : nil
     }
 
     func dragDesk(_ e: NSEvent) {
         let start = window.frame
+        let clickPt = e.locationInWindow
         window.performDrag(with: e)
         whenMouseUp { [weak self] in
             guard let self else { return }
             let f = self.window.frame
-            guard hypot(f.minX - start.minX, f.minY - start.minY) > 2 else { return }   // 只是点了一下
+            if hypot(f.minX - start.minX, f.minY - start.minY) <= 3 {
+                // 单击：弹出被点图标对应的详情卡片
+                self.hitTestAndOpenDetail(at: clickPt, in: self.host, rects: self.deskHitRects)
+                return
+            }
+            self.detailPopover.performClose(nil)
             if let s = self.snapScreen(for: f) {
                 self.enterIsland(on: s, animated: true, restore: start)
             } else {
@@ -710,6 +2021,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func dragIsland(_ e: NSEvent) {
         guard let home = islandRect(expanded: islandState.expanded) else { return }
+        let clickPt = e.locationInWindow
         dragging = true
         collapseWork?.cancel(); collapseWork = nil
         island.performDrag(with: e)
@@ -717,8 +2029,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let self else { return }
             self.dragging = false
             let f = self.island.frame
+            if hypot(f.minX - home.minX, f.minY - home.minY) <= 3 {
+                if self.islandState.expanded {
+                    self.hitTestAndOpenDetail(at: clickPt, in: self.islandHost, rects: self.islandHitRects)
+                }
+                return
+            }
+            self.detailPopover.performClose(nil)
             if home.maxY - f.maxY > 50 {
-                // 往下拖出来了：在松手的地方变回桌面小组件（顶边中点对齐）
                 self.hideIsland()
                 var d = self.window.frame
                 d.origin.x = f.midX - d.width / 2
@@ -729,7 +2047,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self.model.mode = .desktop
                 self.savePrefs()
             } else if f.origin != home.origin {
-                // 没拖够：弹回去
                 NSAnimationContext.runAnimationGroup { ctx in
                     ctx.duration = 0.25
                     ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
@@ -744,7 +2061,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func updateStatus() {
         guard let b = statusItem.button else { return }
         let r = model.primary
-        let img = NSImage(systemSymbolName: r?.symbol ?? "circle.dashed", accessibilityDescription: "Agent 额度")?
+        let img = NSImage(systemSymbolName: r?.symbol ?? "circle.dashed", accessibilityDescription: loc("Agent 额度", "Agent Widget"))?
             .withSymbolConfiguration(.init(pointSize: 12, weight: .semibold))
         img?.isTemplate = true
         b.image = img
@@ -752,7 +2069,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let t = r?.pct.map { " \(Int($0.rounded()))%" } ?? " —"
         b.attributedTitle = NSAttributedString(string: t, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)])
-        b.toolTip = r.map { "\($0.label) 剩余" + ($0.sub.isEmpty ? "" : "，\($0.sub)重置") }
+        b.toolTip = r.map { loc("\($0.fullLabel) 剩余", "\($0.fullLabel) left") + ($0.sub.isEmpty ? "" : loc("，\($0.sub)重置", ", resets in \($0.sub)")) }
     }
 
     func statusMenu() -> NSMenu {
@@ -763,18 +2080,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             i.state = on ? .on : .off
             m.addItem(i)
         }
-        item("显示桌面小组件", #selector(menuDesktop), model.mode == .desktop)
-        item("灵动岛模式", #selector(menuIsland), model.mode == .island)
-        item("只用菜单栏（隐藏桌面小组件）", #selector(menuBarOnly), model.mode == .menubar)
+        item(loc("展开分组排版", "Grouped Layout"), #selector(menuGrouped), model.layout == .grouped)
+        item(loc("紧凑嵌套双环（每家 1 环）", "Compact Layout (one ring per service)"), #selector(menuCompact), model.layout == .compact)
         m.addItem(.separator())
-        item("立即刷新", #selector(menuRefresh))
-        item("退出小组件", #selector(menuQuit))
+        item(loc("显示桌面小组件", "Show Desktop Widget"), #selector(menuDesktop), model.mode == .desktop)
+        item(loc("灵动岛模式", "Dynamic Island Mode"), #selector(menuIsland), model.mode == .island)
+        item(loc("只用菜单栏（隐藏桌面小组件）", "Menu Bar Only (hide desktop widget)"), #selector(menuBarOnly), model.mode == .menubar)
+        m.addItem(.separator())
+        item(loc("✨ 智能任务编排（省额路由）…", "✨ Task Assistant…"), #selector(menuOrchestrator))
+        item(loc("立即刷新", "Refresh Now"), #selector(menuRefresh))
+        item(loc("管理更多模型（国产 / 海外）…", "Accounts & API Keys…"), #selector(menuProviders))
+        let webRoot = NSMenuItem(title: loc("网页登录接入（免找 Key）", "Sign In with Browser"), action: nil, keyEquivalent: "")
+        let webSub = NSMenu(title: loc("网页登录接入", "Sign In with Browser"))
+        for (title, sel) in [
+            (loc("登录 Muse…", "Sign In to Muse…"), #selector(menuMuseLogin)),
+            (loc("登录 Cursor…", "Sign In to Cursor…"), #selector(menuCursorLogin)),
+            (loc("登录 Windsurf…", "Sign In to Windsurf…"), #selector(menuWindsurfLogin)),
+            (loc("登录 Trae…", "Sign In to Trae…"), #selector(menuTraeLogin)),
+            (loc("登录 GrokBot…", "Sign In to GrokBot…"), #selector(menuGrokBotLogin)),
+            (loc("登录 WorkBuddy…", "Sign In to WorkBuddy…"), #selector(menuWorkBuddyLogin)),
+        ] {
+            let mi = NSMenuItem(title: title, action: sel, keyEquivalent: "")
+            mi.target = self
+            webSub.addItem(mi)
+        }
+        webRoot.submenu = webSub
+        m.addItem(webRoot)
+        item(loc("退出小组件", "Quit Agent Widget"), #selector(menuQuit))
         return m
     }
+    @objc func menuGrouped() { setLayout(.grouped) }
+    @objc func menuCompact() { setLayout(.compact) }
     @objc func menuDesktop() { setMode(.desktop) }
     @objc func menuIsland() { setMode(.island) }
     @objc func menuBarOnly() { setMode(.menubar) }
     @objc func menuRefresh() { model.runFetcher(force: true) }
+    @objc func menuOrchestrator() { openOrchestratorWindow() }
+    @objc func menuProviders() { openHelper(args: ["--settings"]) }
+    @objc func menuMuseLogin() { openHelper(args: []) }
+    @objc func menuCursorLogin() { openHelper(args: ["--cursor"]) }
+    @objc func menuWindsurfLogin() { openHelper(args: ["--windsurf"]) }
+    @objc func menuTraeLogin() { openHelper(args: ["--trae"]) }
+    @objc func menuGrokBotLogin() { openHelper(args: ["--grokbot"]) }
+    @objc func menuWorkBuddyLogin() { openHelper(args: ["--workbuddy"]) }
     @objc func menuQuit() { NSApp.terminate(nil) }
 
     @objc func statusClicked(_ sender: NSStatusBarButton) {
@@ -782,21 +2130,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true {
             popover.performClose(nil)
             statusItem.menu = statusMenu()
-            sender.performClick(nil)       // 弹出菜单
-            statusItem.menu = nil          // 还原，下次左键仍然是弹窗
+            sender.performClick(nil)
+            statusItem.menu = nil
             return
         }
         if popover.isShown { popover.performClose(nil); return }
-        if let v = popover.contentViewController?.view { popover.contentSize = v.fittingSize }
-        NSApp.activate(ignoringOtherApps: true)   // 不激活的话点别处弹窗不会自动关
+        if let v = popover.contentViewController?.view {
+            v.layoutSubtreeIfNeeded()
+            popover.contentSize = v.fittingSize
+        }
+        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
     }
 
     // ── 启动 ──
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // 桌面小组件
-        host = NSHostingView(rootView: WidgetView(model: model))
+        let prefs = Prefs.load()
+        if let l = prefs?.layout { model.layout = l }
+
+        host = NSHostingView(rootView: WidgetView(model: model, onFrames: { [weak self] r in self?.deskHitRects = r }))
         let size = host.fittingSize
         host.frame = NSRect(origin: .zero, size: size)
         window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
@@ -804,27 +2157,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.isOpaque = false
         window.backgroundColor = .clear
         window.hasShadow = true
-        // 贴在桌面层：比桌面图标高一层（不然会被访达的桌面图标盖住，点不到也拖不动），但仍在所有普通窗口之下
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         window.isMovableByWindowBackground = true
 
-        // 灵动岛：比菜单栏高，所有桌面空间都显示；不加 .fullScreenAuxiliary，全屏应用的空间里不出现
-        islandHost = NSHostingView(rootView: IslandView(model: model, st: islandState))
+        islandHost = NSHostingView(rootView: IslandView(model: model, st: islandState, onFrames: { [weak self] r in self?.islandHitRects = r }))
         island = IslandPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 32),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         island.contentView = islandHost
         island.isOpaque = false
         island.backgroundColor = .clear
         island.hasShadow = false
-        island.isFloatingPanel = true     // 要在设置层级之前，不然会把层级改回“浮动”
+        island.isFloatingPanel = true
         island.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.mainMenuWindow)) + 3)
         island.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         island.hidesOnDeactivate = false
         island.becomesKeyOnlyIfNeeded = true
         installTracking()
 
-        // 菜单栏图标
+        detailPopover.behavior = .transient
+        detailPopover.animates = true
+        detailPopover.appearance = NSAppearance(named: .darkAqua)
+
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         statusItem.autosaveName = "AgentWidgetStatus"
         statusItem.button?.target = self
@@ -836,25 +2190,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         popover.contentViewController = NSHostingController(rootView: PopoverView(model: model))
         updateStatus()
 
-        // 恢复上次的模式和位置（没有记录就沿用旧版本系统记住的位置，再没有就放右上角）
-        let prefs = Prefs.load()
         islandScreenID = prefs?.screen
         if let p = prefs, let x = p.x, let y = p.y {
             window.setFrameTopLeftPoint(NSPoint(x: x, y: y))
         } else if !window.setFrameUsingName("AgentWidget"), let s = NSScreen.main?.visibleFrame {
             window.setFrameOrigin(NSPoint(x: s.maxX - size.width - 24, y: s.maxY - size.height - 24))
         }
-        fitWindow()   // 记住的位置可能来自旧版本（圆环数量不同）
-        window.setFrame(clampDesk(window.frame), display: false)   // 屏幕可能拔掉了
+        fitWindow()
+        window.setFrame(clampDesk(window.frame), display: false)
         switch prefs?.mode ?? .desktop {
         case .desktop: model.mode = .desktop; window.orderFront(nil)
         case .island: enterIsland(on: islandScreen() ?? NSScreen.main!, animated: false)
         case .menubar: model.mode = .menubar
         }
 
-        // 拖动：在小组件上按下左键，就让窗口跟着鼠标走。
-        // 不依赖系统的“按住窗口背景就能拖”——界面是 SwiftUI 画的，在部分 macOS 上按下会被 SwiftUI 接走，系统就不拖了。
-        // 这里在事件分发给界面之前就接住，小组件不在前台时的第一下点击也能拖。右键菜单不受影响。
         dragMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
             guard let self else { return event }
             if event.window === self.window { self.dragDesk(event); return nil }
@@ -862,7 +2211,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return event
         }
 
-        model.$rings.receive(on: RunLoop.main).sink { [weak self] rings in
+        model.$groups.receive(on: RunLoop.main).sink { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.updateStatus()
@@ -886,7 +2235,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    // 只用菜单栏时又双击打开了应用：把桌面小组件找回来（以防菜单栏图标被刘海挡住找不到）
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if model.mode == .menubar { setMode(.desktop) }
         return false

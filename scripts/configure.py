@@ -1,6 +1,12 @@
 #!/usr/bin/env python3
 """把 statusLine 指向采集器；原来的 statusLine 命令保存下来继续用。"""
 import json, os, shutil, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+try:
+    from common import loc
+except Exception:
+    def loc(zh, en):
+        return zh
 path, cmd, prev = (os.path.expanduser(a) for a in sys.argv[1:4])
 os.makedirs(os.path.dirname(path), exist_ok=True)
 data = {}
@@ -12,7 +18,7 @@ old = data.get("statusLine") or {}
 oldcmd = old.get("command", "") if isinstance(old, dict) else ""
 if oldcmd and "agent-widget" not in oldcmd:
     open(prev, "w").write(oldcmd)
-    print(f"  已保留你原来的状态栏命令：{oldcmd}")
+    print(loc(f"  已保留你原来的状态栏命令：{oldcmd}", f"  Kept your existing status line command: {oldcmd}"))
 new = dict(old) if isinstance(old, dict) else {}
 new.update({"type": "command", "command": cmd})
 if "antigravity" in path:
@@ -20,4 +26,4 @@ if "antigravity" in path:
 data["statusLine"] = new
 with open(path, "w") as f:
     json.dump(data, f, indent=2, ensure_ascii=False)
-print(f"  已配置 {path}")
+print(loc(f"  已配置 {path}", f"  Configured {path}"))

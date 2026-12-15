@@ -1,4 +1,6 @@
 build/
+android/build/
+android/.debug.keystore
 __pycache__/
 *.pyc
 .DS_Store
