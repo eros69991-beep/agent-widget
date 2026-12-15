@@ -2,6 +2,8 @@
 
 [English](README.md) | **简体中文**
 
+> 国内打不开 GitHub？请访问 **AtomGit 国内镜像**：https://atomgit.com/Kai1116ek/agent-widget（内容和 GitHub 完全一样）
+
 把 **Claude（含 Claude Code / Duet）**、**Gemini / AG 3P（Antigravity）**、**ChatGPT（Codex）**、**Muse**、**Cursor**、**Windsurf**、**Trae**、**GrokBot**、**WorkBuddy**、**Kimi**、**MiniMax**、**智谱 GLM**、**DeepSeek**、**硅基流动**、**GitHub Copilot** 和 **OpenRouter** 共 **16 家 AI 平台**的剩余额度与余额，做成苹果电量风格的圆环，放在 **Mac / Windows 桌面**、**iPhone 主屏幕**和 **Android 桌面**上。
 
 Mac 版还能**同一家登录多个账号**（桌面上只占一个圆环，角标显示 `×2`），并且带一个**省额度的任务助手**：用大白话写下要做的事，它按难度自动挑一个够用又最省额度的模型。
@@ -127,7 +129,7 @@ xcode-select --install
 
 点本页上方绿色的 **Code** 按钮 → **Download ZIP**。下载后双击解压，会得到一个 `agent-widget-main` 文件夹。
 
-> GitHub 打不开或下载很慢，可以让朋友把压缩包发给你，效果一样。
+> GitHub 打不开或下载很慢：打开国内镜像 https://atomgit.com/Kai1116ek/agent-widget ，用同样的方法下载 ZIP。
 
 **第 3 步：安装**
 

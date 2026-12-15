@@ -2,6 +2,8 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
+> Mirror for users in China: [AtomGit](https://atomgit.com/Kai1116ek/agent-widget)
+
 **See how much of your AI usage limit is left — at a glance.**
 
 Agent Widget shows your remaining quota for Claude, ChatGPT Codex, Gemini, Cursor, GitHub Copilot and more as simple battery-style rings — on your Mac or Windows desktop, iPhone Home Screen, or Android home screen.
