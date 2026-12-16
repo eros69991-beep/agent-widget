@@ -184,6 +184,60 @@ final class WidgetModel: ObservableObject {
 
     var primary: Ring? { rings.first { $0.id != "mac" } ?? rings.first }
 
+    // ── 长按圆环拖动调整顺序（灵动岛 / 菜单栏弹窗共用） ──
+    @Published var reorderingId: String? = nil
+    var suppressTap = false
+    private var reorderRectsAtSwap: [String: CGRect]? = nil
+
+    func beginReorder(_ id: String) {
+        guard reorderingId == nil, let g = groups.first(where: { $0.id == id }), !g.isDevice else { return }
+        suppressTap = true
+        reorderRectsAtSwap = nil
+        withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) { reorderingId = id }
+    }
+
+    /// p 和 rects 都是 "board" 坐标系；指针进入另一家的圆环区域就和它换位
+    func reorderDrag(at p: CGPoint, rects: [String: CGRect]) {
+        guard let id = reorderingId else { return }
+        if let snap = reorderRectsAtSwap {
+            if snap == rects { return }      // 上一次换位后的布局还没刷新，先不动，避免来回抖
+            reorderRectsAtSwap = nil
+        }
+        guard let tid = rects.first(where: { $0.key != id && $0.value.insetBy(dx: 4, dy: 4).contains(p) })?.key,
+              let from = groups.firstIndex(where: { $0.id == id }),
+              let to = groups.firstIndex(where: { $0.id == tid }),
+              !groups[to].isDevice else { return }
+        var g = groups
+        let item = g.remove(at: from)
+        g.insert(item, at: to)
+        reorderRectsAtSwap = rects
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+            groups = g
+            rings = g.flatMap { $0.rings }
+        }
+    }
+
+    func endReorder() {
+        guard reorderingId != nil else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { reorderingId = nil }
+        reorderRectsAtSwap = nil
+        saveOrder()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.suppressTap = false }
+    }
+
+    /// 把当前顺序写进 config.json 的 order（只管先后，不影响显示哪些平台；show 列表不动）
+    func saveOrder() {
+        var cfg = readJSON("config.json") ?? [:]
+        let prev = ((cfg["order"] as? [String]) ?? []).map { $0.lowercased() }
+        var order = groups.filter { !$0.isDevice }.map { $0.id }
+        for k in prev where !order.contains(k) { order.append(k) }   // 暂时没显示的平台保留原来的相对位置
+        cfg["order"] = order
+        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        if let d = try? JSONSerialization.data(withJSONObject: cfg, options: [.prettyPrinted]) {
+            try? d.write(to: dataDir.appendingPathComponent("config.json"), options: .atomic)
+        }
+    }
+
     init() {
         reload()
         runFetcher()
@@ -743,6 +797,16 @@ final class WidgetModel: ObservableObject {
         }
         if bat == nil { showMac = false }
 
+        // 用户拖动排过的顺序（config.json 的 order）；没排过的平台按原顺序排在后面
+        if let saved = (readJSON("config.json")?["order"] as? [String])?.map({ $0.lowercased() }), !saved.isEmpty {
+            let rank = Dictionary(saved.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { a, _ in a })
+            order = order.enumerated()
+                .sorted { (rank[$0.element] ?? saved.count + $0.offset) < (rank[$1.element] ?? saved.count + $1.offset) }
+                .map { $0.element }
+        }
+
+        if reorderingId != nil { return }   // 正在拖动排序，等松手保存后再刷新
+
         var built: [ProviderGroup] = []
         if showMac { built.append(macGroup) }
         for k in order {
@@ -974,10 +1038,42 @@ struct CompactRingView: View {
     }
 }
 
+struct ReorderLift: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        content
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.white.opacity(active ? 0.12 : 0))
+            )
+            .scaleEffect(active ? 1.12 : 1)
+            .shadow(color: .black.opacity(active ? 0.45 : 0), radius: active ? 10 : 0, y: active ? 4 : 0)
+            .zIndex(active ? 1 : 0)
+    }
+}
+
 struct RingsRow: View {
     @ObservedObject var model: WidgetModel
     var selectedId: String? = nil
+    var allowReorder: Bool = false
     var onTapGroup: ((ProviderGroup) -> Void)? = nil
+    @State var frames: [String: CGRect] = [:]
+
+    func tap(_ g: ProviderGroup) {
+        if model.suppressTap { return }
+        onTapGroup?(g)
+    }
+
+    func reorderGesture(_ g: ProviderGroup) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.4)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .named("board")))
+            .onChanged { value in
+                guard case .second(true, let drag) = value, !g.isDevice else { return }
+                if model.reorderingId == nil { model.beginReorder(g.id) }
+                if let drag { model.reorderDrag(at: drag.location, rects: frames) }
+            }
+            .onEnded { _ in model.endReorder() }
+    }
 
     var body: some View {
         Group {
@@ -991,8 +1087,10 @@ struct RingsRow: View {
                         HStack(alignment: .top, spacing: 8) {
                             ForEach(Array(rowGroups.enumerated()), id: \.element.id) { gIdx, g in
                                 CompactRingView(g: g, selected: selectedId == g.id)
+                                    .modifier(ReorderLift(active: model.reorderingId == g.id))
                                     .contentShape(Rectangle())
-                                    .onTapGesture { onTapGroup?(g) }
+                                    .onTapGesture { tap(g) }
+                                    .simultaneousGesture(reorderGesture(g), including: allowReorder ? .all : .subviews)
                                 if g.isDevice && gIdx < rowGroups.count - 1 {
                                     Rectangle().fill(Color.white.opacity(0.11)).frame(width: 0.5, height: 74)
                                         .padding(.top, 4)
@@ -1015,14 +1113,17 @@ struct RingsRow: View {
                                         .padding(.top, 14)
                                 }
                                 GroupBlockView(g: g, selected: selectedId == g.id)
+                                    .modifier(ReorderLift(active: model.reorderingId == g.id))
                                     .contentShape(Rectangle())
-                                    .onTapGesture { onTapGroup?(g) }
+                                    .onTapGesture { tap(g) }
+                                    .simultaneousGesture(reorderGesture(g), including: allowReorder ? .all : .subviews)
                             }
                         }
                     }
                 }
             }
         }
+        .onPreferenceChange(GroupFramesKey.self) { frames = $0 }
     }
 }
 
@@ -1631,10 +1732,11 @@ struct PopoverView: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            RingsRow(model: model, selectedId: selectedGroupId) { g in
+            RingsRow(model: model, selectedId: selectedGroupId, allowReorder: true) { g in
                 selectedGroupId = (selectedGroupId == g.id) ? nil : g.id
                 controller()?.resizeMenuPopover()
             }
+            .coordinateSpace(name: "board")
 
             if let g = selectedGroup {
                 Divider().opacity(0.25)
@@ -1642,7 +1744,7 @@ struct PopoverView: View {
                     .padding(.vertical, -8)
             } else {
                 HStack(spacing: 8) {
-                    Text(loc("点击任意图标看详情", "Click any ring for details"))
+                    Text(loc("点击图标看详情 · 长按拖动调整顺序", "Click for details · long-press & drag to reorder"))
                         .font(.system(size: 9.5))
                         .foregroundStyle(.white.opacity(0.38))
                     Spacer()
@@ -2025,6 +2127,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func dragDesk(_ e: NSEvent) {
         let start = window.frame
         let clickPt = e.locationInWindow
+        if let gid = groupId(at: clickPt, in: host, rects: deskHitRects),
+           model.groups.first(where: { $0.id == gid })?.isDevice == false,
+           trackLongPress(e, gid: gid, win: window, view: host, rects: { [unowned self] in self.deskHitRects }) { return }
         window.performDrag(with: e)
         whenMouseUp { [weak self] in
             guard let self else { return }
@@ -2043,9 +2148,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func groupId(at windowPoint: NSPoint, in view: NSView, rects: [String: CGRect]) -> String? {
+        let pt = CGPoint(x: windowPoint.x, y: view.bounds.height - windowPoint.y)
+        return rects.first(where: { $0.value.insetBy(dx: -4, dy: -4).contains(pt) })?.key
+    }
+
+    /// 按住某家的圆环（桌面小组件 / 灵动岛共用）：0.4 秒内松手 = 单击看详情；移动超过 4 像素 = 原来的拖动；
+    /// 按满 0.4 秒 = 拖动排序。返回 true 表示已经处理完（单击或排序），false 表示交回原来的拖动逻辑。
+    func trackLongPress(_ down: NSEvent, gid: String, win: NSWindow, view: NSView, rects: @escaping () -> [String: CGRect]) -> Bool {
+        let start = down.locationInWindow
+        let deadline = Date().addingTimeInterval(0.4)
+        while let ev = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: deadline,
+                                       inMode: .eventTracking, dequeue: true) {
+            if ev.type == .leftMouseUp {
+                hitTestAndOpenDetail(at: start, in: view, rects: rects())
+                return true
+            }
+            let p = ev.locationInWindow
+            if hypot(p.x - start.x, p.y - start.y) > 4 { return false }
+        }
+        dragging = true
+        collapseWork?.cancel(); collapseWork = nil
+        detailPopover.performClose(nil)
+        // 排序期间锁住窗口：桌面小组件开着「拖背景移动窗口」，那是窗口服务器直接处理的，不锁的话整个小组件会跟着走
+        let wasMovable = win.isMovable
+        let wasMovableByBg = win.isMovableByWindowBackground
+        win.isMovable = false
+        win.isMovableByWindowBackground = false
+        model.beginReorder(gid)
+        while let ev = NSApp.nextEvent(matching: [.leftMouseDragged, .leftMouseUp], until: .distantFuture,
+                                       inMode: .eventTracking, dequeue: true) {
+            if ev.type == .leftMouseUp { break }
+            let wp = win.convertPoint(fromScreen: NSEvent.mouseLocation)
+            let pt = CGPoint(x: wp.x, y: view.bounds.height - wp.y)
+            model.reorderDrag(at: pt, rects: rects())
+        }
+        model.endReorder()
+        win.isMovable = wasMovable
+        win.isMovableByWindowBackground = wasMovableByBg
+        dragging = false
+        return true
+    }
+
     func dragIsland(_ e: NSEvent) {
         guard let home = islandRect(expanded: islandState.expanded) else { return }
         let clickPt = e.locationInWindow
+        if islandState.expanded,
+           let gid = groupId(at: clickPt, in: islandHost, rects: islandHitRects),
+           model.groups.first(where: { $0.id == gid })?.isDevice == false,
+           trackLongPress(e, gid: gid, win: island, view: islandHost, rects: { [unowned self] in self.islandHitRects }) { return }
         dragging = true
         collapseWork?.cancel(); collapseWork = nil
         island.performDrag(with: e)
@@ -2185,7 +2336,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.hasShadow = true
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        window.isMovableByWindowBackground = true
+        // 拖动由 dragDesk 里的 performDrag 负责；这里关掉窗口服务器自带的「拖背景移动」，否则长按排序时整个小组件会跟着走
+        window.isMovableByWindowBackground = false
 
         islandHost = NSHostingView(rootView: IslandView(model: model, st: islandState, onFrames: { [weak self] r in self?.islandHitRects = r }))
         island = IslandPanel(contentRect: NSRect(x: 0, y: 0, width: 200, height: 32),
