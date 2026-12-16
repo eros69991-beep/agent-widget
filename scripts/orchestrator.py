@@ -554,7 +554,7 @@ def _run_agy_once(prompt, difficulty, cwd=None, allow_edits=False, no_tools=Fals
     tier = AGY_TIERS.get(difficulty, AGY_TIERS["medium"])
     mode = "accept-edits" if (allow_edits and not no_tools and cwd and os.path.isdir(cwd)) else "plan"
     cmd = [
-        agy_bin, "-p",
+        agy_bin,
         "--model", tier["model"],
         "--effort", tier["effort"],
         "--mode", mode,
@@ -563,12 +563,14 @@ def _run_agy_once(prompt, difficulty, cwd=None, allow_edits=False, no_tools=Fals
     ]
     if cwd and os.path.isdir(cwd):
         cmd += ["--add-dir", cwd]
+    # 新版 agy 的 -p 必须直接带上提示词（不再从标准输入读取），所以放在最后并紧跟提示词
+    cmd += ["-p", prompt]
     run_cwd = cwd if (cwd and os.path.isdir(cwd)) else os.path.expanduser("~")
     t0 = time.time()
     try:
         r = subprocess.run(
             cmd,
-            input=prompt,
+            input="",
             capture_output=True,
             text=True,
             cwd=run_cwd,
