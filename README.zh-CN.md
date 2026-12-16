@@ -4,7 +4,7 @@
 
 > 国内打不开 GitHub？请访问 **AtomGit 国内镜像**：https://atomgit.com/Kai1116ek/agent-widget（内容和 GitHub 完全一样）
 
-把 **Claude（含 Claude Code / Duet）**、**Gemini / AG 3P（Antigravity）**、**ChatGPT（Codex）**、**Muse**、**Cursor**、**Windsurf**、**Trae**、**GrokBot**、**WorkBuddy**、**Kimi**、**MiniMax**、**智谱 GLM**、**DeepSeek**、**硅基流动**、**GitHub Copilot** 和 **OpenRouter** 共 **16 家 AI 平台**的剩余额度与余额，做成苹果电量风格的圆环，放在 **Mac / Windows 桌面**、**iPhone 主屏幕**和 **Android 桌面**上。
+把 **Claude（含 Claude Code / Duet）**、**Gemini App**、**Antigravity（Gemini / Claude/GPT 两个额度池）**、**ChatGPT（Codex）**、**Muse**、**Cursor**、**Windsurf**、**Trae**、**GrokBot**、**WorkBuddy**、**Kimi**、**MiniMax**、**智谱 GLM**、**DeepSeek**、**硅基流动**、**GitHub Copilot** 和 **OpenRouter** 共 **17 家 AI 平台**的剩余额度与余额，做成苹果电量风格的圆环，放在 **Mac / Windows 桌面**、**iPhone 主屏幕**和 **Android 桌面**上。
 
 Mac 版还能**同一家登录多个账号**（桌面上只占一个圆环，角标显示 `×2`），并且带一个**省额度的任务助手**：用大白话写下要做的事，它按难度自动挑一个够用又最省额度的模型。
 
@@ -58,10 +58,10 @@ iPhone 和 Android 版的 Claude / Codex 也可以**不用电脑，手机直接�
 | 电量（绿色） | 电脑或手机的电量，充电时显示闪电。台式机没有电池就不显示 |
 | Claude 5h（橙色） | Claude 每 5 小时的额度还剩多少 |
 | Claude 7天（橙色） | Claude 每周的额度还剩多少 |
-| Gemini 5h（蓝色） | Antigravity 里 Gemini 每 5 小时的额度还剩多少 |
-| Gemini 周（蓝色） | Antigravity 里 Gemini 每周的额度还剩多少 |
+| Gemini App 5h / 周（兰紫） | Gemini 网页版 / 桌面版 / 手机 App 的 5 小时和每周额度还剩多少 |
+| AG Gemini 5h / 周（蓝色） | Antigravity 里 Gemini 模型的 5 小时和每周额度还剩多少 |
 | Codex 5h / 周（银灰） | Codex 每 5 小时 / 每周额度还剩多少 |
-| AG 3P 5h / 周（星云紫） | Antigravity 里第三方模型（Claude 等）独立额度池 |
+| AG Claude/GPT 5h / 周（星云紫） | Antigravity 里 Claude 和 GPT 模型共用的那个独立额度池 |
 | Muse / Cursor / Windsurf / Trae / GrokBot / WorkBuddy | 网页一键登录同步的周期额度、周池、按量或积分（未登录自动隐藏） |
 | Kimi / MiniMax / 智谱 GLM / DeepSeek / 硅基流动 / Copilot / OpenRouter | 贴 API Key 自动显示的 5h/周额度或 `¥ / $` 余额（未配置自动隐藏） |
 | `×2` / `×3` 角标 | 该平台已添加多个账号，桌面环显示当前余量最足的号，点开详情看各号明细 |
@@ -76,12 +76,13 @@ iPhone 和 Android 版的 Claude / Codex 也可以**不用电脑，手机直接�
 
 - **Claude**：需要 Claude **Pro 或 Max 订阅**，并且在 **Claude Code** 里登录过一次（在终端里输入 `claude`，按提示登录）。
   Claude 网页版、桌面版和 Claude Code 用的是同一份额度，所以在哪里聊天都会算进去。
-- **Gemini**：需要安装并登录 **Antigravity 应用**，而且**用的时候 Antigravity 要开着**（数据是从它那里读的）。
+- **Gemini App**（网页版 / 桌面版）：Mac 上右键小组件或菜单栏 → **网页登录接入（免找 Key）** → **登录 Gemini App…**，用你平时用 Gemini 的 Google 账号登录一次，之后大约每 10 分钟自动刷新。它的额度和 Antigravity 是分开算的。
+- **AG Gemini / AG Claude/GPT**：需要安装并登录 **Antigravity 应用**，而且**用的时候 Antigravity 要开着**（数据是从它那里读的）。
 - **Codex（ChatGPT）**：需要用 **ChatGPT 账号**登录过 Codex，免费账号也可以。推荐用命令行版：装好后在终端里运行 `codex login`，按提示登录。
 - **网页一键登录接入（免找 Key）**：右键小组件或菜单栏 → **网页登录接入（免找 Key）**，支持 **Muse**、**Cursor**、**Windsurf**、**Trae（支持国际版 `.ai` / 国内版 `.cn` 切换）**、**GrokBot**、**WorkBuddy（腾讯 CodeBuddy）**，登录一次后自动后台同步。
 - **国产与海外 API / Coding Plan**：右键小组件或菜单栏 → **管理更多模型（国产 / 海外）…**，图形化界面直接贴 Key 即可，支持 **Kimi**（Code 会员 / 开放平台余额）、**MiniMax**（Coding Plan）、**智谱 GLM**、**DeepSeek**、**硅基流动（SiliconFlow）**、**GitHub Copilot**（也可自动读取本机 `gh` / VS Code 登录态）、**OpenRouter**。
 
-> 关于实测：**Claude、Gemini、AG 3P、Codex、Muse、GrokBot** 是作者用真实账号实测过的；其他平台是按各家公开资料和网页接口接入的，还没逐个用真实账号测过。哪家显示不对，欢迎到 GitHub Issues 反馈。
+> 关于实测：**Claude、AG Gemini、AG Claude/GPT、Codex、Muse、GrokBot** 是作者用真实账号实测过的；其他平台是按各家公开资料和网页接口接入的，还没逐个用真实账号测过。哪家显示不对，欢迎到 GitHub Issues 反馈。
 
 ---
 
@@ -220,7 +221,7 @@ iPhone 上的小组件有两种拿数据的方式，可以一起用：
 | | 方式 A：电脑同步 | 方式 B：手机直连（不用电脑） |
 | --- | --- | --- |
 | Claude | ✅ | ✅ 打开 Scriptable 运行时刷新 |
-| Gemini | ✅ | ❌ 只能靠电脑 |
+| Gemini App、AG Gemini、AG Claude/GPT | ✅（要 Mac） | ❌ 只能靠电脑 |
 | Codex | ✅ | ✅ 小组件在后台自己刷新 |
 
 两种方式都开了的话，哪边的数据更新就显示哪边的。
@@ -317,7 +318,7 @@ echo '{"show": ["mac", "claude", "codex"]}' > ~/.agent-widget/config.json
 
 **iPhone**：长按小组件 → **编辑小组件** → **Parameter** 一栏填名字，用空格隔开，比如 `iphone claude codex`，或者只填 `codex`。清空就恢复自动。
 
-能填的名字：`claude`、`gemini`、`ag3p`（或 `3p`）、`codex`、`muse`、`cursor`、`windsurf`、`trae`、`grokbot`、`kimi`、`minimax`、`glm`、`deepseek`、`siliconflow`、`workbuddy`、`copilot`、`openrouter`，以及电量（Mac 填 `mac`，Windows 填 `pc`，iPhone 填 `iphone`，Android 填 `phone`）。
+能填的名字：`claude`、`geminiapp`（Gemini App）、`gemini`（AG Gemini）、`ag3p`（AG Claude/GPT，也可写 `3p`）、`codex`、`muse`、`cursor`、`windsurf`、`trae`、`grokbot`、`kimi`、`minimax`、`glm`、`deepseek`、`siliconflow`、`workbuddy`、`copilot`、`openrouter`，以及电量（Mac 填 `mac`，Windows 填 `pc`，iPhone 填 `iphone`，Android 填 `phone`）。
 
 ---
 
@@ -326,7 +327,8 @@ echo '{"show": ["mac", "claude", "codex"]}' > ~/.agent-widget/config.json
 **圆环一直显示“—”**
 
 - **Claude**：确认是官方 Pro / Max 订阅，并且在终端里运行过 `claude` 登录。
-- **Gemini**：确认 Antigravity 应用开着，并且已经登录。
+- **Gemini App**：右键小组件 → **网页登录接入** → **登录 Gemini App…**，重新登录一次。如果你自己设置过显示哪些平台，记得把 `geminiapp` 加进去。
+- **AG Gemini / AG Claude/GPT**：确认 Antigravity 应用开着，并且已经登录。
 - **Codex**：确认用 ChatGPT 账号登录过 Codex（不是用 API key 登录）。
 - 右键小组件 →“立即刷新”，等几秒再看。
 
@@ -344,7 +346,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 
 **多久更新一次？**
 
-Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Gemini 大约每分钟一次。电脑睡眠时不查。
+Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigravity 大约每分钟一次，Gemini App 大约每 10 分钟一次。电脑睡眠时不查。
 
 **小组件挡住了别的东西**
 
@@ -366,7 +368,8 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Gemini
 | --- | --- | --- | --- |
 | Claude | Claude Code 的登录：钥匙串里的 “Claude Code-credentials”（Windows：`%USERPROFILE%\.claude\.credentials.json`） | 不另存，读完就丢 | Anthropic 官方 `api.anthropic.com` |
 | Codex | Codex 的登录：`~/.codex/auth.json` 或钥匙串里的 “Codex Auth”（Windows：同名文件或凭据管理器） | 不另存 | OpenAI 官方 `chatgpt.com` |
-| Gemini / AG 3P | Antigravity 开在本机的服务 | 不另存 | 只连 `127.0.0.1`（你自己的电脑） |
+| AG Gemini / AG Claude/GPT | Antigravity 开在本机的服务 | 不另存 | 只连 `127.0.0.1`（你自己的电脑） |
+| Gemini App | 你在小组件自带的网页窗口里登录 Google | 网页登录状态存在本机，小组件自己的浏览器存储里 | `gemini.google.com`（它的用量页面） |
 | Muse、Cursor | 你在小组件自带的网页窗口里登录 | 登录令牌存在钥匙串里（名字以 `AgentWidget-` 开头） | 各家官方网站 |
 | Windsurf、Trae、WorkBuddy、GrokBot（网页登录） | 你在小组件自带的网页窗口里登录 | 网页登录状态存在本机，每个账号一个独立的浏览器存储 | 各家官方网站 |
 | GitHub Copilot | 你贴的 Token；没贴的话，自动读取本机 GitHub 命令行 `gh` 或 Copilot 插件的登录 | 你贴的存在 `providers_auth.json`；自动读到的不另存 | GitHub 官方 `api.github.com` |
@@ -382,7 +385,7 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Gemini
   - 手机查到的额度存在 Scriptable 的 iCloud 文件夹里（`agent-usage-phone.json`）。
 - Mac 版安装时还会把 Claude Code 和 Antigravity 命令行版（`agy`）的状态栏接到本工具上，作为备用数据来源。如果你原来设置过状态栏，原来的显示会保留；配置文件会先备份，卸载时自动还原。
 
-⚠️ Claude、Codex、Gemini 和网页登录的几家，查额度用的都是**非公开接口**（没有官方文档），官方一改就可能失效；按 API Key 查余额的几家，大多是官方公开的接口。失效时小组件不会崩，只是对应的圆环显示“—”，等本项目更新即可。
+⚠️ Claude、Codex、Antigravity、Gemini App 和网页登录的几家，查额度用的都是**非公开接口**（没有官方文档），官方一改就可能失效；按 API Key 查余额的几家，大多是官方公开的接口。失效时小组件不会崩，只是对应的圆环显示“—”，等本项目更新即可。
 
 ---
 

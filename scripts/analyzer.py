@@ -488,9 +488,9 @@ def _duet_headline(duet_api):
 
 def pick_backup_provider(current_key, remaining_map):
     names = {
-        "claude": "Claude", "gemini": "Gemini", "ag3p": "AG 3P", "codex": "Codex", "muse": "Muse",
+        "claude": "Claude", "gemini": "AG Gemini", "ag3p": "AG Claude/GPT", "codex": "Codex", "muse": "Muse",
         "kimi": "Kimi", "minimax": "MiniMax", "glm": loc("智谱 GLM", "Zhipu GLM"), "deepseek": "DeepSeek",
-        "workbuddy": "WorkBuddy", "grokbot": "GrokBot", "cursor": "Cursor",
+        "workbuddy": "WorkBuddy", "grokbot": "GrokBot", "cursor": "Cursor", "geminiapp": "Gemini App",
         "windsurf": "Windsurf", "trae": "Trae", "siliconflow": loc("硅基流动", "SiliconFlow"),
         "copilot": "Copilot", "openrouter": "OpenRouter",
     }
@@ -567,9 +567,9 @@ def build_tips(key, pct_5h, pct_w, reset_w, stats, drop_1h, remaining_map, extra
         if key == "codex":
             tips.append(loc("给 Codex 下指令时直接指定文件路径和验收命令，减少它反复全库搜索，可显著节省每次 5h 窗口消耗。", "Give Codex exact file paths and a command to check the result, so it doesn\'t search the whole repo over and over. This saves a lot of your 5-hour limit."))
         elif key == "ag3p":
-            tips.append(loc("AG 3P 与 Gemini 额度完全独立：简单任务用 Gemini，关键代码再切 3P 模型，两边交替用基本不会断档。", "AG 3P and Gemini have separate limits. Use Gemini for simple tasks and 3P models for key code; alternating means you rarely run out."))
+            tips.append(loc("Antigravity 里 Claude/GPT 和 Gemini 是两个独立额度池：简单任务用 Gemini，关键代码再切 Claude/GPT，两边交替用基本不会断档。", "In Antigravity, Claude/GPT and Gemini are two separate pools. Use Gemini for simple tasks and Claude/GPT for key code; alternating means you rarely run out."))
         elif key == "gemini":
-            tips.append(loc("Gemini 与 AG 3P 额度分开计算：对话变长时及时新开窗口，可大幅降低重复上下文消耗。", "Gemini and AG 3P are counted separately. Start a new conversation when one gets long to cut repeated context."))
+            tips.append(loc("Antigravity 的 Gemini 与 Claude/GPT 额度分开计算：对话变长时及时新开窗口，可大幅降低重复上下文消耗。", "Antigravity counts Gemini and Claude/GPT separately. Start a new conversation when one gets long to cut repeated context."))
         elif key == "muse":
             tips.append(loc("Muse 当前额度充裕：长任务拆分成清晰步骤，避免重复触发云端浏览器与虚拟机操作。", "You have plenty of Muse quota. Break long tasks into clear steps to avoid repeating cloud browser and VM actions."))
         elif key == "kimi":
@@ -582,6 +582,8 @@ def build_tips(key, pct_5h, pct_w, reset_w, stats, drop_1h, remaining_map, extra
             tips.append(loc("DeepSeek 命中缓存输入单价大幅降低：保持系统提示和前缀稳定，能明显节省余额消耗。", "DeepSeek charges much less for cached input. Keep your system prompt and prefix the same to save balance."))
         elif key == "workbuddy":
             tips.append(loc("WorkBuddy 按积分（Credits）计费：高推理模型与多步 Agent 任务耗分更快，简单问答选轻量模型更省积分。", "WorkBuddy bills in credits. Reasoning models and multi-step agent tasks use credits faster; pick a light model for simple questions."))
+        elif key == "geminiapp":
+            tips.append(loc("Gemini App（网页 / 桌面 / 手机）的额度和 Antigravity 分开算：生成视频、图片和 Deep Research 最耗额度，日常问答用默认模型更省。", "Gemini App limits (web, desktop and phone) are separate from Antigravity. Video, images and Deep Research use the most; the default model is cheapest for everyday questions."))
         elif key == "grokbot":
             tips.append(loc("GrokBot 与 Grok 应用/插件共用同一份每周额度池（Weekly Pool）：后台常驻任务与超长编码会话耗额更快，超额后可在 grok.com/dashboard 设月支出上限。", "GrokBot shares one weekly pool with the Grok apps and plugins. Background tasks and very long coding sessions use it faster; you can set a monthly spending cap at grok.com/dashboard."))
         elif key == "cursor":
@@ -617,6 +619,7 @@ def build_insights():
     openrouter_d = load("openrouter.json")
     workbuddy_d = load("workbuddy.json")
     grokbot_d = load("grokbot.json")
+    geminiapp_d = load("geminiapp.json")
     cursor_d = load("cursor.json")
     windsurf_d = load("windsurf.json")
     trae_d = load("trae.json")
@@ -699,6 +702,9 @@ def build_insights():
         gb_p = _num(grokbot_d.get("remaining_pct"))
         gb_r = _num(grokbot_d.get("resets_at"))
 
+    ga5_p, ga5_r = _win_pct(geminiapp_d.get("five_hour"))
+    gaw_p, gaw_r = _win_pct(geminiapp_d.get("weekly"))
+
     cur_p, cur_r = _win_pct(cursor_d.get("monthly"))
     if cur_p is None:
         cur_p = _num(cursor_d.get("remaining_pct"))
@@ -722,6 +728,7 @@ def build_insights():
         "kimi": k5_p if k5_p is not None else kw_p,
         "minimax": mm5_p, "glm": gl5_p, "deepseek": ds_p, "siliconflow": sf_p,
         "copilot": cp_p, "openrouter": or_p, "workbuddy": wb_p, "grokbot": gb_p,
+        "geminiapp": ga5_p if ga5_p is not None else gaw_p,
         "cursor": cur_p, "windsurf": ws_d_p if ws_d_p is not None else ws_w_p, "trae": tr_p,
     }
 
@@ -809,6 +816,11 @@ def build_insights():
     gb_pack["auth_configured"] = gb_authed
     gb_pack["usage_footer"] = str(grokbot_d.get("subtitle") or "")
 
+    ga_ws = load("geminiapp_web_state.json")
+    ga_authed = isinstance(ga_ws, dict) and ga_ws.get("logged_in") is True
+    ga_pack = _pack("geminiapp", None, ga5_p, gaw_p, gaw_r, geminiapp_d.get("plan") or (loc("已登录", "Signed in") if ga_authed else loc("未登录", "Not signed in")))
+    ga_pack["auth_configured"] = ga_authed
+
     cur_ws = load("cursor_web_state.json")
     cur_authed = isinstance(cur_ws, dict) and cur_ws.get("logged_in") is True
     cur_bd = []
@@ -873,6 +885,7 @@ def build_insights():
             "siliconflow": _pack("siliconflow", {"turns_7d": 0, "breakdown": sf_bd, "models": [], "projects": []} if sf_bd else None, sf_p, sf_p, None, loc("硅基流动", "SiliconFlow")),
             "workbuddy": wb_pack,
             "grokbot": gb_pack,
+            "geminiapp": ga_pack,
             "cursor": cur_pack,
             "windsurf": ws_pack,
             "trae": tr_pack,
@@ -916,7 +929,7 @@ def build_insights():
             s_pct, rst2 = _q_bucket(qd, "3p", ("week", "7d"))
             p_lbl, s_lbl = "5h", loc("周", "Week")
             rst = rst or rst2
-            plan = "AG 3P"
+            plan = "AG Claude/GPT"
         elif prov == "codex":
             p_pct, rst = _win_pct(d.get("five_hour"))
             s_pct, rst2 = _win_pct(d.get("weekly"))

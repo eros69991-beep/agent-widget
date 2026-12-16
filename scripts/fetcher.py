@@ -25,6 +25,7 @@ CLAUDE_INTERVAL = 120          # Claude 接口每 2 分钟最多查一次
 GEMINI_INTERVAL = 60           # 本地服务每分钟最多查一次
 CODEX_INTERVAL = 120           # ChatGPT 接口每 2 分钟最多查一次
 MUSE_INTERVAL = 120            # Muse 接口每 2 分钟最多查一次
+GEMINIAPP_INTERVAL = 600       # Gemini App 要开一个隐藏网页去读，10 分钟一次就够
 EXTRA_INTERVAL = 180           # Kimi / MiniMax / GLM / DeepSeek / Copilot / OpenRouter 每 3 分钟最多查一次
 BACKOFF = 600                  # 出错（如 429 / 401）后等 10 分钟再试
 DEBUG = bool(os.environ.get("AGENT_WIDGET_DEBUG"))
@@ -1175,6 +1176,22 @@ def fetch_grokbot(state):
         log("grokbot: helper refresh err", e)
 
 
+# ---- 8b. Gemini App（gemini.google.com/usage：5 小时 + 每周额度，和 Antigravity 分开算） ----
+
+def fetch_geminiapp(state):
+    ws = load("geminiapp_web_state.json")
+    if not isinstance(ws, dict) or ws.get("logged_in") is not True:
+        return
+    helper = os.path.expanduser("~/Applications/AgentWidget.app/Contents/Helpers/MuseLogin.app/Contents/MacOS/MuseLogin")
+    if not os.path.exists(helper):
+        return
+    try:
+        r = subprocess.run([helper, "--geminiapp", "--refresh"], capture_output=True, timeout=30)
+        log("geminiapp: helper refresh rc=", r.returncode)
+    except Exception as e:
+        log("geminiapp: helper refresh err", e)
+
+
 # ---- 9. Cursor（cursor.com/api/usage-summary + 网页登录 Cookie + 可选 Team Admin API） ----
 
 def _cursor_keychain_cookie():
@@ -1805,6 +1822,9 @@ def main():
         if due(state, key, EXTRA_INTERVAL):
             state[key + "_last"] = time.time()
             fn(state)
+    if due(state, "geminiapp", GEMINIAPP_INTERVAL):
+        state["geminiapp_last"] = time.time()
+        fetch_geminiapp(state)
     fetch_extra_accounts(state)
     save(STATE, state)
     try:

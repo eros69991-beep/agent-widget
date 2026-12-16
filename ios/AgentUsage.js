@@ -324,6 +324,7 @@ for (const k of ["claude", "codex"]) {
 const CLAY = new Color("#D97757")
 const BLUE = new Color("#4C8DF6")
 const PURPLE = new Color("#9E73FA")     // Antigravity 3P（第三方模型独立桶）
+const GAPP_C = new Color("#DB80DB")     // Gemini App（网页 / 桌面）
 const GREEN = new Color("#30D158")
 const SILVER = new Color("#DCE0EA")     // Codex（ChatGPT）用浅银灰
 const RED = new Color("#FF453A")
@@ -554,6 +555,10 @@ function buildExtraProvider(k) {
       rings.push([i18n("快请", "Fast"), { pct, reset: num(d.resets_at), valueText: `${Math.round(rem)}` }])
     } else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
     if (num(d.balance) != null) rings.push([rings.length ? i18n("余额", "Balance") : i18n("月额", "Monthly"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: num(d.resets_at), valueText: fmtMoney(num(d.balance), d.currency || "USD") }])
+  } else if (k === "geminiapp") {
+    const f5 = winObj(d, "five_hour"), wk = winObj(d, "weekly")
+    if (f5) rings.push(["5h", f5])
+    if (wk) rings.push([i18n("周", "Week"), wk])
   } else if (k === "grokbot") {
     const wk = winObj(d, "weekly")
     if (wk) rings.push([i18n("周池", "Weekly"), wk])
@@ -586,8 +591,8 @@ function buildExtraProvider(k) {
 
 const PROVIDERS = {
   claude:      { name: "Claude",     short: "Cl", color: CLAY,       sym: "asterisk",                    say: SAY.claude.medium, inline: SAY.claude.lock, has: c5.pct != null || c7.pct != null, rings: [["5h", c5], [i18n("7天", "7d"), c7]] },
-  gemini:      { name: "Gemini",     short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: g5.pct != null || gw.pct != null, rings: [["5h", g5], [i18n("周", "Week"), gw]] },
-  ag3p:        { name: "AG 3P",      short: "3P", color: PURPLE,     sym: "sparkles",                    say: "", inline: "", has: !!(a5 || aw), rings: (a5 || aw) ? [["5h", a5], [i18n("周", "Week"), aw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
+  gemini:      { name: "AG Gemini",  short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: g5.pct != null || gw.pct != null, rings: [["5h", g5], [i18n("周", "Week"), gw]] },
+  ag3p:        { name: "AG Claude/GPT", short: "CG", color: PURPLE,     sym: "sparkles",                    say: "", inline: "", has: !!(a5 || aw), rings: (a5 || aw) ? [["5h", a5], [i18n("周", "Week"), aw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
   codex:       { name: "Codex",      short: "Cx", color: SILVER,     sym: CODE,                          say: SAY.codex.medium, inline: SAY.codex.lock, has: !!(x5 || xw), rings: (x5 || xw) ? [["5h", x5], [i18n("周", "Week"), xw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
   muse:        { name: "Muse",       short: "Mu", color: TEAL,       sym: "wand.and.stars",              say: "", inline: "", rings: buildExtraProvider("muse") },
   cursor:      { name: "Cursor",     short: "Cu", color: CURSOR_C,   sym: "cursorarrow.rays",            say: "", inline: "", rings: buildExtraProvider("cursor") },
@@ -599,11 +604,12 @@ const PROVIDERS = {
   glm:         { name: i18n("智谱GLM", "Zhipu GLM"),    short: "GL", color: GLM_C,      sym: "cube.fill",                   say: "", inline: "", rings: buildExtraProvider("glm") },
   deepseek:    { name: "DeepSeek",   short: "DS", color: DEEPSEEK_C, sym: "magnifyingglass.circle.fill", say: "", inline: "", rings: buildExtraProvider("deepseek") },
   siliconflow: { name: i18n("硅基流动", "SiliconFlow"),   short: "SF", color: SILICON_C,  sym: "cpu.fill",                    say: "", inline: "", rings: buildExtraProvider("siliconflow") },
+  geminiapp:   { name: "Gemini App", short: "GA", color: GAPP_C,     sym: "text.bubble.fill",            say: "", inline: "", rings: buildExtraProvider("geminiapp") },
   workbuddy:   { name: "WorkBuddy",  short: "WB", color: WB_C,       sym: "briefcase.fill",              say: "", inline: "", rings: buildExtraProvider("workbuddy") },
   copilot:     { name: "Copilot",    short: "CP", color: COPILOT_C,  sym: "cpu",                         say: "", inline: "", rings: buildExtraProvider("copilot") },
   openrouter:  { name: "OpenRouter", short: "OR", color: OR_C,       sym: "arrow.triangle.branch",       say: "", inline: "", rings: buildExtraProvider("openrouter") },
 }
-const ALL = ["claude", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
+const ALL = ["claude", "geminiapp", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
 ALL.forEach(k => {
   const pv = PROVIDERS[k]
   if (pv.has === undefined) pv.has = pv.rings.length > 0

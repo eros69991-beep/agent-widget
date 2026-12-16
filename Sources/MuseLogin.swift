@@ -17,6 +17,8 @@ var wbFile = dataDir.appendingPathComponent("workbuddy.json")
 var wbStateFile = dataDir.appendingPathComponent("workbuddy_web_state.json")
 var gbFile = dataDir.appendingPathComponent("grokbot.json")
 var gbStateFile = dataDir.appendingPathComponent("grokbot_web_state.json")
+var gaFile = dataDir.appendingPathComponent("geminiapp.json")
+var gaStateFile = dataDir.appendingPathComponent("geminiapp_web_state.json")
 var cursorFile = dataDir.appendingPathComponent("cursor.json")
 var cursorStateFile = dataDir.appendingPathComponent("cursor_web_state.json")
 var wsFile = dataDir.appendingPathComponent("windsurf.json")
@@ -239,6 +241,7 @@ final class ProvidersSettingsModel: ObservableObject {
     @Published var museStatus = ""
     @Published var wbStatus = ""
     @Published var gbStatus = ""
+    @Published var gaStatus = ""
     @Published var cursorStatus = ""
     @Published var wsStatus = ""
     @Published var traeStatus = ""
@@ -305,6 +308,18 @@ final class ProvidersSettingsModel: ObservableObject {
             gbStatus = loc("已登录", "Signed in")
         } else {
             gbStatus = loc("未登录", "Not signed in")
+        }
+
+        let ga = readJSONFile(gaFile)
+        let gaLeft5 = ((ga["five_hour"] as? [String: Any])?["used_percentage"] as? NSNumber).map { Int((100 - $0.doubleValue).rounded()) }
+        let gaLeftW = ((ga["weekly"] as? [String: Any])?["used_percentage"] as? NSNumber).map { Int((100 - $0.doubleValue).rounded()) }
+        if gaLeft5 != nil || gaLeftW != nil {
+            let parts = [gaLeft5.map { loc("5 小时剩 \($0)%", "5h: \($0)% left") }, gaLeftW.map { loc("本周剩 \($0)%", "week: \($0)% left") }].compactMap { $0 }
+            gaStatus = loc("已同步（", "Synced (") + parts.joined(separator: loc("，", ", ")) + loc("）", ")")
+        } else if (readJSONFile(gaStateFile)["logged_in"] as? Bool) == true {
+            gaStatus = loc("已登录", "Signed in")
+        } else {
+            gaStatus = loc("未登录", "Not signed in")
         }
 
         let cur = readJSONFile(cursorFile)
@@ -778,6 +793,22 @@ struct ProvidersSettingsView: View {
                         }
                         Spacer()
                         Button(loc("登录 GrokBot", "Sign In to GrokBot")) { launchSelf(args: ["--grokbot"]) }
+                            .controlSize(.small)
+                    }
+                    .padding(10)
+                    .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(loc("Gemini App（网页 / 桌面版 · 5 小时 + 每周）", "Gemini App (web / desktop · 5-hour + weekly)"))
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(.white)
+                            Text(vm.gaStatus)
+                                .font(.system(size: 10.5))
+                                .foregroundStyle(.white.opacity(0.55))
+                        }
+                        Spacer()
+                        Button(loc("登录 Gemini App", "Sign In to Gemini App")) { launchSelf(args: ["--geminiapp"]) }
                             .controlSize(.small)
                     }
                     .padding(10)
@@ -1486,6 +1517,310 @@ final class GrokBotLoginApp: NSObject, NSApplicationDelegate, WKNavigationDelega
         let desc = remPct.map { loc("周池剩 \(Int($0.rounded()))%", "weekly: \(Int($0.rounded()))% left") } ?? (bal.map { String(format: "$%.2f", $0) } ?? loc("已同步", "Synced"))
         statusLabel?.stringValue = loc("✓ 已同步 GrokBot 额度（\(desc)），后续将自动后台刷新", "✓ GrokBot quota synced (\(desc)). It will keep updating in the background.")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { NSApp.terminate(nil) }
+    }
+}
+
+// ───────── 模式 2.6：Gemini App（gemini.google.com/usage · 5 小时 + 每周额度）前台网页登录 ─────────
+
+final class GeminiAppLoginApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
+    static let usageURL = URL(string: "https://gemini.google.com/usage?hl=en")!
+
+    let headless: Bool
+    var window: NSWindow?
+    var webView: WKWebView!
+    var popupWindow: NSWindow?
+    var popupWebView: WKWebView?
+    var statusLabel: NSTextField?
+    var captured = false
+
+    init(headless: Bool) { self.headless = headless }
+
+    // 读 gemini.google.com/usage 页面上的「Current usage / Weekly limit」两块：x% used + Resets …
+    private static let scanJS = #"""
+    (function() {
+      function post(type, payload) {
+        try { window.webkit.messageHandlers.agentWidgetGA.postMessage({ type: type, payload: payload }); } catch (e) {}
+      }
+      if (location.host.indexOf('accounts.google.') >= 0) { post('ga_signed_out', {}); return; }
+      var txt = (document.body && document.body.innerText) || '';
+      var cur = txt.search(/Current usage|当前用量|目前用量/i);
+      var wk = txt.search(/Weekly limit|每周限额|每周上限/i);
+      if (cur < 0 && wk < 0) return;
+      var s5 = cur >= 0 ? txt.slice(cur, (wk > cur) ? wk : cur + 240) : '';
+      var sw = wk >= 0 ? txt.slice(wk, (cur > wk) ? cur : wk + 240) : '';
+      function pct(s) {
+        var m = s.match(/(\d{1,3}(?:\.\d+)?)\s*%\s*(?:used|已使用|已用)/i) || s.match(/(?:已使用|已用)\s*(\d{1,3}(?:\.\d+)?)\s*%/);
+        if (!m) return null;
+        var v = parseFloat(m[1]);
+        return (isNaN(v) || v < 0 || v > 100) ? null : v;
+      }
+      var MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+      var DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
+      function when(t) {
+        var now = new Date();
+        var mIn = t.match(/^in\s+(\d+)\s*(minute|min|hour|hr|day)s?/i);
+        if (mIn) {
+          var u = mIn[2].toLowerCase();
+          var ms = u.charAt(0) === 'm' ? 60000 : (u.charAt(0) === 'h' ? 3600000 : 86400000);
+          return Math.round((now.getTime() + parseInt(mIn[1], 10) * ms) / 1000);
+        }
+        var mt = t.match(/(\d{1,2})(?::(\d{2}))?\s*([AP]\.?M\.?)/i) || t.match(/(\d{1,2}):(\d{2})/);
+        if (!mt) return null;
+        var h = parseInt(mt[1], 10), mi = mt[2] ? parseInt(mt[2], 10) : 0;
+        var ap = (mt[3] || '').replace(/\./g, '').toUpperCase();
+        if (ap === 'PM' && h < 12) h += 12;
+        if (ap === 'AM' && h === 12) h = 0;
+        var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi, 0);
+        var md = t.match(/\b([A-Za-z]{3,9})\.?\s+(\d{1,2})\b/);
+        var mo = md ? MONTHS.indexOf(md[1].slice(0, 3).toLowerCase()) : -1;
+        var wd = t.match(/\b(Sun|Mon|Tue|Wed|Thu|Fri|Sat)[a-z]*\b/i);
+        if (mo >= 0) {
+          d = new Date(now.getFullYear(), mo, parseInt(md[2], 10), h, mi, 0);
+          if (d.getTime() < now.getTime() - 86400000) d.setFullYear(d.getFullYear() + 1);
+        } else if (/tomorrow/i.test(t)) {
+          d.setDate(d.getDate() + 1);
+        } else if (wd) {
+          var target = DAYS.indexOf(wd[1].slice(0, 3).toLowerCase());
+          var add = (target - now.getDay() + 7) % 7;
+          d.setDate(d.getDate() + add);
+          if (d.getTime() < now.getTime()) d.setDate(d.getDate() + 7);
+        } else if (d.getTime() < now.getTime()) {
+          d.setDate(d.getDate() + 1);
+        }
+        return Math.round(d.getTime() / 1000);
+      }
+      function reset(s) {
+        var m = s.match(/Resets\s+([^\n]+)/i);
+        return m ? when(m[1].trim()) : null;
+      }
+      var p5 = pct(s5), pw = pct(sw);
+      if (p5 === null && pw === null) return;
+      var plan = '';
+      var mPlan = txt.match(/Google AI (Ultra|Pro|Plus)\b/);
+      if (/Get \d+x more usage with AI Plus/i.test(txt)) plan = 'Gemini · Free';
+      else if (mPlan && !/Upgrade|Get \d+x/i.test(txt.slice(Math.max(0, mPlan.index - 40), mPlan.index + 40))) plan = 'Gemini · AI ' + mPlan[1];
+      post('ga_usage', { five_used: p5, five_reset: reset(s5), week_used: pw, week_reset: reset(sw), plan: plan });
+    })();
+    """#
+
+    private func makeWebView(frame: NSRect) -> WKWebView {
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = activeWebDataStore()
+        cfg.applicationNameForUserAgent = "Version/18.6 Safari/605.1.15"
+        cfg.preferences.javaScriptCanOpenWindowsAutomatically = true
+        let ucc = WKUserContentController()
+        ucc.add(self, name: "agentWidgetGA")
+        cfg.userContentController = ucc
+        let wv = WKWebView(frame: frame, configuration: cfg)
+        if #available(macOS 13.3, *) { wv.isInspectable = true }
+        wv.navigationDelegate = self
+        wv.uiDelegate = self
+        return wv
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if headless {
+            NSApp.setActivationPolicy(.prohibited)
+            webView = makeWebView(frame: NSRect(x: 0, y: 0, width: 1000, height: 760))
+            webView.load(URLRequest(url: Self.usageURL))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 22) { NSApp.terminate(nil) }
+            return
+        }
+
+        NSApp.setActivationPolicy(.regular)
+        installStandardMenus(appTitle: loc("Gemini App 登录", "Gemini App Sign-in"))
+
+        let win = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 960, height: 740),
+            styleMask: [.titled, .closable, .resizable, .miniaturizable],
+            backing: .buffered, defer: false
+        )
+        win.title = loc("登录 Gemini App（gemini.google.com）", "Sign In to Gemini App (gemini.google.com)")
+        win.appearance = NSAppearance(named: .darkAqua)
+        win.delegate = self
+        win.center()
+
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: 960, height: 740))
+        root.autoresizingMask = [.width, .height]
+
+        let barH: CGFloat = 44
+        let bar = NSView(frame: NSRect(x: 0, y: root.bounds.height - barH, width: root.bounds.width, height: barH))
+        bar.autoresizingMask = [.width, .minYMargin]
+        bar.wantsLayer = true
+        bar.layer?.backgroundColor = NSColor(white: 0.14, alpha: 1).cgColor
+
+        let lbl = NSTextField(labelWithString: loc("用你平时用 Gemini 的 Google 账号登录，看到「Usage limits」页面就会自动同步。", "Sign in with the Google account you use for Gemini. It syncs automatically once the Usage limits page shows."))
+        lbl.font = NSFont.systemFont(ofSize: 12, weight: .medium)
+        lbl.textColor = .white
+        lbl.lineBreakMode = .byTruncatingTail
+        lbl.frame = NSRect(x: 12, y: 13, width: 660, height: 18)
+        lbl.autoresizingMask = [.width]
+        bar.addSubview(lbl)
+        self.statusLabel = lbl
+
+        let syncBtn = NSButton(title: loc("同步额度", "Sync Quota"), target: self, action: #selector(syncClicked))
+        syncBtn.bezelStyle = .rounded
+        syncBtn.controlSize = .small
+        syncBtn.frame = NSRect(x: root.bounds.width - 178, y: 10, width: 82, height: 24)
+        syncBtn.autoresizingMask = [.minXMargin]
+        bar.addSubview(syncBtn)
+
+        let clearBtn = NSButton(title: loc("清除登录", "Sign Out"), target: self, action: #selector(clearClicked))
+        clearBtn.bezelStyle = .rounded
+        clearBtn.controlSize = .small
+        clearBtn.frame = NSRect(x: root.bounds.width - 90, y: 10, width: 78, height: 24)
+        clearBtn.autoresizingMask = [.minXMargin]
+        bar.addSubview(clearBtn)
+
+        webView = makeWebView(frame: NSRect(x: 0, y: 0, width: root.bounds.width, height: root.bounds.height - barH))
+        webView.autoresizingMask = [.width, .height]
+        root.addSubview(webView)
+        root.addSubview(bar)
+        win.contentView = root
+        self.window = win
+
+        NSApp.activate(ignoringOtherApps: true)
+        win.makeKeyAndOrderFront(nil)
+        win.makeFirstResponder(webView)
+        webView.load(URLRequest(url: Self.usageURL))
+    }
+
+    @objc private func syncClicked() {
+        statusLabel?.stringValue = loc("正在读取 Gemini App 额度…", "Reading Gemini App quota…")
+        if let host = webView.url?.host?.lowercased(), host.contains("gemini.google.com"), webView.url?.path == "/usage" {
+            webView.evaluateJavaScript(Self.scanJS, completionHandler: nil)
+        } else {
+            webView.load(URLRequest(url: Self.usageURL))
+        }
+    }
+
+    @objc private func clearClicked() {
+        captured = false
+        try? FileManager.default.removeItem(at: gaStateFile)
+        try? FileManager.default.removeItem(at: gaFile)
+        let store = activeWebDataStore()
+        store.fetchDataRecords(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes()) { records in
+            let targets = records.filter { $0.displayName.lowercased().contains("google") }
+            store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), for: targets) { [weak self] in
+                self?.statusLabel?.stringValue = loc("已清除登录态", "Signed out")
+                self?.webView.load(URLRequest(url: Self.usageURL))
+            }
+        }
+        rebuildInsights()
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        if (notification.object as? NSWindow) === popupWindow {
+            popupWebView?.stopLoading(); popupWebView = nil; popupWindow = nil; return
+        }
+        NSApp.terminate(nil)
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if headless { return nil }
+        popupWindow?.close()
+        let popWin = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 480, height: 640),
+                              styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        popWin.title = loc("Google 登录", "Google Sign-in")
+        popWin.appearance = NSAppearance(named: .darkAqua)
+        popWin.delegate = self
+        popWin.center()
+        let popWV = WKWebView(frame: popWin.contentView!.bounds, configuration: configuration)
+        popWV.autoresizingMask = [.width, .height]
+        popWV.navigationDelegate = self
+        popWV.uiDelegate = self
+        popWin.contentView?.addSubview(popWV)
+        popWin.makeKeyAndOrderFront(nil)
+        popupWindow = popWin; popupWebView = popWV
+        return popWV
+    }
+
+    func webViewDidClose(_ webView: WKWebView) {
+        if webView === popupWebView { popupWindow?.close(); popupWindow = nil; popupWebView = nil }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === self.webView, let url = webView.url, let host = url.host?.lowercased() else { return }
+        if host.contains("accounts.google.") {
+            if headless { markSignedOut() }
+            return
+        }
+        guard host.contains("gemini.google.com") else { return }
+        if url.path != "/usage" {
+            // 登录完会跳回 /app，再带回用量页
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+                guard let self, !self.captured else { return }
+                self.webView.load(URLRequest(url: Self.usageURL))
+            }
+            return
+        }
+        for delay in [2.5, 5.0, 8.0, 12.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, !self.captured else { return }
+                self.webView.evaluateJavaScript(Self.scanJS, completionHandler: nil)
+            }
+        }
+    }
+
+    private func markSignedOut() {
+        let st: [String: Any] = ["logged_in": false, "last_sync": Date().timeIntervalSince1970]
+        if let d = try? JSONSerialization.data(withJSONObject: st, options: [.sortedKeys]) {
+            try? d.write(to: gaStateFile, options: .atomic)
+        }
+        rebuildInsights()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { NSApp.terminate(nil) }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "agentWidgetGA", let body = message.body as? [String: Any] else { return }
+        let type = (body["type"] as? String) ?? ""
+        if type == "ga_signed_out" {
+            if headless { markSignedOut() }
+            return
+        }
+        guard type == "ga_usage", !captured, let p = body["payload"] as? [String: Any] else { return }
+
+        func makeWindow(_ usedKey: String, _ resetKey: String) -> [String: Any]? {
+            guard let u = (p[usedKey] as? NSNumber)?.doubleValue else { return nil }
+            var w: [String: Any] = ["used_percentage": (u * 10).rounded() / 10]
+            if let r = (p[resetKey] as? NSNumber)?.doubleValue, r > 0 { w["resets_at"] = r }
+            return w
+        }
+        let five = makeWindow("five_used", "five_reset")
+        let week = makeWindow("week_used", "week_reset")
+        guard five != nil || week != nil else { return }
+        let plan = (p["plan"] as? String) ?? ""
+
+        var obj: [String: Any] = [
+            "updated": Date().timeIntervalSince1970,
+            "source": "web",
+            "plan": plan.isEmpty ? "Gemini App" : plan,
+        ]
+        if let five { obj["five_hour"] = five }
+        if let week { obj["weekly"] = week }
+
+        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        if let d = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]) {
+            try? d.write(to: gaFile, options: .atomic)
+        }
+        let st: [String: Any] = ["logged_in": true, "last_sync": Date().timeIntervalSince1970]
+        if let d2 = try? JSONSerialization.data(withJSONObject: st, options: [.sortedKeys]) {
+            try? d2.write(to: gaStateFile, options: .atomic)
+        }
+        captured = true
+        rebuildInsights()
+
+        if headless {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { NSApp.terminate(nil) }
+            return
+        }
+        let left5 = (five?["used_percentage"] as? Double).map { Int((100 - $0).rounded()) }
+        let leftW = (week?["used_percentage"] as? Double).map { Int((100 - $0).rounded()) }
+        let desc = [left5.map { loc("5 小时剩 \($0)%", "5h: \($0)% left") }, leftW.map { loc("本周剩 \($0)%", "week: \($0)% left") }]
+            .compactMap { $0 }.joined(separator: loc("，", ", "))
+        statusLabel?.stringValue = loc("✓ 已同步 Gemini App 额度（\(desc)），之后会在后台自动刷新", "✓ Gemini App quota synced (\(desc)). It will keep updating in the background.")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) { NSApp.terminate(nil) }
     }
 }
 
@@ -2854,6 +3189,7 @@ enum HelperEntry {
             museFile = dFile; stateFile = sFile
             wbFile = dFile; wbStateFile = sFile
             gbFile = dFile; gbStateFile = sFile
+            gaFile = dFile; gaStateFile = sFile
             cursorFile = dFile; cursorStateFile = sFile
             wsFile = dFile; wsStateFile = sFile
             traeFile = dFile; traeStateFile = sFile
@@ -2871,6 +3207,8 @@ enum HelperEntry {
             delegate = WorkBuddyLoginApp(headless: args.contains("--refresh"))
         } else if args.contains("--grokbot") {
             delegate = GrokBotLoginApp(headless: args.contains("--refresh"))
+        } else if args.contains("--geminiapp") {
+            delegate = GeminiAppLoginApp(headless: args.contains("--refresh"))
         } else if args.contains("--cursor") {
             delegate = CursorLoginApp(headless: args.contains("--refresh"))
         } else if args.contains("--windsurf") {

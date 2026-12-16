@@ -26,7 +26,7 @@ struct Ring: Identifiable, Equatable {
 
 struct ProviderGroup: Identifiable, Equatable {
     let id: String         // mac / claude / gemini / ag3p / codex
-    let name: String       // Mac / Claude / Gemini / AG 3P / Codex
+    let name: String       // Mac / Claude / AG Gemini / AG Claude/GPT / Codex
     let color: Color
     let symbol: String
     let rings: [Ring]
@@ -97,6 +97,7 @@ let glmIndigo = Color(red: 0.36, green: 0.50, blue: 0.98)     // 智谱 GLM 靛�
 let deepseekBlue = Color(red: 0.30, green: 0.62, blue: 0.98)  // DeepSeek 深海蓝
 let workbuddyGreen = Color(red: 0.12, green: 0.78, blue: 0.56)// WorkBuddy 腾讯翠绿
 let grokGold = Color(red: 0.95, green: 0.62, blue: 0.25)      // GrokBot 熔岩琥珀
+let geminiAppOrchid = Color(red: 0.86, green: 0.50, blue: 0.86) // Gemini App（网页 / 桌面）兰紫
 let cursorTint = Color(red: 0.56, green: 0.72, blue: 1.00)    // Cursor 冰川蓝紫
 let windsurfAqua = Color(red: 0.08, green: 0.80, blue: 0.72)  // Windsurf 海蓝青
 let traeCoral = Color(red: 0.99, green: 0.34, blue: 0.44)     // Trae 跃动珊瑚红
@@ -118,6 +119,10 @@ func openWorkBuddyLoginWindow() {
 
 func openGrokBotLoginWindow() {
     controller()?.openHelper(args: ["--grokbot"])
+}
+
+func openGeminiAppLoginWindow() {
+    controller()?.openHelper(args: ["--geminiapp"])
 }
 
 func openCursorLoginWindow() {
@@ -396,6 +401,13 @@ final class WidgetModel: ObservableObject {
                      pct: finalPct ?? 100.0, color: workbuddyGreen, sub: sub, resetAt: reset, valueText: vt)]
     }
 
+    private func geminiAppRings() -> [Ring] {
+        [
+            windowRing(file: "geminiapp.json", key: "five_hour", id: "ga-5h", label: "5h", full: "Gemini App 5h", symbol: "text.bubble.fill", color: geminiAppOrchid),
+            windowRing(file: "geminiapp.json", key: "weekly", id: "ga-week", label: loc("周", "Week"), full: loc("Gemini App 周", "Gemini App Weekly"), symbol: "text.bubble.fill", color: geminiAppOrchid),
+        ].compactMap { $0 }
+    }
+
     private func grokbotRings() -> [Ring] {
         guard let d = readJSON("grokbot.json") else { return [] }
         var list: [Ring] = []
@@ -602,19 +614,19 @@ final class WidgetModel: ObservableObject {
 
         let claudeRings = [claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))]
 
-        let gem5 = agBucketRing(prefix: "gemini", match: ["5h", "five"], label: "5h", fullPrefix: "Gemini", id: "g-5h", symbol: "sparkle", color: geminiBlue)
-            ?? Ring(id: "g-5h", label: "5h", fullLabel: "Gemini 5h", symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
-        let gemW = agBucketRing(prefix: "gemini", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "Gemini", id: "g-week", symbol: "sparkle", color: geminiBlue)
-            ?? Ring(id: "g-week", label: loc("周", "Week"), fullLabel: loc("Gemini 周", "Gemini Weekly"), symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
+        let gem5 = agBucketRing(prefix: "gemini", match: ["5h", "five"], label: "5h", fullPrefix: "AG Gemini", id: "g-5h", symbol: "sparkle", color: geminiBlue)
+            ?? Ring(id: "g-5h", label: "5h", fullLabel: "AG Gemini 5h", symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
+        let gemW = agBucketRing(prefix: "gemini", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "AG Gemini", id: "g-week", symbol: "sparkle", color: geminiBlue)
+            ?? Ring(id: "g-week", label: loc("周", "Week"), fullLabel: loc("AG Gemini 周", "AG Gemini Weekly"), symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
         let geminiRings = [gem5, gemW]
 
         let ag3pReal = [
-            agBucketRing(prefix: "3p", match: ["5h", "five"], label: "5h", fullPrefix: "AG 3P", id: "a3-5h", symbol: "sparkles", color: ag3pPurple),
-            agBucketRing(prefix: "3p", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "AG 3P", id: "a3-week", symbol: "sparkles", color: ag3pPurple),
+            agBucketRing(prefix: "3p", match: ["5h", "five"], label: "5h", fullPrefix: "AG Claude/GPT", id: "a3-5h", symbol: "sparkles", color: ag3pPurple),
+            agBucketRing(prefix: "3p", match: ["week", "7d"], label: loc("周", "Week"), fullPrefix: "AG Claude/GPT", id: "a3-week", symbol: "sparkles", color: ag3pPurple),
         ].compactMap { $0 }
         let ag3pRings = ag3pReal.isEmpty
-            ? [Ring(id: "a3-5h", label: "5h", fullLabel: "AG 3P 5h", symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil),
-               Ring(id: "a3-week", label: loc("周", "Week"), fullLabel: loc("AG 3P 周", "AG 3P Weekly"), symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil)]
+            ? [Ring(id: "a3-5h", label: "5h", fullLabel: "AG Claude/GPT 5h", symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil),
+               Ring(id: "a3-week", label: loc("周", "Week"), fullLabel: loc("AG Claude/GPT 周", "AG Claude/GPT Weekly"), symbol: "sparkles", pct: nil, color: ag3pPurple, sub: "", resetAt: nil)]
             : ag3pReal
 
         let codexReal = [codexRing("five_hour", label: "5h"), codexRing("weekly", label: loc("周", "Week"))].compactMap { $0 }
@@ -632,6 +644,7 @@ final class WidgetModel: ObservableObject {
         let deepseekList = deepseekRings()
         let workbuddyList = workbuddyRings()
         let grokbotList = grokbotRings()
+        let geminiAppList = geminiAppRings()
         let cursorList = cursorRings()
         let windsurfList = windsurfRings()
         let traeList = traeRings()
@@ -641,8 +654,9 @@ final class WidgetModel: ObservableObject {
 
         var providerGroups: [String: ProviderGroup] = [
             "claude":     ProviderGroup(id: "claude",     name: "Claude",     color: clay,            symbol: "asterisk",                   rings: claudeRings,   isDevice: false),
-            "gemini":     ProviderGroup(id: "gemini",     name: "Gemini",     color: geminiBlue,      symbol: "sparkle",                    rings: geminiRings,   isDevice: false),
-            "ag3p":       ProviderGroup(id: "ag3p",       name: "AG 3P",      color: ag3pPurple,      symbol: "sparkles",                   rings: ag3pRings,     isDevice: false),
+            "gemini":     ProviderGroup(id: "gemini",     name: "AG Gemini",     color: geminiBlue,      symbol: "sparkle",                    rings: geminiRings,   isDevice: false),
+            "geminiapp":  ProviderGroup(id: "geminiapp",  name: "Gemini App", color: geminiAppOrchid, symbol: "text.bubble.fill",           rings: geminiAppList, isDevice: false),
+            "ag3p":       ProviderGroup(id: "ag3p",       name: "AG Claude/GPT",      color: ag3pPurple,      symbol: "sparkles",                   rings: ag3pRings,     isDevice: false),
             "codex":      ProviderGroup(id: "codex",      name: "Codex",      color: codexSilver,     symbol: codeSymbol,                   rings: codexRings,    isDevice: false),
             "muse":       ProviderGroup(id: "muse",       name: "Muse",       color: museTeal,        symbol: museSymbol,                   rings: museRingList,  isDevice: false),
             "cursor":      ProviderGroup(id: "cursor",      name: "Cursor",     color: cursorTint,      symbol: "cursorarrow.rays",           rings: cursorList,      isDevice: false),
@@ -668,6 +682,7 @@ final class WidgetModel: ObservableObject {
             "windsurf":    !windsurfList.isEmpty,
             "trae":        !traeList.isEmpty,
             "grokbot":     !grokbotList.isEmpty,
+            "geminiapp":   !geminiAppList.isEmpty,
             "kimi":        !kimiList.isEmpty,
             "minimax":     !minimaxList.isEmpty,
             "glm":         !glmList.isEmpty,
@@ -715,7 +730,7 @@ final class WidgetModel: ObservableObject {
             }
             providerGroups[pid] = g
         }
-        let all = ["claude", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
+        let all = ["claude", "geminiapp", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
         let rawWant = ((readJSON("config.json")?["show"] as? [String]) ?? []).map { $0.lowercased() }
         // 兼容把 "3p" 写成 "ag3p"
         let want = rawWant.map { $0 == "3p" ? "ag3p" : $0 }
@@ -818,6 +833,7 @@ struct GroupBlockView: View {
                     .font(.system(size: 10, weight: .semibold))
                     .foregroundStyle(g.color)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if g.accountCount > 1 {
                     Text("×\(g.accountCount)")
                         .font(.system(size: 8.5, weight: .bold, design: .rounded))
@@ -936,6 +952,7 @@ struct CompactRingView: View {
                 .font(.system(size: 10, weight: .semibold))
                 .foregroundStyle(g.color)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
 
             Text(shortSub.isEmpty ? " " : shortSub)
                 .font(.system(size: 8.5, weight: subIsLow ? .semibold : .regular))
@@ -1147,6 +1164,12 @@ struct ProviderDetailView: View {
                                     Button(loc("重新登录", "Sign In Again")) { openGrokBotLoginWindow() }
                                         .font(.system(size: 9.5, weight: .medium))
                                         .foregroundStyle(grokGold.opacity(0.9))
+                                        .buttonStyle(.plain)
+                                } else if group.id == "geminiapp" {
+                                    Spacer()
+                                    Button(loc("重新登录", "Sign In Again")) { openGeminiAppLoginWindow() }
+                                        .font(.system(size: 9.5, weight: .medium))
+                                        .foregroundStyle(geminiAppOrchid.opacity(0.9))
                                         .buttonStyle(.plain)
                                 } else if group.id == "cursor" {
                                     Spacer()
@@ -1408,6 +1431,7 @@ struct ModeMenuItems: View {
         Button(loc("立即刷新", "Refresh Now")) { model.runFetcher(force: true) }
         Button(loc("管理更多模型（国产 / 海外）…", "Accounts & API Keys…")) { openProvidersManager() }
         Menu(loc("网页登录接入（免找 Key）", "Sign In with Browser")) {
+            Button(loc("登录 Gemini App…", "Sign In to Gemini App…")) { openGeminiAppLoginWindow() }
             Button(loc("登录 Muse…", "Sign In to Muse…")) { openMuseLoginWindow() }
             Button(loc("登录 Cursor…", "Sign In to Cursor…")) { openCursorLoginWindow() }
             Button(loc("登录 Windsurf…", "Sign In to Windsurf…")) { openWindsurfLoginWindow() }
@@ -2093,6 +2117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let webRoot = NSMenuItem(title: loc("网页登录接入（免找 Key）", "Sign In with Browser"), action: nil, keyEquivalent: "")
         let webSub = NSMenu(title: loc("网页登录接入", "Sign In with Browser"))
         for (title, sel) in [
+            (loc("登录 Gemini App…", "Sign In to Gemini App…"), #selector(menuGeminiAppLogin)),
             (loc("登录 Muse…", "Sign In to Muse…"), #selector(menuMuseLogin)),
             (loc("登录 Cursor…", "Sign In to Cursor…"), #selector(menuCursorLogin)),
             (loc("登录 Windsurf…", "Sign In to Windsurf…"), #selector(menuWindsurfLogin)),
@@ -2122,6 +2147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func menuWindsurfLogin() { openHelper(args: ["--windsurf"]) }
     @objc func menuTraeLogin() { openHelper(args: ["--trae"]) }
     @objc func menuGrokBotLogin() { openHelper(args: ["--grokbot"]) }
+    @objc func menuGeminiAppLogin() { openHelper(args: ["--geminiapp"]) }
     @objc func menuWorkBuddyLogin() { openHelper(args: ["--workbuddy"]) }
     @objc func menuQuit() { NSApp.terminate(nil) }
 

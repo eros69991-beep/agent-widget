@@ -395,8 +395,8 @@ public class DataStore {
         java.util.LinkedHashMap<String, ProviderGroup> map = new java.util.LinkedHashMap<>();
         java.util.HashMap<String, Boolean> hasMap = new java.util.HashMap<>();
         map.put("claude", new ProviderGroup("claude", "Claude", "claude", COLOR_CLAY, false, claudeRings));
-        map.put("gemini", new ProviderGroup("gemini", "Gemini", "gemini", COLOR_BLUE, false, geminiRings));
-        map.put("ag3p", new ProviderGroup("ag3p", "AG 3P", "ag3p", COLOR_PURPLE, false, ag3pRings));
+        map.put("gemini", new ProviderGroup("gemini", "AG Gemini", "gemini", COLOR_BLUE, false, geminiRings));
+        map.put("ag3p", new ProviderGroup("ag3p", "AG Claude/GPT", "ag3p", COLOR_PURPLE, false, ag3pRings));
         map.put("codex", new ProviderGroup("codex", "Codex", "codex", COLOR_SILVER, false, codexRings));
         hasMap.put("claude", hasClaude);
         hasMap.put("gemini", hasGemini);
@@ -631,12 +631,12 @@ public class DataStore {
         List<RingItem> g = new ArrayList<>();
         g.add(new RingItem("g-5h", "5h", "gemini", 100.0, COLOR_BLUE, countdown(now + 4 * 3600 + 52 * 60), now + 4 * 3600 + 52 * 60));
         g.add(new RingItem("g-w", I18n.t("周", "Week"), "gemini", 62.0, COLOR_BLUE, countdown(now + 2 * 86400 + 11 * 3600), now + 2 * 86400 + 11 * 3600));
-        out.add(new ProviderGroup("gemini", "Gemini", "gemini", COLOR_BLUE, false, g));
+        out.add(new ProviderGroup("gemini", "AG Gemini", "gemini", COLOR_BLUE, false, g));
 
         List<RingItem> a3 = new ArrayList<>();
         a3.add(new RingItem("a3-5h", "5h", "ag3p", 12.0, COLOR_PURPLE, countdown(now + 1 * 3600 + 20 * 60), now + 1 * 3600 + 20 * 60));
         a3.add(new RingItem("a3-w", I18n.t("周", "Week"), "ag3p", 50.0, COLOR_PURPLE, countdown(now + 5 * 86400 + 4 * 3600), now + 5 * 86400 + 4 * 3600));
-        out.add(new ProviderGroup("ag3p", "AG 3P", "ag3p", COLOR_PURPLE, false, a3));
+        out.add(new ProviderGroup("ag3p", "AG Claude/GPT", "ag3p", COLOR_PURPLE, false, a3));
 
         List<RingItem> x = new ArrayList<>();
         x.add(new RingItem("x-5h", "5h", "codex", 68.0, COLOR_SILVER, countdown(now + 1 * 3600 + 44 * 60), now + 1 * 3600 + 44 * 60));

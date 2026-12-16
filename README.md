@@ -45,8 +45,9 @@ No more getting cut off with "You've reached your usage limit" in the middle of 
 | --- | --- |
 | Battery (green) | Your laptop or phone battery |
 | Claude (orange) | Your Claude 5-hour and weekly limits |
-| Gemini (blue) | Gemini limits in Antigravity |
-| AG 3P (purple) | Antigravity's separate limit for third-party models (like Claude) |
+| Gemini App (orchid) | Your Gemini app limits (gemini.google.com and the desktop/phone app), 5-hour and weekly |
+| AG Gemini (blue) | Gemini limits inside Antigravity |
+| AG Claude/GPT (purple) | Antigravity's separate pool for Claude and GPT models |
 | Codex (silver) | Your ChatGPT Codex 5-hour and weekly limits |
 | Others | Plan usage, credits or account balance, depending on the service |
 | `×2` / `×3` badge | You've added more than one account for this service ([Mac](#more-than-one-account)) |
@@ -61,12 +62,13 @@ You don't need all of them. **The widget shows whatever you have.**
 | --- | --- |
 | **Claude** | A Claude **Pro or Max** plan, signed in to **Claude Code** once (run `claude` in Terminal and follow the prompts). Claude on the web, the desktop app and Claude Code share one limit, so all of it counts. |
 | **ChatGPT Codex** | A ChatGPT account signed in to the Codex command-line tool (`codex login`). Free accounts work too. |
-| **Gemini (Antigravity)** | The **Antigravity** app installed, signed in, and **open** while you want the numbers to update. |
+| **Gemini App** | Mac: sign in once from the widget's menu → **Sign In with Browser** → **Sign In to Gemini App…**, using the Google account you use for Gemini. It updates about every 10 minutes. |
+| **AG Gemini / AG Claude/GPT (Antigravity)** | The **Antigravity** app installed, signed in, and **open** while you want the numbers to update. |
 | **Cursor, Windsurf, GrokBot, Muse, Trae, WorkBuddy** | Mac: sign in once from the widget's menu → **Sign In with Browser**. No API key needed. |
 | **GitHub Copilot, OpenRouter, DeepSeek** | Mac: paste your key in **Accounts & API Keys…**. Copilot can also pick up your existing `gh` or editor sign-in. |
 | Also supported | Kimi, MiniMax, Zhipu GLM, SiliconFlow |
 
-> **What's been tested:** Claude, Gemini, AG 3P, Codex, Muse and GrokBot have been tested with real accounts. The others are built from each service's public docs and web pages, but haven't been tested with a real account yet. If one looks wrong, please [open an issue](../../issues).
+> **What's been tested:** Claude, AG Gemini, AG Claude/GPT, Codex, Muse and GrokBot have been tested with real accounts. The others are built from each service's public docs and web pages, but haven't been tested with a real account yet. If one looks wrong, please [open an issue](../../issues).
 
 ---
 
@@ -132,7 +134,7 @@ The iPhone widget runs in the free **Scriptable** app. There are two ways to get
 | | A: Sync from your computer | B: Phone only (no computer) |
 | --- | --- | --- |
 | Claude | ✅ | ✅ Updates when you open Scriptable |
-| Gemini | ✅ | ❌ |
+| Gemini App, AG Gemini, AG Claude/GPT | ✅ (needs a Mac) | ❌ |
 | Codex | ✅ | ✅ Updates in the background |
 
 ### Step 1: Add the script
@@ -238,7 +240,7 @@ echo '{"show": ["mac", "claude", "codex"]}' > ~/.agent-widget/config.json
 
 **iPhone** — touch and hold the widget → **Edit Widget** → type names in **Parameter**, separated by spaces, like `iphone claude codex`.
 
-Names you can use: `claude`, `gemini`, `ag3p`, `codex`, `muse`, `cursor`, `windsurf`, `trae`, `grokbot`, `kimi`, `minimax`, `glm`, `deepseek`, `siliconflow`, `workbuddy`, `copilot`, `openrouter`, plus the battery (`mac`, `pc`, `iphone`, or `phone` on Android).
+Names you can use: `claude`, `geminiapp` (Gemini App), `gemini` (AG Gemini), `ag3p` (AG Claude/GPT), `codex`, `muse`, `cursor`, `windsurf`, `trae`, `grokbot`, `kimi`, `minimax`, `glm`, `deepseek`, `siliconflow`, `workbuddy`, `copilot`, `openrouter`, plus the battery (`mac`, `pc`, `iphone`, or `phone` on Android).
 
 To go back to automatic, delete `config.json` in the `.agent-widget` folder (or clear the Parameter field on iPhone).
 
@@ -249,7 +251,8 @@ To go back to automatic, delete `config.json` in the `.agent-widget` folder (or 
 **A ring is stuck on "—"**
 
 - **Claude:** make sure you're on Pro or Max and have run `claude` in Terminal to sign in.
-- **Gemini:** make sure the Antigravity app is open and signed in.
+- **Gemini App:** open the widget's menu → **Sign In with Browser** → **Sign In to Gemini App…** and sign in again. If you set your own list of services, add `geminiapp` to it.
+- **AG Gemini / AG Claude/GPT:** make sure the Antigravity app is open and signed in.
 - **Codex:** make sure you signed in to Codex with a ChatGPT account (not an API key).
 - Right-click the widget → **Refresh Now** and wait a few seconds.
 
@@ -264,7 +267,7 @@ Claude Code's sign-in expires now and then. Open `claude` once in Terminal and i
 
 **How often does it update?**
 
-Claude and Codex at most every 2 minutes (more often gets rate-limited), Gemini about every minute. Nothing updates while your computer is asleep.
+Claude and Codex at most every 2 minutes (more often gets rate-limited), Antigravity about every minute, and the Gemini App about every 10 minutes. Nothing updates while your computer is asleep.
 
 **How do I update to a new version?**
 
@@ -282,7 +285,8 @@ Download the ZIP again and run the installer again. It replaces the old version.
 | --- | --- | --- | --- |
 | Claude | Claude Code's sign-in (Keychain item "Claude Code-credentials"; on Windows `%USERPROFILE%\.claude\.credentials.json`) | Not stored, used once and discarded | `api.anthropic.com` |
 | Codex | Codex's sign-in (`~/.codex/auth.json` or Keychain item "Codex Auth") | Not stored | `chatgpt.com` |
-| Gemini / AG 3P | The Antigravity app running on your computer | Not stored | `127.0.0.1` only (your own computer) |
+| AG Gemini / AG Claude/GPT | The Antigravity app running on your computer | Not stored | `127.0.0.1` only (your own computer) |
+| Gemini App | You sign in to Google inside the widget's browser window | Saved on this Mac, in the widget's own browser storage | `gemini.google.com` (its Usage limits page) |
 | Muse, Cursor | You sign in inside the widget's browser window | Keychain (items starting with `AgentWidget-`) | Each service's official site |
 | Windsurf, Trae, WorkBuddy, GrokBot (browser) | You sign in inside the widget's browser window | Saved on this Mac, in a separate browser storage per account | Each service's official site |
 | GitHub Copilot | The token you paste, or your existing `gh` / Copilot editor sign-in | Pasted tokens: `providers_auth.json`. Detected sign-ins: not stored | `api.github.com` |
@@ -294,7 +298,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - **iPhone, phone-only mode:** you sign in on the official ChatGPT or Claude website inside Scriptable, and the script never sees your password. For Codex, a ChatGPT access token is saved in **this iPhone's Keychain** only, so it can refresh in the background. **Disconnect** in the menu deletes it. Claude saves nothing.
 - On install, the Mac app also hooks into the Claude Code and Antigravity CLI status lines as a backup data source. Your existing status line is kept, your settings are backed up first, and everything is restored when you uninstall.
 
-⚠️ Claude, Codex, Gemini and the browser-sign-in services are checked through **unofficial, undocumented endpoints**, so a service update can break them. Most key-based balance checks use official public APIs. If something breaks, the widget won't crash; that ring just shows "—" until the project is updated.
+⚠️ Claude, Codex, Antigravity, the Gemini App and the browser-sign-in services are checked through **unofficial, undocumented endpoints**, so a service update can break them. Most key-based balance checks use official public APIs. If something breaks, the widget won't crash; that ring just shows "—" until the project is updated.
 
 ---
 

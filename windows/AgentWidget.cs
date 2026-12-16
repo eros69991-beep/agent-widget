@@ -1228,8 +1228,8 @@ namespace AgentWidget
 
             var map = new Dictionary<string, ProviderGroup>();
             map["claude"] = new ProviderGroup("claude", "Claude", "claude", Clay, false, claude);
-            map["gemini"] = new ProviderGroup("gemini", "Gemini", "gemini", GeminiBlue, false, gemini);
-            map["ag3p"] = new ProviderGroup("ag3p", "AG 3P", "ag3p", Ag3pPurple, false, ag3p);
+            map["gemini"] = new ProviderGroup("gemini", "AG Gemini", "gemini", GeminiBlue, false, gemini);
+            map["ag3p"] = new ProviderGroup("ag3p", "AG Claude/GPT", "ag3p", Ag3pPurple, false, ag3p);
             map["codex"] = new ProviderGroup("codex", "Codex", "codex", CodexSilver, false, codex);
 
             var extraDefs = new object[][] {
@@ -1351,10 +1351,10 @@ namespace AgentWidget
                 new ProviderGroup("claude", "Claude", "claude", Clay, false, new List<Ring> {
                     new Ring("c-five_hour", "5h", "claude", 82, Clay, Util.Countdown(now + 17 * 60), now + 17 * 60),
                     new Ring("c-seven_day", I18n.L("7天", "7d"), "claude", 18, Clay, Util.Countdown(now + 3 * 86400 + 10 * 3600), now + 3 * 86400 + 10 * 3600) }),
-                new ProviderGroup("gemini", "Gemini", "gemini", GeminiBlue, false, new List<Ring> {
+                new ProviderGroup("gemini", "AG Gemini", "gemini", GeminiBlue, false, new List<Ring> {
                     new Ring("g-5h", "5h", "gemini", 100, GeminiBlue, Util.Countdown(now + 4 * 3600 + 59 * 60), now + 4 * 3600 + 59 * 60),
                     new Ring("g-week", I18n.L("周", "Week"), "gemini", 58, GeminiBlue, Util.Countdown(now + 2 * 86400 + 4 * 3600), now + 2 * 86400 + 4 * 3600) }),
-                new ProviderGroup("ag3p", "AG 3P", "ag3p", Ag3pPurple, false, new List<Ring> {
+                new ProviderGroup("ag3p", "AG Claude/GPT", "ag3p", Ag3pPurple, false, new List<Ring> {
                     new Ring("a3-5h", "5h", "ag3p", 12, Ag3pPurple, Util.Countdown(now + 1 * 3600 + 30 * 60), now + 1 * 3600 + 30 * 60),
                     new Ring("a3-week", I18n.L("周", "Week"), "ag3p", 50, Ag3pPurple, Util.Countdown(now + 5 * 86400 + 2 * 3600), now + 5 * 86400 + 2 * 3600) }),
                 new ProviderGroup("codex", "Codex", "codex", CodexSilver, false, new List<Ring> {
@@ -1997,7 +1997,7 @@ namespace AgentWidget
                     sb.AppendLine(I18n.L("• 周额度偏紧，建议接下来每天控制在 ", "• Your weekly limit is getting tight. Try to stay under ") + Math.Max(1, (int)Math.Round(r1.Pct.Value / days)) + I18n.L("% 以内。", "% a day."));
                 }
                 if (grp.Id == "ag3p")
-                    sb.AppendLine(I18n.L("• AG 3P 与 Gemini 额度分开算：简单改代码切回 Gemini，复杂任务再用 Claude 等 3P 模型。", "• AG 3P and Gemini have separate limits: use Gemini for simple code changes and 3P models like Claude for complex tasks."));
+                    sb.AppendLine(I18n.L("• Antigravity 的 Claude/GPT 和 Gemini 额度分开算：简单改代码切回 Gemini，复杂任务再用 Claude/GPT。", "• Antigravity counts Claude/GPT and Gemini separately: use Gemini for simple code changes and Claude/GPT for complex tasks."));
                 else if (grp.Id == "claude")
                     sb.AppendLine(I18n.L("• 换子任务时用 /compact 或新开会话，常规改动切 Sonnet，能明显省额度。", "• Use /compact or a new session when you switch tasks, and Sonnet for routine changes. It saves a lot."));
                 else if (grp.Id == "gemini")

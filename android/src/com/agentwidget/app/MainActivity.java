@@ -324,7 +324,7 @@ public class MainActivity extends Activity {
             }
         } else {
             sb.append(I18n.t("\n【省额度建议】\n", "\n[Tips to save quota]\n"));
-            if ("ag3p".equals(grp.id)) sb.append(I18n.t("• AG 3P 与 Gemini 额度分开算，日常小改切 Gemini，复杂任务再切 3P。\n", "• AG 3P and Gemini have separate limits: use Gemini for small edits and 3P for complex tasks.\n"));
+            if ("ag3p".equals(grp.id)) sb.append(I18n.t("• Antigravity 的 Claude/GPT 和 Gemini 额度分开算，日常小改切 Gemini，复杂任务再切 Claude/GPT。\n", "• Antigravity counts Claude/GPT and Gemini separately: use Gemini for small edits and Claude/GPT for complex tasks.\n"));
             else if ("claude".equals(grp.id)) sb.append(I18n.t("• 换子任务时用 /compact 或新开会话，常规改动切 Sonnet 更省额。\n", "• Use /compact or a new session when you switch tasks, and Sonnet for routine changes.\n"));
             else if ("gemini".equals(grp.id)) sb.append(I18n.t("• 对话变长时及时新开窗口，常规改动用 Medium/Flash 更划算。\n", "• Start a new conversation when one gets long, and use Medium/Flash for routine changes.\n"));
             else sb.append(I18n.t("• 提问时指明具体文件路径与验收命令，减少反复搜索消耗。\n", "• Give exact file paths and a command to check the result, so it doesn't search over and over.\n"));

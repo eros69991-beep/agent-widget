@@ -119,6 +119,7 @@ def sync_icloud():
         "openrouter": load("openrouter.json"),
         "workbuddy": load("workbuddy.json"),
         "grokbot": load("grokbot.json"),
+        "geminiapp": load("geminiapp.json"),
         "cursor": load("cursor.json"),
         "windsurf": load("windsurf.json"),
         "trae": load("trae.json"),
