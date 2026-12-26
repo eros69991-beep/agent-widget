@@ -1,0 +1,108 @@
+# 问题清单
+
+现象、原因、状态。`#` 开头的是 GitHub 上的编号，`L` 开头的是只记在这里的。
+原因没查明就写"未查明"，不写猜测。数字统计自 `c59923a`。
+
+## GitHub 上的
+
+### #2 Windows 读不到 Antigravity 额度
+- 现象：一直停在旧数据，右键刷新没用。日志里找到 2 个 hub 文件，http 和 https 都"不行"，进程 0 个
+- 原因：未查明。看起来和 #3 一样，还没证实
+- 状态：等报告者补 Antigravity 版本号
+
+### #3 Windows 读不到 Antigravity 额度（2.42）
+- 现象：Codex 正常，Antigravity 显示"—"。日志里找到 3 个 hub 文件，http 和 https 都"不行"，进程 0 个
+- 原因：未查明
+- 状态：等端口信息。报告者 2026-12-25 回复过一次，但正文是空的
+
+### PR #1 同心圆，以及 Claude 没有 5 小时数据时的修复
+- 现象：有的账号 Claude 不返回 5 小时额度，圆环、菜单栏和灵动岛一直显示"—"
+- 原因：程序固定显示第一个圆环，没数据也照画
+- 状态：待处理。和 main 在 `Sources/main.swift` 有冲突，处理时不能丢掉多账号和拖动排序
+
+## 额度不准或读不到
+
+### L1 Claude 的 5 小时额度没有了，圆环还显示旧数字
+- 现象：以前有过 5 小时数据的账号，圆环不会消失；过了重置时间显示 100%
+- 原因：Claude 返回 null 时，`scripts/fetcher.py` 留着上一次的值。`windows/AgentWidget.cs` 写法相同。只收 `ceb0ff6` 修不好
+- 状态：待修，和 PR #1 的修复分开提交
+
+### L2 一家返回异常，后面几家都不查了
+- 现象：用假数据让 Codex 返回错误格式，`scripts/fetcher.py` 直接退出。后面的没查，查询时间也没保存，下一次又从头查
+- 原因：`main()` 没有把每一家分开保护；`parse_codex`、`parse_kimi_coding`、`parse_summary` 遇到意外格式会报错
+- 状态：待修
+
+## 灵动岛
+
+### L3 鼠标路过就展开
+- 现象：鼠标只是经过，灵动岛也会展开
+- 原因：碰到就展开，没有停留时间（看代码得出，还没复现）
+- 状态：待修
+
+### L4 收起后又弹开
+- 现象：刚收起，马上又展开
+- 原因：可能是收起时窗口还保持展开的大小约 0.45 秒，鼠标碰到那片区域会再次展开（看代码得出，还没复现）
+- 状态：待修
+
+## Windows 和 Android
+
+### L5 Windows 读 Antigravity 失败时，日志没有原因
+- 现象：日志只写"不行"，#2、#3 因此很难查
+- 原因：`PostLocal` 失败时直接返回空，不记录错误
+- 状态：待修，和 L9 一起做
+
+### L6 Windows 只查 3 家
+- 现象：只会查 Claude、Antigravity、Codex；中文 README 写的是"支持全部平台与多账号显示"
+- 原因：其他家只做了显示，没做查询
+- 状态：README 待改；功能对齐放在第一个正式版本之后
+
+### L7 Android 可能有问题
+- 现象：待补（哪一步、手机型号、系统版本）
+- 原因：未查明
+- 状态：待复现
+
+## 代码质量
+
+### L8 没有自动测试，也没有 CI
+- 现象：改坏了只能靠手动发现
+- 原因：一直没做。另外 Claude 的解析写在 `fetch_claude` 里，和联网混在一起，要先搬成单独的函数才能测
+- 状态：下一步就做
+
+### L9 出错时不吭声
+- 现象：出了错，日志里看不到
+- 原因：Swift 有 102 处 `try?`，Python 有 32 处空 except，Windows 有 21 处空 catch，iPhone 脚本有 9 处，Android 有 6 处。其中有些可以忽略，要逐个看
+- 状态：待处理
+
+### L10 文件太大
+- 现象：9 个代码文件超过 500 行
+- 原因：功能一直往同一个文件里加
+- 状态：待拆，任务助手的两个先不动
+
+| 文件 | 行数 | |
+| --- | --- | --- |
+| `Sources/MuseLogin.swift` | 3224 | 有 7 个重复的登录窗口 |
+| `Sources/main.swift` | 2426 | |
+| `windows/AgentWidget.cs` | 2189 | |
+| `scripts/fetcher.py` | 1845 | |
+| `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
+| `scripts/analyzer.py` | 1066 | |
+| `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
+| `ios/AgentUsage.js` | 993 | 例外，不拆 |
+| `android/src/com/agentwidget/app/DataStore.java` | 648 | |
+
+## 说明和版本
+
+### L11 有 12 家没用真账号测过
+- 现象：Gemini App、Cursor、Windsurf、Trae、WorkBuddy、Kimi、MiniMax、智谱 GLM、DeepSeek、硅基流动、Copilot、OpenRouter 不确定准不准
+- 原因：没有这些账号的实测记录。Gemini App、Windsurf、Trae、WorkBuddy 的解析在 `Sources/MuseLogin.swift` 里，要先抽出来才能用假数据测
+- 状态：待补测试；README 待标"实验性"
+
+### L12 中文 README 前后不一致
+- 现象：正文写 17 家，目录写 16 家
+- 原因：加新的一家时漏改了目录
+- 状态：待改
+
+### L13 没有正式版本
+- 现象：程序里写着 1.0，但仓库没有 tag 和 Release，报问题时只能说提交号
+- 原因：没有发布流程
+- 状态：重构之后打第一个版本号
