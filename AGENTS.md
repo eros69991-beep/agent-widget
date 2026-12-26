@@ -35,7 +35,7 @@
 **一直有效**
 
 18. 没读过的文件、没验证过的事，直接说没读、没验证，不凭印象写
-19. 同一时间只有一个 agent 改这个项目
+19. 几个 agent 可以同时干活，但各用各的文件夹、分支和文件，互不越界。四份文档只由主 agent 改，别的 agent 把要记的写进交接。合回 main 之前由主 agent 检查，维护者来合
 20. 仓库是公开的，文档里不写私人内容
 21. 任务助手（`Sources/Orchestrator.swift`、`scripts/orchestrator.py`）先不动
 22. 每天结束时，提醒维护者推一次 GitHub
@@ -69,6 +69,13 @@
 | --- | --- |
 | 维护者 | 定范围、批准、跑费时间的测试、手动体验、登录账号、提交和推送、回复 issue |
 | AI 助手 | 读代码、讲原因、改代码、写测试、核对结果、给出命令和手动步骤 |
+
+有两个 AI 助手时，按下面分。要改别人那一格的文件，先问维护者。
+
+| 谁 | 文件夹 | 可以改 |
+| --- | --- | --- |
+| Claude（主 agent） | `agent-widget` | 下面一行以外的文件 |
+| agy | `agent-widget-agy` | `scripts/analyzer.py`、`Sources/MuseLogin.swift`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
 
 ## 测试命令
 
