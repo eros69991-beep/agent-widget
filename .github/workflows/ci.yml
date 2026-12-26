@@ -50,9 +50,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: 试验：Windows 自带的 curl 会不会 HTTP/2
-        # 查 #2、#3 用，只打印结果，不影响红绿。修好后换成正式测试
-        if: always()
-        continue-on-error: true
+        # 查 #2、#3 用。curl 连不上不会变红，只记结果；试验自己没跑成才变红。修好后换成正式测试
         shell: pwsh
         run: |
           # 替身必须和真的 Antigravity 一样，只会明文 HTTP/2
@@ -63,27 +61,46 @@ jobs:
             req.on('end', () => { res.writeHead(200); res.end('{"response":{"groups":[]}}') })
           }).listen(50999, '127.0.0.1')
           '@ | Set-Content $hub
-          $node = Start-Process node -ArgumentList $hub -PassThru
-          Start-Sleep -Seconds 3
 
-          $curls = [ordered]@{
-            'Windows 自带的（小组件用的）' = "$env:WINDIR\System32\curl.exe"
-            'Git 带的（对照，证明替身是好的）' = "$env:ProgramFiles\Git\mingw64\bin\curl.exe"
+          # 对照：用会 HTTP/2 的客户端先连一次。连不上说明替身坏了，后面的结果不能信
+          $check = Join-Path $env:RUNNER_TEMP 'check_hub.js'
+          @'
+          const client = require('node:http2').connect('http://127.0.0.1:50999')
+          client.on('error', error => { console.log(error.message); process.exit(1) })
+          const req = client.request({ ':method': 'POST', ':path': '/' })
+          req.on('response', headers => { console.log('状态 ' + headers[':status']); process.exit(headers[':status'] === 200 ? 0 : 1) })
+          req.end('{}')
+          '@ | Set-Content $check
+
+          # 每得到一个结果就马上写下来，中途出错也不会丢
+          function Report($line) {
+            Write-Output $line
+            $line | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           }
-          $headers = "Content-Type: application/json`nConnect-Protocol-Version: 1`nX-Codeium-Csrf-Token: fake"
-          $url = 'http://127.0.0.1:50999/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary'
-          $report = @('## Windows 自带的 curl 会不会 HTTP/2')
-          foreach ($name in $curls.Keys) {
-            $curl = $curls[$name]
-            $version = (& $curl --version | Select-Object -First 1)
+
+          $node = Start-Process node -ArgumentList $hub -PassThru
+          try {
+            Start-Sleep -Seconds 3
+            Report '## Windows 自带的 curl 会不会 HTTP/2'
+
+            $output = (& node $check 2>&1) -join ' '
+            Report "- 对照（会 HTTP/2 的客户端）：$output"
+            if ($LASTEXITCODE -ne 0) { Report '- 替身没跑起来，这次试验不算'; exit 1 }
+
+            $curl = "$env:WINDIR\System32\curl.exe"
+            Report "- 版本：$(& $curl --version | Select-Object -First 1)"
+            Report "- $(& $curl --version | Select-String '^Features')"
+
+            # 参数和 windows/AgentWidget.cs 的 PostLocal 一样
+            $headers = "Content-Type: application/json`nConnect-Protocol-Version: 1`nX-Codeium-Csrf-Token: fake"
+            $url = 'http://127.0.0.1:50999/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary'
             $output = ($headers | & $curl -sS --http2-prior-knowledge --max-time 5 -X POST -H '@-' --data-binary '{}' -w ' 状态 %{http_code}' $url 2>&1) -join ' '
             $code = $LASTEXITCODE
-            $verdict = if ($code -eq 0) { '✅ 连得上' } else { '❌ 连不上' }
-            $report += '', "### $name", "- $version", "- $verdict，退出码 $code", "- 输出：``$output``"
+            Report "- Windows 自带的 curl：$(if ($code -eq 0) { '✅ 连得上' } else { '❌ 连不上' })，退出码 $code"
+            Report "- 它的输出：``$output``"
+          } finally {
+            Stop-Process -Id $node.Id -ErrorAction SilentlyContinue
           }
-          Stop-Process -Id $node.Id
-          $report | Write-Output
-          $report | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
           exit 0
 
   iphone:
