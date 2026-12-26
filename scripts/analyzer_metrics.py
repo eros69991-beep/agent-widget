@@ -48,6 +48,26 @@ def remaining_percent(used, reset, updated, now):
     return 100.0 if now - reset <= RESET_GRACE else None
 
 
+def is_from_before_reset(reset, updated, now):
+    """数字是不是重置之前查到的：重置过了，之后又没再查到。这时旧的剩余、积分、次数都不能再用。"""
+    return reset is not None and now > reset and (updated is None or updated <= reset)
+
+
+def left_percent(left, reset, updated, now):
+    """有的服务直接给"还剩多少"。重置之后查到过，数字就是真的，照原样用。测试读 tests/quota_left_cases.tsv。"""
+    if not is_from_before_reset(reset, updated, now):
+        return left
+    return 100.0 if now - reset <= RESET_GRACE else None
+
+
+def _total_pct(d, now):
+    """只给了一个总剩余的，返回（剩余, 重置时间）。过期太久不知道剩多少是 (None, 重置时间)。"""
+    left, reset = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
+    if left is None:
+        return None, reset
+    return left_percent(left, reset, _num(d.get("updated")), now), reset
+
+
 def _win_pct(w, updated, now):
     """返回（剩余, 重置时间）。没有这个窗口是 (None, None)，过期太久不知道剩多少是 (None, 重置时间)。"""
     used = _num(w.get("used_percentage")) if isinstance(w, dict) else None
@@ -57,7 +77,7 @@ def _win_pct(w, updated, now):
     return remaining_percent(used, reset, _num(updated), now), reset
 
 
-def _q_bucket(q, prefix, match):
+def _q_bucket(q, prefix, match, updated, now):
     if not isinstance(q, dict):
         return None, None
     for k in sorted(q.keys()):
@@ -65,9 +85,10 @@ def _q_bucket(q, prefix, match):
         if prefix in kl and any(m in kl for m in match):
             b = q[k]
             pct = _num(b.get("remaining_fraction"))
-            pct = pct * 100.0 if pct is not None else None
             reset = _num(b.get("reset_epoch")) or _iso_to_epoch(b.get("reset_time"))
-            return pct, reset
+            if pct is None:
+                return None, None
+            return left_percent(pct * 100.0, reset, _num(updated), now), reset
     return None, None
 
 

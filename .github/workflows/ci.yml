@@ -17,8 +17,9 @@ jobs:
   mac:
     name: Mac 测试和编译
     # 任务助手用了 macOS 26 才有的接口，旧系统自带的工具编译不过，见 ISSUES.md 的 L14
-    runs-on: macos-26
-    timeout-minutes: 20
+    # 用 Intel 的机器：苹果芯片的经常分不到，等 15 分钟就算失败
+    runs-on: macos-26-intel
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:

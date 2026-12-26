@@ -16,5 +16,5 @@ $test = Join-Path (Split-Path $Exe) 'QuotaWindowTest.exe'
 if ($LASTEXITCODE -ne 0) { exit 1 }
 
 New-Item -ItemType Directory -Force (Join-Path $env:USERPROFILE '.agent-widget') | Out-Null
-& $test "$root\tests\quota_window_cases.tsv"
+& $test "$root\tests\quota_window_cases.tsv" "$root\tests\quota_left_cases.tsv"
 exit $LASTEXITCODE

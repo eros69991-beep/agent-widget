@@ -12,3 +12,15 @@ func remainingPercent(used: Double, resetAt: Double?, updated: Double?, now: Dou
     // 重置之后一直没查到，时间短就先当作满的，时间长了就不能再猜
     return now - resetAt <= resetGraceSeconds ? 100 : nil
 }
+
+/// 数字是不是重置之前查到的：重置过了，之后又没再查到。这时旧的剩余、积分、次数都不能再用
+func isFromBeforeReset(resetAt: Double?, updated: Double?, now: Double) -> Bool {
+    guard let resetAt, now > resetAt else { return false }
+    return (updated ?? 0) <= resetAt
+}
+
+/// 有的服务直接给"还剩多少"。重置之后查到过，数字就是真的，照原样用（情况表 tests/quota_left_cases.tsv）
+func remainingPercent(left: Double, resetAt: Double?, updated: Double?, now: Double) -> Double? {
+    guard let resetAt, isFromBeforeReset(resetAt: resetAt, updated: updated, now: now) else { return left }
+    return now - resetAt <= resetGraceSeconds ? 100 : nil
+}

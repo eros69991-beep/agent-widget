@@ -1,6 +1,6 @@
 """过了重置时间又一直查不到时，要显示"—"，不能显示假的 100%。
 
-Mac、iPhone、Android 都读 quota_window_cases.tsv；Windows 的在 tests/windows/quota_window.ps1，analyzer 的在 test_analyzer.py。
+Mac、iPhone、Android 都读 quota_window_cases.tsv 和 quota_left_cases.tsv；Windows 的在 tests/windows/quota_window.ps1，analyzer 的在 test_analyzer.py。
 """
 import json
 import os
@@ -15,6 +15,7 @@ from swift_case import ROOT, SwiftTest
 import common
 
 CASES = os.path.join(ROOT, "tests", "quota_window_cases.tsv")
+LEFT_CASES = os.path.join(ROOT, "tests", "quota_left_cases.tsv")
 
 
 def skip_or_fail(test, reason):
@@ -24,7 +25,11 @@ def skip_or_fail(test, reason):
 
 class MacTest(SwiftTest):
     def test_mac(self):
-        self.run_swift("QuotaWindow.swift", "quota_window.swift", CASES)
+        self.run_swift("QuotaWindow.swift", "quota_window.swift", CASES, LEFT_CASES)
+
+    def test_mac_services_that_only_give_what_is_left(self):
+        self.run_swift(["AppLang.swift", "QuotaWindow.swift", "RingPick.swift", "WidgetTypes.swift", "WidgetModel.swift"],
+                       "widget_left.swift", LEFT_CASES)
 
 
 class PhoneTest(unittest.TestCase):
@@ -35,7 +40,7 @@ class PhoneTest(unittest.TestCase):
     def test_iphone(self):
         if not shutil.which("node"):
             skip_or_fail(self, "没装 Node，iPhone 的规则没测")
-        self.run_ok("node", os.path.join(ROOT, "tests", "ios_quota_window.mjs"), CASES)
+        self.run_ok("node", os.path.join(ROOT, "tests", "ios_quota_window.mjs"), CASES, LEFT_CASES)
 
     def test_android(self):
         # Mac 自带一个假的 javac，没装 Java 时一运行就报错，所以要真的跑一下
@@ -45,7 +50,7 @@ class PhoneTest(unittest.TestCase):
             self.run_ok("javac", "-encoding", "UTF-8", "-d", out,
                         os.path.join(ROOT, "android/src/com/agentwidget/app/QuotaWindow.java"),
                         os.path.join(ROOT, "tests/java/QuotaWindowTest.java"))
-            self.run_ok("java", "-cp", out, "QuotaWindowTest", CASES)
+            self.run_ok("java", "-cp", out, "QuotaWindowTest", CASES, LEFT_CASES)
 
 
 class SyncTimeTest(unittest.TestCase):

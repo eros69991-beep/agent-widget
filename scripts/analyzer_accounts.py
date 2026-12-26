@@ -1,5 +1,5 @@
 """汇总各平台多账号余量明细、计算可用账号数并标出最优账号。"""
-from analyzer_metrics import _num, _q_bucket, _win_pct
+from analyzer_metrics import _num, _q_bucket, _total_pct, _win_pct, is_from_before_reset, left_percent
 from common import load_acc_data, load_accounts, loc
 
 
@@ -14,11 +14,18 @@ def _is_stale(w, updated, now):
     return pct is None and reset is not None
 
 
+def _total(d, now):
+    """只给了一个总剩余的：（剩余, 重置时间, 是不是过期太久不知道了）。"""
+    pct, reset = _total_pct(d, now)
+    return pct, reset, pct is None and _num(d.get("remaining_pct")) is not None
+
+
 def _acc_entry(prov, d, aid, label, now):
     if not isinstance(d, dict) or not d:
         return None
     updated = d.get("updated")
     p_pct, s_pct, p_lbl, s_lbl, v_txt, rst, plan = None, None, loc("额度", "Quota"), "", "", None, ""
+    lost = False   # 只给了剩余的几家：有数字，但过期太久不知道还剩多少
     if prov == "claude":
         p_pct, rst = _win_pct(d.get("five_hour"), updated, now)
         s_pct, rst2 = _win_pct(d.get("seven_day"), updated, now)
@@ -27,16 +34,18 @@ def _acc_entry(prov, d, aid, label, now):
         plan = str(d.get("model") or "Claude")
     elif prov == "gemini":
         qd = d.get("quota") if isinstance(d.get("quota"), dict) else {}
-        p_pct, rst = _q_bucket(qd, "gemini", ("5h", "five"))
-        s_pct, rst2 = _q_bucket(qd, "gemini", ("week", "7d"))
+        p_pct, rst = _q_bucket(qd, "gemini", ("5h", "five"), updated, now)
+        s_pct, rst2 = _q_bucket(qd, "gemini", ("week", "7d"), updated, now)
         p_lbl, s_lbl = "5h", loc("周", "Week")
+        lost = p_pct is None and (rst is not None or (s_pct is None and rst2 is not None))
         rst = rst or rst2
         plan = "Antigravity"
     elif prov == "ag3p":
         qd = d.get("quota") if isinstance(d.get("quota"), dict) else {}
-        p_pct, rst = _q_bucket(qd, "3p", ("5h", "five"))
-        s_pct, rst2 = _q_bucket(qd, "3p", ("week", "7d"))
+        p_pct, rst = _q_bucket(qd, "3p", ("5h", "five"), updated, now)
+        s_pct, rst2 = _q_bucket(qd, "3p", ("week", "7d"), updated, now)
         p_lbl, s_lbl = "5h", loc("周", "Week")
+        lost = p_pct is None and (rst is not None or (s_pct is None and rst2 is not None))
         rst = rst or rst2
         plan = "AG Claude/GPT"
     elif prov == "codex":
@@ -54,7 +63,7 @@ def _acc_entry(prov, d, aid, label, now):
     elif prov == "cursor":
         p_pct, rst = _win_pct(d.get("monthly"), updated, now)
         if p_pct is None and rst is None:
-            p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
+            p_pct, rst, lost = _total(d, now)
         if d.get("is_unlimited") is True:
             p_pct, v_txt = 100.0, loc("不限", "∞")
         p_lbl, plan = loc("月额", "Monthly"), str(d.get("plan") or "Cursor")
@@ -62,32 +71,40 @@ def _acc_entry(prov, d, aid, label, now):
         p_pct, rst = _win_pct(d.get("daily"), updated, now)
         s_pct, rst2 = _win_pct(d.get("weekly"), updated, now)
         if p_pct is None and s_pct is None and rst is None and rst2 is None:
-            p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
+            p_pct, rst, lost = _total(d, now)
         p_lbl, s_lbl = loc("日额", "Daily"), (loc("周额", "Weekly") if s_pct is not None else "")
         rst = rst or rst2
         plan = str(d.get("plan") or "Windsurf")
     elif prov == "trae":
         p_pct, rst = _win_pct(d.get("monthly"), updated, now)
         if p_pct is None and rst is None:
-            p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
-        if _num(d.get("remaining_requests")) is not None:
-            v_txt = loc(f"{int(round(_num(d.get('remaining_requests'))))}次", f"{int(round(_num(d.get('remaining_requests'))))} req")
+            p_pct, rst, lost = _total(d, now)
+        req = _num(d.get("remaining_requests"))
+        if req is not None and not is_from_before_reset(rst, _num(updated), now):
+            v_txt = loc(f"{int(round(req))}次", f"{int(round(req))} req")
+        elif req is not None:   # 重置之前剩几次，现在不能再用
+            p_pct = left_percent(100.0, rst, _num(updated), now)
+            lost = p_pct is None
         elif _num(d.get("balance")) is not None:
             v_txt = _fmt_money(_num(d.get("balance")), d.get("currency") or "USD")
         p_lbl, plan = loc("月额", "Monthly"), str(d.get("plan") or "Trae")
     elif prov == "grokbot":
         p_pct, rst = _win_pct(d.get("weekly"), updated, now)
         if p_pct is None and rst is None:
-            p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
+            p_pct, rst, lost = _total(d, now)
         if _num(d.get("balance")) is not None:
             v_txt = _fmt_money(_num(d.get("balance")), d.get("currency") or "USD")
         p_lbl, plan = loc("周池", "Weekly"), str(d.get("plan") or "GrokBot")
     elif prov == "workbuddy":
-        p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
-        if _num(d.get("remaining_credits")) is not None:
-            v_txt = loc(f"{int(round(_num(d.get('remaining_credits'))))}分", f"{int(round(_num(d.get('remaining_credits'))))} cr")
+        p_pct, rst, lost = _total(d, now)
+        cr = _num(d.get("remaining_credits"))
+        if cr is not None and not is_from_before_reset(rst, _num(updated), now):
+            v_txt = loc(f"{int(round(cr))}分", f"{int(round(cr))} cr")
             if p_pct is None:
                 p_pct = 100.0
+        elif cr is not None:   # 重置之前剩多少积分，现在不能再用
+            p_pct = left_percent(100.0, rst, _num(updated), now)
+            lost = p_pct is None
         p_lbl, plan = loc("积分", "Credits"), str(d.get("plan") or "WorkBuddy")
     elif prov in ("kimi", "minimax", "glm"):
         p_pct, rst = _win_pct(d.get("five_hour"), updated, now)
@@ -114,7 +131,7 @@ def _acc_entry(prov, d, aid, label, now):
         p_lbl, plan = loc("高级", "Premium"), str(d.get("plan") or "Copilot")
 
     # 有数据，只是太久没更新，不知道还剩多少：显示横线，不然界面会写成"待登录"
-    stale = p_pct is None and any(_is_stale(w, updated, now) for w in d.values())
+    stale = p_pct is None and (lost or any(_is_stale(w, updated, now) for w in d.values()))
     if stale:
         v_txt, rst = v_txt or "—", None
     if p_pct is None and s_pct is None and not v_txt:
