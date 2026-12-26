@@ -172,6 +172,15 @@ func formatExactReset(_ epoch: Double?) -> String {
     return tf.string(from: date)
 }
 
+/// 详情里的重置时间，括号里是倒计时；数字太旧时，括号里是多久前更新的
+func resetLine(_ r: Ring) -> String {
+    let time = formatExactReset(r.resetAt)
+    if r.sub.isEmpty { return time }
+    if AppLang.isChinese { return "\(time)（\(r.sub)）" }
+    let isAhead = (r.resetAt ?? 0) > Date().timeIntervalSince1970
+    return isAhead ? "\(time) (in \(r.sub))" : "\(time) (\(r.sub))"
+}
+
 final class WidgetModel: ObservableObject {
     @Published var groups: [ProviderGroup] = []
     @Published var rings: [Ring] = []
@@ -303,6 +312,20 @@ final class WidgetModel: ObservableObject {
         return loc("\(m)分后", "\(m)m")
     }
 
+    private func updatedAgo(_ t: Double?) -> String {
+        guard let t else { return "" }
+        let m = max(0, Int(Date().timeIntervalSince1970 - t)) / 60
+        if m >= 48 * 60 { return loc("\(m / 1440)天前更新", "\(m / 1440)d ago") }
+        if m >= 60 { return loc("\(m / 60)小时前更新", "\(m / 60)h ago") }
+        return loc("\(m)分钟前更新", "\(m)m ago")
+    }
+
+    /// 一个窗口的圆环显示什么：剩余百分比和下面的小字。太久没查到新数字时，百分比是 nil，小字写多久前更新的
+    private func windowDisplay(used: Double, reset: Double?, updated: Double?) -> (pct: Double?, sub: String) {
+        let pct = remainingPercent(used: used, resetAt: reset, updated: updated, now: Date().timeIntervalSince1970)
+        return (pct, pct == nil ? updatedAgo(updated) : countdown(reset))
+    }
+
     private func num(_ v: Any?) -> Double? {
         if let d = v as? Double { return d }
         if let i = v as? Int { return Double(i) }
@@ -326,9 +349,8 @@ final class WidgetModel: ObservableObject {
             return Ring(id: "c-\(key)", label: label, fullLabel: full, symbol: "asterisk", pct: nil, color: clay, sub: "", resetAt: nil)
         }
         let reset = num(w["resets_at"])
-        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
-        let pct = expired ? 100.0 : max(0, 100 - used)
-        return Ring(id: "c-\(key)", label: label, fullLabel: full, symbol: "asterisk", pct: pct, color: clay, sub: countdown(reset), resetAt: reset)
+        let shown = windowDisplay(used: used, reset: reset, updated: num(d["updated"]))
+        return Ring(id: "c-\(key)", label: label, fullLabel: full, symbol: "asterisk", pct: shown.pct, color: clay, sub: shown.sub, resetAt: reset)
     }
 
     /// Antigravity 本地配额拆成两组：prefix = "gemini" (Gemini 独立桶) 与 prefix = "3p" (Antigravity 第三方模型独立桶)
@@ -354,9 +376,8 @@ final class WidgetModel: ObservableObject {
               let w = d[key] as? [String: Any],
               let used = num(w["used_percentage"]) else { return nil }
         let reset = num(w["resets_at"])
-        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
-        let pct = expired ? 100.0 : max(0, 100 - used)
-        return Ring(id: "x-\(key)", label: label, fullLabel: "Codex \(label)", symbol: codeSymbol, pct: pct, color: codexSilver, sub: countdown(reset), resetAt: reset)
+        let shown = windowDisplay(used: used, reset: reset, updated: num(d["updated"]))
+        return Ring(id: "x-\(key)", label: label, fullLabel: "Codex \(label)", symbol: codeSymbol, pct: shown.pct, color: codexSilver, sub: shown.sub, resetAt: reset)
     }
 
     private func museRings(insight: ProviderInsight?) -> ([Ring], Bool) {
@@ -364,14 +385,13 @@ final class WidgetModel: ObservableObject {
         if let d = readJSON("muse.json"), let u = d["usage"] as? [String: Any] {
             let state = ((u["state"] as? String) ?? "").uppercased()
             let reset = num(u["resets_at"])
-            let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
             if state == "UNLIMITED" {
                 list.append(Ring(id: "m-main", label: loc("无限", "Unlimited"), fullLabel: loc("Muse 额度", "Muse Quota"), symbol: museSymbol,
                                  pct: 100.0, color: museTeal, sub: loc("不限额", "Unlimited"), resetAt: reset))
             } else if let used = num(u["used_percentage"]) {
-                let pct = expired ? 100.0 : max(0, 100 - used)
+                let shown = windowDisplay(used: used, reset: reset, updated: num(d["updated"]))
                 list.append(Ring(id: "m-main", label: loc("额度", "Quota"), fullLabel: loc("Muse 额度", "Muse Quota"), symbol: museSymbol,
-                                 pct: pct, color: museTeal, sub: countdown(reset), resetAt: reset))
+                                 pct: shown.pct, color: museTeal, sub: shown.sub, resetAt: reset))
             }
             if let top = d["topup"] as? [String: Any],
                let tot = num(top["total"]), tot > 0,
@@ -395,13 +415,12 @@ final class WidgetModel: ObservableObject {
     private func windowRing(file: String, key: String, id: String, label: String, full: String, symbol: String, color: Color) -> Ring? {
         guard let d = readJSON(file), let w = d[key] as? [String: Any], let used = num(w["used_percentage"]) else { return nil }
         let reset = num(w["resets_at"])
-        let expired = reset.map { Date().timeIntervalSince1970 > $0 } ?? false
-        let pct = expired ? 100.0 : max(0, 100 - used)
-        var sub = countdown(reset)
+        let shown = windowDisplay(used: used, reset: reset, updated: num(d["updated"]))
+        var sub = shown.sub
         if sub.isEmpty, let rem = num(w["remaining_count"]), let tot = num(w["total_count"]), tot > 0 {
             sub = loc("剩\(Int(rem))/\(Int(tot))", "\(Int(rem))/\(Int(tot)) left")
         }
-        return Ring(id: id, label: label, fullLabel: full, symbol: symbol, pct: pct, color: color, sub: sub, resetAt: reset)
+        return Ring(id: id, label: label, fullLabel: full, symbol: symbol, pct: shown.pct, color: color, sub: sub, resetAt: reset)
     }
 
     private func kimiRings() -> [Ring] {
@@ -499,9 +518,9 @@ final class WidgetModel: ObservableObject {
                 list.append(Ring(id: "cur-plan", label: loc("套餐", "Plan"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
                                  pct: 100.0, color: cursorTint, sub: countdown(reset), resetAt: reset, valueText: loc("不限", "∞")))
             } else if let used = num(m["used_percentage"]) {
-                let pct = (reset != nil && Date().timeIntervalSince1970 > reset!) ? 100.0 : max(0, min(100, 100 - used))
+                let shown = windowDisplay(used: used, reset: reset, updated: num(d["updated"]))
                 list.append(Ring(id: "cur-plan", label: loc("月额", "Monthly"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
-                                 pct: pct, color: cursorTint, sub: countdown(reset), resetAt: reset))
+                                 pct: shown.pct, color: cursorTint, sub: shown.sub, resetAt: reset))
             }
         } else if let pct = num(d["remaining_pct"]) {
             let reset = num(d["resets_at"])
@@ -735,7 +754,7 @@ final class WidgetModel: ObservableObject {
             "openrouter": ProviderGroup(id: "openrouter", name: "OpenRouter", color: openrouterAmber, symbol: "arrow.triangle.branch",      rings: openrouterList, isDevice: false),
         ]
         var has: [String: Bool] = [
-            "claude":     claudeRings.contains { $0.pct != nil },
+            "claude":     claudeRings.contains { $0.pct != nil || $0.resetAt != nil },   // 数字太旧变成"—"时，圆环要留着
             "gemini":     geminiRings.contains { $0.pct != nil },
             "ag3p":       !ag3pReal.isEmpty,
             "codex":      !codexReal.isEmpty,
@@ -1253,7 +1272,7 @@ struct ProviderDetailView: View {
                                 Image(systemName: "clock")
                                     .font(.system(size: 9))
                                     .foregroundStyle(.white.opacity(0.45))
-                                Text("\(formatExactReset(r.resetAt))\(r.sub.isEmpty ? "" : (AppLang.isChinese ? "（\(r.sub)）" : " (in \(r.sub))"))")
+                                Text(resetLine(r))
                                     .font(.system(size: 10))
                                     .foregroundStyle(.white.opacity(0.62))
                                 if group.id == "muse" {

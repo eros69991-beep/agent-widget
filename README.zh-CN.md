@@ -406,6 +406,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | --- | --- |
 | `Sources/main.swift` | Mac 小组件界面（桌面 / 灵动岛 / 菜单栏弹窗 / 多账号角标与详情） |
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛 |
+| `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
 | `Sources/MuseLogin.swift` | Mac 独立前台助手（全平台多账号管理、6 家网页独立沙盒登录、国产/海外 Key 管理） |
 | `Sources/Orchestrator.swift` | Mac 省额度任务助手的界面（Claude / AGY / Codex） |
 | `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
