@@ -119,7 +119,7 @@
 ### L8 没有自动测试，也没有 CI
 - 现象：改坏了只能靠手动发现
 - 原因：一直没做
-- 状态：进行中。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；`scripts/analyzer*.py` 用一份完整的假数据比对前后结果；7 家网页登录的读网页脚本和算额度也有测（`tests/test_web_quota_scripts.py`、`test_web_quota_parsers.py`）；CI 会测 Mac、Windows、iPhone 三个端。还差 Android
+- 状态：已有。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；`scripts/analyzer*.py` 用一份完整的假数据比对前后结果；7 家网页登录的读网页脚本和算额度也有测（`tests/test_web_quota_scripts.py`、`test_web_quota_parsers.py`）；CI 会编译和测试 Mac、Windows、Android，iPhone 检查语法和取数据的部分。界面长什么样没有自动测试，要手动看
 
 ### L9 出错时不吭声
 - 现象：出了错，日志里看不到
@@ -131,13 +131,13 @@
 ### L10 文件太大
 - 现象：3 个代码文件超过 800 行，任务助手的两个先不动，iPhone 的一个例外
 - 原因：功能一直往同一个文件里加
-- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`scripts/fetcher.py` 原来 1878 行，查询部分按类别搬到了 `scripts/fetch_*.py`，自己只剩先查谁、多久查一次。`Sources/main.swift` 原来 2480 行，已拆成 7 个文件，`reload()` 里的 18 家收成了一张表，`tests/test_widget_reload.py` 有一份完整的基准。`windows/AgentWidget.cs` 原来 2276 行，已拆成 7 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
+- 状态：能拆的都拆了，剩下的见表。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`scripts/fetcher.py` 原来 1878 行，查询部分按类别搬到了 `scripts/fetch_*.py`，自己只剩先查谁、多久查一次。`Sources/main.swift` 原来 2480 行，已拆成 7 个文件，`reload()` 里的 18 家收成了一张表，`tests/test_widget_reload.py` 有一份完整的基准。`windows/AgentWidget.cs` 原来 2276 行，已拆成 7 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩不到 200 行
 
 | 文件 | 行数 | |
 | --- | --- | --- |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
-| `ios/AgentUsage.js` | 1018 | 例外，不拆 |
+| `ios/AgentUsage.js` | 1046 | 例外，不拆 |
 
 ## 说明和版本
 
