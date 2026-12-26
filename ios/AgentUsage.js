@@ -130,6 +130,7 @@ const CLAUDE_JS = `
 (function () {
   window.__agentResult = null
   const done = function (s) { window.__agentResult = s }
+  const i18n = function (zh, en) { return ${IS_ZH} ? zh : en }   // 网页里用不了外面的 i18n，要自带一个
   ;(async function () {
     try {
       const r = await fetch('/api/organizations', { credentials: 'include' })
@@ -150,6 +151,7 @@ const CODEX_JS = `
 (function () {
   window.__agentResult = null
   const done = function (s) { window.__agentResult = s }
+  const i18n = function (zh, en) { return ${IS_ZH} ? zh : en }   // 网页里用不了外面的 i18n，要自带一个
   ;(async function () {
     try {
       const s = await fetch('/api/auth/session', { credentials: 'include' })
