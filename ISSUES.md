@@ -99,7 +99,8 @@
 ### L19 保存 Muse 和 Cursor 的令牌时，会短暂露在命令里
 - 现象：登录成功存进钥匙串的那一瞬间，同一台电脑上的其他程序能从进程列表里看到令牌。不会联网发出去
 - 原因：`Sources/MuseLogin.swift` 的 `saveKeychainToken`、`saveCursorCookie` 把令牌当作 `security` 命令的参数（看代码得出）
-- 状态：待修，改成用系统的钥匙串接口直接存
+- 状态：已修。改成从输入通道递给 `security -i`，见 `Sources/KeychainStore.swift`，`tests/test_keychain_store.py` 有测。没用系统的钥匙串接口直接存，因为 `scripts/fetcher.py` 是用 `security` 读的，换个程序存可能会弹窗要密码（没实测）
+- 还剩：令牌超过大约 4000 字节或者带换行时，`security -i` 收不下，还用老办法，保证登录能用。遇到时 `~/.agent-widget/muse_login_debug.log` 会记一行长度
 
 ## 代码质量
 

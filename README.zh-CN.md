@@ -409,6 +409,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
 | `Sources/RingPick.swift` | 挑出要画的圆环，和菜单栏、灵动岛收起时显示的那一个 |
 | `Sources/MuseLogin.swift` | Mac 前台助手的启动入口和公共函数，下面几个文件和它一起编译 |
+| `Sources/KeychainStore.swift` | 把 Muse、Cursor 的登录令牌存进钥匙串 |
 | `Sources/ProvidersSettingsModel.swift`、`ProvidersSettingsView.swift` | "管理更多模型"窗口：数据和保存、界面 |
 | `Sources/WebLoginConfig.swift` | 7 家网页登录窗口不同的地方，都在这张表里 |
 | `Sources/WebLoginWindow.swift` | 7 家共用的登录窗口 |

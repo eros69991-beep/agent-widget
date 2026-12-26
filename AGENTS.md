@@ -75,7 +75,7 @@
 | 谁 | 文件夹 | 可以改 |
 | --- | --- | --- |
 | Claude（主 agent） | `agent-widget` | 下面一行以外的文件 |
-| agy | `agent-widget-agy` | `Sources/MuseLogin.swift`、`tests/swift_case.py`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
+| agy | `agent-widget-agy` | `Sources/main.swift`、`tests/swift_case.py`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
 
 ## 测试命令
 
