@@ -153,11 +153,7 @@ final class ProvidersSettingsModel: ObservableObject {
             if !a.apiKey.isEmpty { d["api_key"] = a.apiKey; d["region"] = a.region; d["budget"] = a.budget }
             return d
         }
-        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
-        if let d = try? JSONSerialization.data(withJSONObject: ["accounts": arr], options: [.prettyPrinted, .sortedKeys]) {
-            try? d.write(to: accountsFile, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: accountsFile.path)
-        }
+        saveJSON(["accounts": arr], to: accountsFile, name: "accounts.json", options: [.prettyPrinted, .sortedKeys], ownerOnly: true, logIn: dataDir)
     }
 
     func addExtraAccount() {
@@ -174,7 +170,12 @@ final class ProvidersSettingsModel: ObservableObject {
         let cdir = kind == "cli" ? dataDir.appendingPathComponent("accounts/\(aid)").path : ""
         let su = kind == "web" ? UUID().uuidString : ""
         if !cdir.isEmpty {
-            try? FileManager.default.createDirectory(atPath: cdir, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.createDirectory(atPath: cdir, withIntermediateDirectories: true)
+            } catch {
+                let ns = error as NSError
+                logProblem("save", "accounts_dir \(ns.domain) \(ns.code)", in: dataDir)
+            }
         }
         let item = ExtraAccountItem(
             id: aid, provider: prov, label: finalLabel, kind: kind,
@@ -207,7 +208,12 @@ final class ProvidersSettingsModel: ObservableObject {
 
     func loginExtraAccount(_ acc: ExtraAccountItem) {
         if acc.kind == "cli" {
-            try? FileManager.default.createDirectory(atPath: acc.configDir, withIntermediateDirectories: true)
+            do {
+                try FileManager.default.createDirectory(atPath: acc.configDir, withIntermediateDirectories: true)
+            } catch {
+                let ns = error as NSError
+                logProblem("save", "accounts_dir \(ns.domain) \(ns.code)", in: dataDir)
+            }
             let cmd: String
             if acc.provider == "claude" {
                 cmd = "CLAUDE_CONFIG_DIR='\(acc.configDir)' claude auth login"
@@ -220,7 +226,12 @@ final class ProvidersSettingsModel: ObservableObject {
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
             p.arguments = ["-e", script]
-            try? p.run()
+            do {
+                try p.run()
+            } catch {
+                let ns = error as NSError
+                logProblem("run", "osascript \(ns.domain) \(ns.code)", in: dataDir)
+            }
         } else if acc.kind == "web" {
             let flagMap: [String: String] = [
                 "cursor": "--cursor", "windsurf": "--windsurf", "trae": "--trae",
@@ -322,11 +333,7 @@ final class ProvidersSettingsModel: ObservableObject {
         put("copilot", key: copilotKey)
         put("openrouter", key: openrouterKey)
 
-        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
-        if let d = try? JSONSerialization.data(withJSONObject: out, options: [.prettyPrinted, .sortedKeys]) {
-            try? d.write(to: providersAuthFile, options: .atomic)
-            try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: providersAuthFile.path)
-        }
+        saveJSON(out, to: providersAuthFile, name: "providers_auth.json", options: [.prettyPrinted, .sortedKeys], ownerOnly: true, logIn: dataDir)
 
         runFetcherForce { [weak self] in
             guard let self else { return }

@@ -68,10 +68,7 @@ final class WidgetModel: ObservableObject {
         var order = groups.filter { !$0.isDevice }.map { $0.id }
         for k in prev where !order.contains(k) { order.append(k) }   // 暂时没显示的平台保留原来的相对位置
         cfg["order"] = order
-        try? FileManager.default.createDirectory(at: storageDir, withIntermediateDirectories: true)
-        if let d = try? JSONSerialization.data(withJSONObject: cfg, options: [.prettyPrinted]) {
-            try? d.write(to: storageDir.appendingPathComponent("config.json"), options: .atomic)
-        }
+        saveJSON(cfg, to: storageDir.appendingPathComponent("config.json"), name: "config.json", options: [.prettyPrinted], logIn: storageDir)
     }
 
     init(
@@ -96,6 +93,7 @@ final class WidgetModel: ObservableObject {
         let script = storageDir.appendingPathComponent("fetcher.py").path
         if fetching, opened { openedWhileFetching = true }   // 正在查就排队，不然这次点开等于没查
         guard !fetching, FileManager.default.fileExists(atPath: script) else { return }
+        let logDir = storageDir
         fetching = true
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let p = Process()
@@ -104,8 +102,7 @@ final class WidgetModel: ObservableObject {
             p.arguments = [script] + (force ? ["--force"] : opened ? ["--opened"] : [])
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
-            try? p.run()
-            p.waitUntilExit()
+            runAndWait(p, name: "fetcher.py", logIn: logDir)
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.fetching = false

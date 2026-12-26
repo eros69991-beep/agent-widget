@@ -12,6 +12,7 @@ class WidgetReloadTest(SwiftTest):
         self.run_swift(
             [
                 "AppLang.swift",
+                "ErrorLog.swift",
                 "QuotaWindow.swift",
                 "RingPick.swift",
                 "WidgetTypes.swift",
