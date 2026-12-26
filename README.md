@@ -186,12 +186,12 @@ You can switch between three looks anytime. Your choice is remembered.
 | Mode | What it looks like |
 | --- | --- |
 | **Desktop Widget** (default) | A row of rings on your desktop |
-| **Dynamic Island** | A small black pill at the top center of the screen that expands when you hover over it |
+| **Dynamic Island** | A small black pill at the top center of the screen that expands when you rest the mouse on it |
 | **Menu Bar Only** | Nothing on the desktop, just the menu bar icon |
 
 - The menu bar icon shows a number like `✳ 72%`: what's left in the **5-hour limit of your first service**.
 - **Click** it to see all your rings. **Right-click** it to switch modes, refresh or quit.
-- **Dynamic Island:** drag the widget to the **top center** of the screen and let go; it snaps into a pill. To go back, hover over it and drag it down. It hides automatically during full-screen video.
+- **Dynamic Island:** drag the widget to the **top center** of the screen and let go; it snaps into a pill. Rest the mouse on it for a moment (0.3 seconds) or click it to expand; just passing over won't open it. To go back, expand it and drag it down. It hides automatically during full-screen video.
 
 ### Details and tips
 

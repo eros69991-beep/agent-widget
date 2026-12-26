@@ -1835,6 +1835,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var island: IslandPanel!
     var islandHost: NSHostingView<IslandView>!
     let islandState = IslandState()
+    var islandHover = IslandHover()
     var islandScreenID: UInt32?
     var islandHiddenForFullscreen = false
     var collapseWork: DispatchWorkItem?
@@ -1993,6 +1994,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model.runFetcher(opened: true)
     }
 
+    /// 鼠标进来时、停够时间后和每次定时检查都走这里，停够了才展开
+    func checkHover() {
+        guard model.mode == .island, !islandState.expanded, !dragging else { islandHover = IslandHover(); return }
+        let wasWaiting = islandHover.isWaiting
+        if islandHover.shouldExpand(isTouching: mouseOnIsland(), now: ProcessInfo.processInfo.systemUptime) {
+            expandIsland()
+        } else if !wasWaiting, islandHover.isWaiting {
+            // 刚开始等：到时间马上再看一次，不用等下一次定时检查
+            DispatchQueue.main.asyncAfter(deadline: .now() + islandHoverSeconds) { [weak self] in self?.checkHover() }
+        }
+    }
+
     func scheduleCollapse() {
         guard islandState.expanded, collapseWork == nil, !dragging, !detailPopover.isShown else { return }
         let w = DispatchWorkItem { [weak self] in
@@ -2019,10 +2032,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         islandHost.addTrackingArea(t)
         trackingArea = t
     }
-    @objc(mouseEntered:) func mouseEntered(with event: NSEvent) {
-        if model.mode == .island, mouseOnIsland() { expandIsland() }
+    @objc(mouseEntered:) func mouseEntered(with event: NSEvent) { checkHover() }
+    @objc(mouseExited:) func mouseExited(with event: NSEvent) {
+        islandHover = IslandHover()
+        if model.mode == .island { scheduleCollapse() }
     }
-    @objc(mouseExited:) func mouseExited(with event: NSEvent) { if model.mode == .island { scheduleCollapse() } }
 
     func screenHasFullscreenApp(_ s: NSScreen) -> Bool {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
@@ -2049,9 +2063,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             islandHiddenForFullscreen = full
             if full { island.orderOut(nil) } else { layoutIsland(); island.orderFrontRegardless() }
         }
-        guard !full, !dragging else { return }
+        guard !full, !dragging else { islandHover = IslandHover(); return }
         let inside = mouseOnIsland()
-        if inside && !islandState.expanded { expandIsland() }
+        checkHover()
         if !inside && islandState.expanded && !detailPopover.isShown { scheduleCollapse() }
         if inside { collapseWork?.cancel(); collapseWork = nil }
     }
@@ -2059,6 +2073,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showIsland() {
         islandHiddenForFullscreen = false
         islandState.expanded = false
+        islandHover = IslandHover()
         layoutIsland()
         island.alphaValue = 0
         island.orderFrontRegardless()
@@ -2243,6 +2258,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if hypot(f.minX - home.minX, f.minY - home.minY) <= 3 {
                 if self.islandState.expanded {
                     self.hitTestAndOpenDetail(at: clickPt, in: self.islandHost, rects: self.islandHitRects)
+                } else if self.mouseOnIsland() {
+                    self.expandIsland()   // 不想等的话，点一下就展开
                 }
                 return
             }
