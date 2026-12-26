@@ -1,4 +1,4 @@
-# 额度窗口还剩多少：Mac、Windows、iPhone、Android 四端的测试都读这张表，规则改了只改这里。
+# 额度窗口还剩多少：Mac、Windows、iPhone、Android 和 scripts/analyzer_metrics.py 的测试都读这张表，规则改了只改这里。
 # 用 Tab 分开。重置和更新是离现在多少秒，负数是过去；- 是没有，结果是 - 就显示横线。
 # 名称	已用	重置	更新	剩余
 还没到重置时间	59	60	-60	41

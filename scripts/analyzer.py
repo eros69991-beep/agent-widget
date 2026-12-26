@@ -124,8 +124,8 @@ def build_insights():
     # 提取当前各家 5h / 周余量与重置时间戳
     now = time.time()
 
-    c5_p, c5_r = _win_pct(claude_d.get("five_hour"), now)
-    c7_p, c7_r = _win_pct(claude_d.get("seven_day"), now)
+    c5_p, c5_r = _win_pct(claude_d.get("five_hour"), claude_d.get("updated"), now)
+    c7_p, c7_r = _win_pct(claude_d.get("seven_day"), claude_d.get("updated"), now)
 
     q = gemini_d.get("quota") or {}
     g5_p, g5_r = _q_bucket(q, "gemini", ("5h", "five"))
@@ -133,32 +133,32 @@ def build_insights():
     a5_p, a5_r = _q_bucket(q, "3p", ("5h", "five"))
     aw_p, aw_r = _q_bucket(q, "3p", ("week", "7d"))
 
-    x5_p, x5_r = _win_pct(codex_d.get("five_hour"), now)
-    xw_p, xw_r = _win_pct(codex_d.get("weekly"), now)
+    x5_p, x5_r = _win_pct(codex_d.get("five_hour"), codex_d.get("updated"), now)
+    xw_p, xw_r = _win_pct(codex_d.get("weekly"), codex_d.get("updated"), now)
 
     mu_u = muse_d.get("usage") if isinstance(muse_d.get("usage"), dict) else {}
     mu_state = str(mu_u.get("state") or "").upper()
-    m_p, m_r = _win_pct(mu_u, now)
+    m_p, m_r = _win_pct(mu_u, muse_d.get("updated"), now)
     if mu_state == "UNLIMITED" and m_p is None:
         m_p = 100.0
 
-    # 扩展国产与海外模型余量提取
-    k5_p, k5_r = _win_pct(kimi_d.get("five_hour"), now)
-    kw_p, kw_r = _win_pct(kimi_d.get("weekly"), now)
-    if k5_p is None and kw_p is None:
+    # 扩展国产与海外模型余量提取。有重置时间却没有余量，是过期太久不知道，这时不能退回旧的 remaining_pct
+    k5_p, k5_r = _win_pct(kimi_d.get("five_hour"), kimi_d.get("updated"), now)
+    kw_p, kw_r = _win_pct(kimi_d.get("weekly"), kimi_d.get("updated"), now)
+    if k5_p is None and kw_p is None and k5_r is None and kw_r is None:
         k5_p = _num(kimi_d.get("remaining_pct"))
 
-    mm5_p, mm5_r = _win_pct(minimax_d.get("five_hour"), now)
-    mmw_p, mmw_r = _win_pct(minimax_d.get("weekly"), now)
+    mm5_p, mm5_r = _win_pct(minimax_d.get("five_hour"), minimax_d.get("updated"), now)
+    mmw_p, mmw_r = _win_pct(minimax_d.get("weekly"), minimax_d.get("updated"), now)
 
-    gl5_p, gl5_r = _win_pct(glm_d.get("five_hour"), now)
-    gl2_p, gl2_r = _win_pct(glm_d.get("secondary"), now)
+    gl5_p, gl5_r = _win_pct(glm_d.get("five_hour"), glm_d.get("updated"), now)
+    gl2_p, gl2_r = _win_pct(glm_d.get("secondary"), glm_d.get("updated"), now)
 
     ds_p = _num(deepseek_d.get("remaining_pct"))
 
-    cp_p, cp_r = _win_pct(copilot_d.get("premium"), now)
-    cpc_p, cpc_r = _win_pct(copilot_d.get("chat"), now)
-    if cp_p is None:
+    cp_p, cp_r = _win_pct(copilot_d.get("premium"), copilot_d.get("updated"), now)
+    cpc_p, cpc_r = _win_pct(copilot_d.get("chat"), copilot_d.get("updated"), now)
+    if cp_p is None and cp_r is None:
         cp_p, cp_r = cpc_p, cpc_r
 
     or_p = _num(openrouter_d.get("remaining_pct"))
@@ -166,27 +166,27 @@ def build_insights():
     wb_p = _num(workbuddy_d.get("remaining_pct"))
     wb_r = _num(workbuddy_d.get("resets_at"))
 
-    gb_p, gb_r = _win_pct(grokbot_d.get("weekly"), now)
-    if gb_p is None:
+    gb_p, gb_r = _win_pct(grokbot_d.get("weekly"), grokbot_d.get("updated"), now)
+    if gb_p is None and gb_r is None:
         gb_p = _num(grokbot_d.get("remaining_pct"))
         gb_r = _num(grokbot_d.get("resets_at"))
 
-    ga5_p, ga5_r = _win_pct(geminiapp_d.get("five_hour"), now)
-    gaw_p, gaw_r = _win_pct(geminiapp_d.get("weekly"), now)
+    ga5_p, ga5_r = _win_pct(geminiapp_d.get("five_hour"), geminiapp_d.get("updated"), now)
+    gaw_p, gaw_r = _win_pct(geminiapp_d.get("weekly"), geminiapp_d.get("updated"), now)
 
-    cur_p, cur_r = _win_pct(cursor_d.get("monthly"), now)
-    if cur_p is None:
+    cur_p, cur_r = _win_pct(cursor_d.get("monthly"), cursor_d.get("updated"), now)
+    if cur_p is None and cur_r is None:
         cur_p = _num(cursor_d.get("remaining_pct"))
         cur_r = _num(cursor_d.get("resets_at"))
 
-    ws_d_p, ws_d_r = _win_pct(windsurf_d.get("daily"), now)
-    ws_w_p, ws_w_r = _win_pct(windsurf_d.get("weekly"), now)
-    if ws_d_p is None and ws_w_p is None:
+    ws_d_p, ws_d_r = _win_pct(windsurf_d.get("daily"), windsurf_d.get("updated"), now)
+    ws_w_p, ws_w_r = _win_pct(windsurf_d.get("weekly"), windsurf_d.get("updated"), now)
+    if ws_d_p is None and ws_w_p is None and ws_d_r is None and ws_w_r is None:
         ws_d_p = _num(windsurf_d.get("remaining_pct"))
         ws_d_r = _num(windsurf_d.get("resets_at"))
 
-    tr_p, tr_r = _win_pct(trae_d.get("monthly"), now)
-    if tr_p is None:
+    tr_p, tr_r = _win_pct(trae_d.get("monthly"), trae_d.get("updated"), now)
+    if tr_p is None and tr_r is None:
         tr_p = _num(trae_d.get("remaining_pct"))
         tr_r = _num(trae_d.get("resets_at"))
 

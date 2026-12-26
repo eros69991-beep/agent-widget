@@ -8,13 +8,20 @@ def _fmt_money(v, cur):
     return f"{sym}{v:.0f}" if v >= 100 else f"{sym}{v:.2f}"
 
 
+def _is_stale(w, updated, now):
+    """有这个窗口的数字，但过期太久，不知道还剩多少。"""
+    pct, reset = _win_pct(w, updated, now)
+    return pct is None and reset is not None
+
+
 def _acc_entry(prov, d, aid, label, now):
     if not isinstance(d, dict) or not d:
         return None
+    updated = d.get("updated")
     p_pct, s_pct, p_lbl, s_lbl, v_txt, rst, plan = None, None, loc("额度", "Quota"), "", "", None, ""
     if prov == "claude":
-        p_pct, rst = _win_pct(d.get("five_hour"), now)
-        s_pct, rst2 = _win_pct(d.get("seven_day"), now)
+        p_pct, rst = _win_pct(d.get("five_hour"), updated, now)
+        s_pct, rst2 = _win_pct(d.get("seven_day"), updated, now)
         p_lbl, s_lbl = "5h", loc("7天", "7d")
         rst = rst or rst2
         plan = str(d.get("model") or "Claude")
@@ -33,35 +40,35 @@ def _acc_entry(prov, d, aid, label, now):
         rst = rst or rst2
         plan = "AG Claude/GPT"
     elif prov == "codex":
-        p_pct, rst = _win_pct(d.get("five_hour"), now)
-        s_pct, rst2 = _win_pct(d.get("weekly"), now)
+        p_pct, rst = _win_pct(d.get("five_hour"), updated, now)
+        s_pct, rst2 = _win_pct(d.get("weekly"), updated, now)
         p_lbl, s_lbl = "5h", loc("周", "Week")
         rst = rst or rst2
         plan = str(d.get("plan") or "Codex")
     elif prov == "muse":
         u = d.get("usage") if isinstance(d.get("usage"), dict) else {}
-        p_pct, rst = _win_pct(u, now)
+        p_pct, rst = _win_pct(u, updated, now)
         if str(u.get("state") or "").upper() == "UNLIMITED":
             p_pct, v_txt = 100.0, loc("不限", "∞")
         p_lbl, plan = loc("额度", "Quota"), str(d.get("tier") or "Muse")
     elif prov == "cursor":
-        p_pct, rst = _win_pct(d.get("monthly"), now)
-        if p_pct is None:
+        p_pct, rst = _win_pct(d.get("monthly"), updated, now)
+        if p_pct is None and rst is None:
             p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
         if d.get("is_unlimited") is True:
             p_pct, v_txt = 100.0, loc("不限", "∞")
         p_lbl, plan = loc("月额", "Monthly"), str(d.get("plan") or "Cursor")
     elif prov == "windsurf":
-        p_pct, rst = _win_pct(d.get("daily"), now)
-        s_pct, rst2 = _win_pct(d.get("weekly"), now)
-        if p_pct is None and s_pct is None:
+        p_pct, rst = _win_pct(d.get("daily"), updated, now)
+        s_pct, rst2 = _win_pct(d.get("weekly"), updated, now)
+        if p_pct is None and s_pct is None and rst is None and rst2 is None:
             p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
         p_lbl, s_lbl = loc("日额", "Daily"), (loc("周额", "Weekly") if s_pct is not None else "")
         rst = rst or rst2
         plan = str(d.get("plan") or "Windsurf")
     elif prov == "trae":
-        p_pct, rst = _win_pct(d.get("monthly"), now)
-        if p_pct is None:
+        p_pct, rst = _win_pct(d.get("monthly"), updated, now)
+        if p_pct is None and rst is None:
             p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
         if _num(d.get("remaining_requests")) is not None:
             v_txt = loc(f"{int(round(_num(d.get('remaining_requests'))))}次", f"{int(round(_num(d.get('remaining_requests'))))} req")
@@ -69,8 +76,8 @@ def _acc_entry(prov, d, aid, label, now):
             v_txt = _fmt_money(_num(d.get("balance")), d.get("currency") or "USD")
         p_lbl, plan = loc("月额", "Monthly"), str(d.get("plan") or "Trae")
     elif prov == "grokbot":
-        p_pct, rst = _win_pct(d.get("weekly"), now)
-        if p_pct is None:
+        p_pct, rst = _win_pct(d.get("weekly"), updated, now)
+        if p_pct is None and rst is None:
             p_pct, rst = _num(d.get("remaining_pct")), _num(d.get("resets_at"))
         if _num(d.get("balance")) is not None:
             v_txt = _fmt_money(_num(d.get("balance")), d.get("currency") or "USD")
@@ -83,9 +90,9 @@ def _acc_entry(prov, d, aid, label, now):
                 p_pct = 100.0
         p_lbl, plan = loc("积分", "Credits"), str(d.get("plan") or "WorkBuddy")
     elif prov in ("kimi", "minimax", "glm"):
-        p_pct, rst = _win_pct(d.get("five_hour"), now)
-        s_pct, rst2 = _win_pct(d.get("weekly") or d.get("secondary"), now)
-        if p_pct is None and _num(d.get("balance")) is not None:
+        p_pct, rst = _win_pct(d.get("five_hour"), updated, now)
+        s_pct, rst2 = _win_pct(d.get("weekly") or d.get("secondary"), updated, now)
+        if p_pct is None and rst is None and _num(d.get("balance")) is not None:
             p_pct = _num(d.get("remaining_pct")) or 100.0
             v_txt = _fmt_money(_num(d.get("balance")), d.get("currency") or "CNY")
             p_lbl = loc("余额", "Balance")
@@ -101,14 +108,18 @@ def _acc_entry(prov, d, aid, label, now):
             p_lbl = loc("余额", "Balance")
             plan = str(d.get("plan") or prov)
     elif prov == "copilot":
-        p_pct, rst = _win_pct(d.get("premium"), now)
-        if p_pct is None:
-            p_pct, rst = _win_pct(d.get("chat"), now)
+        p_pct, rst = _win_pct(d.get("premium"), updated, now)
+        if p_pct is None and rst is None:
+            p_pct, rst = _win_pct(d.get("chat"), updated, now)
         p_lbl, plan = loc("高级", "Premium"), str(d.get("plan") or "Copilot")
 
+    # 有数据，只是太久没更新，不知道还剩多少：显示横线，不然界面会写成"待登录"
+    stale = p_pct is None and any(_is_stale(w, updated, now) for w in d.values())
+    if stale:
+        v_txt, rst = v_txt or "—", None
     if p_pct is None and s_pct is None and not v_txt:
         return None
-    return {
+    entry = {
         "id": aid,
         "label": label,
         "primary_pct": round(p_pct, 1) if p_pct is not None else None,
@@ -120,6 +131,9 @@ def _acc_entry(prov, d, aid, label, now):
         "plan": plan,
         "is_best": False,
     }
+    if stale:
+        entry["stale"] = True
+    return entry
 
 
 def attach_multi_account_summary(result, primary_raw, now):
@@ -158,6 +172,7 @@ def attach_multi_account_summary(result, primary_raw, now):
                                             x["secondary_pct"] if x["secondary_pct"] is not None else -1.0))
             best["is_best"] = True
         result["providers"][prov]["accounts"] = entries
-        result["providers"][prov]["account_count"] = len(live)
+        # 太久没更新的号还是登录着的，角标照样算上，只是不参加选最优
+        result["providers"][prov]["account_count"] = sum(1 for x in entries if x in live or x.get("stale"))
         if best:
             result["providers"][prov]["best_account"] = best

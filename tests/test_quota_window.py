@@ -1,6 +1,6 @@
 """过了重置时间又一直查不到时，要显示"—"，不能显示假的 100%。
 
-Mac、iPhone、Android 都读 quota_window_cases.tsv；Windows 的在 tests/windows/quota_window.ps1。
+Mac、iPhone、Android 都读 quota_window_cases.tsv；Windows 的在 tests/windows/quota_window.ps1，analyzer 的在 test_analyzer.py。
 """
 import json
 import os

@@ -40,12 +40,17 @@
 ### L16 查不到额度时显示假的 100%
 - 现象：Claude 一直查不到，过了重置时间，圆环和菜单栏显示 100%，看着像额度是满的
 - 原因：`Sources/main.swift` 的 `claudeRing` 认为过了重置时间就是满的，不管数据有多旧。Mac 上有 5 处，Windows、iPhone、Android 和 `scripts/analyzer.py` 写法相同
-- 状态：四个端已改，等 `scripts/analyzer.py`（多账号的圆环用它算的数，改之前还可能是假的 100%；它正在拆分，拆完再改）。规则统一：过了重置时间 30 分钟还没有新数字，就显示"—"和多久前更新的。四个端的测试都读 `tests/quota_window_cases.tsv`。数字没变时，也至少每 15 分钟同步一次更新时间，不然手机会误以为数据很旧。iPhone 和 Android 还没在真机上看过
+- 状态：已修，四个端和 `scripts/analyzer_metrics.py`（算多账号的圆环，也决定推荐切到哪一家）都改了。规则统一：过了重置时间 30 分钟还没有新数字，就显示"—"和多久前更新的。测试都读 `tests/quota_window_cases.tsv`。数字没变时，也至少每 15 分钟同步一次更新时间，不然手机会误以为数据很旧。iPhone 和 Android 还没在真机上看过。任务助手的 `scripts/orchestrator.py` 也是旧写法，等它的去留定了再说（L14）
 
 ### L17 Claude 额度经常查不到
 - 现象：接口一直返回 429，数字停在几天前
 - 原因：接口每小时大约只让查 28 到 30 次，我们每 2 分钟查一次，刚好顶满；点"立即刷新"还会跳过等待。别家报错时（L2），查询时间没存下来，会变成每分钟查一次
 - 状态：进行中。Mac 已加 Claude Code 插件（`claude-mod/`），用 Claude Code 时不靠接口也能更新，`tests/test_claude_mod.py` 有测。接口改成点开时才查，平时 15 分钟一次，一小时最多 20 次，规则在 `scripts/claude_schedule.py`，`tests/test_claude_schedule.py` 有测。Windows 用同样的规则和插件，`tests/windows/claude.ps1`、`claude_mod.ps1` 有测，但真机上开着 Claude Code 还没试过。还差：在 Mac 上再看一天还会不会 429
+
+### L20 有几处过了重置时间，还显示重置前的数字
+- 现象：Antigravity 没开着、查不到新数字时，过了重置时间，圆环还是重置前的百分比，看不出是旧的。只返回一个总剩余的几家（例如 WorkBuddy）也一样
+- 原因：这些数字没走 L16 的规则，四个端写法相同（看代码得出，还没复现）
+- 状态：待定。改不改、显示成什么，等维护者定
 
 ## 灵动岛
 
@@ -81,12 +86,17 @@
 - 原因：`ios/AgentUsage.js` 的 `CLAUDE_JS`、`CODEX_JS` 在网页里运行，用不了脚本里的 `i18n`。取出这两段用假数据跑出来的，还没在真机上看。登录正常时不受影响
 - 状态：待修
 
+### L19 保存 Muse 和 Cursor 的令牌时，会短暂露在命令里
+- 现象：登录成功存进钥匙串的那一瞬间，同一台电脑上的其他程序能从进程列表里看到令牌。不会联网发出去
+- 原因：`Sources/MuseLogin.swift` 的 `saveKeychainToken`、`saveCursorCookie` 把令牌当作 `security` 命令的参数（看代码得出）
+- 状态：待修，改成用系统的钥匙串接口直接存
+
 ## 代码质量
 
 ### L8 没有自动测试，也没有 CI
 - 现象：改坏了只能靠手动发现
 - 原因：一直没做
-- 状态：进行中。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；CI 会测 Mac、Windows、iPhone 三个端。还差 Android，以及 L2 里会报错的那几种格式
+- 状态：进行中。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；`scripts/analyzer*.py` 用一份完整的假数据比对前后结果；CI 会测 Mac、Windows、iPhone 三个端。还差 Android，以及 L2 里会报错的那几种格式
 
 ### L9 出错时不吭声
 - 现象：出了错，日志里看不到
@@ -94,20 +104,19 @@
 - 状态：待处理
 
 ### L10 文件太大
-- 现象：8 个代码文件超过 800 行
+- 现象：7 个代码文件超过 800 行
 - 原因：功能一直往同一个文件里加
-- 状态：待拆，任务助手的两个先不动
+- 状态：进行中，任务助手的两个先不动。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 分两步：先把读网页和算额度的部分拿出来补测试，再把 7 个窗口合成一套
 
 | 文件 | 行数 | |
 | --- | --- | --- |
 | `Sources/MuseLogin.swift` | 3224 | 有 7 个重复的登录窗口 |
-| `Sources/main.swift` | 2426 | |
-| `windows/AgentWidget.cs` | 2189 | |
-| `scripts/fetcher.py` | 1845 | |
+| `Sources/main.swift` | 2460 | |
+| `windows/AgentWidget.cs` | 2276 | |
+| `scripts/fetcher.py` | 1872 | |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
-| `scripts/analyzer.py` | 1066 | |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
-| `ios/AgentUsage.js` | 993 | 例外，不拆 |
+| `ios/AgentUsage.js` | 1018 | 例外，不拆 |
 
 ## 说明和版本
 

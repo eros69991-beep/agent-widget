@@ -75,7 +75,7 @@
 | 谁 | 文件夹 | 可以改 |
 | --- | --- | --- |
 | Claude（主 agent） | `agent-widget` | 下面一行以外的文件 |
-| agy | `agent-widget-agy` | `scripts/analyzer.py`、`Sources/MuseLogin.swift`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
+| agy | `agent-widget-agy` | `Sources/MuseLogin.swift`、`tests/swift_case.py`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
 
 ## 测试命令
 
@@ -99,5 +99,5 @@
 - `ios/AgentUsage.js` 必须是一个文件，用户要整段复制
 - 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改
 - Claude 什么时候查接口，Mac 在 `scripts/claude_schedule.py`，Windows 在 `windows/ClaudeSchedule.cs`，改一边要改另一边
-- 额度窗口还剩多少，四个端各写了一份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`。改规则时先改 `tests/quota_window_cases.tsv`，四份一起改
+- 额度窗口还剩多少，一共写了五份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`、`scripts/analyzer_metrics.py` 的 `remaining_percent`。改规则时先改 `tests/quota_window_cases.tsv`，五份一起改
 - 拆分 Swift 文件时，`build.sh` 里的编译清单也要改

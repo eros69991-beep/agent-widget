@@ -14,6 +14,7 @@ from unittest import mock
 from parser_case import NOW
 
 import analyzer
+import analyzer_metrics
 import common
 
 FIXTURES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
@@ -554,7 +555,7 @@ def seed_full_fixture(home_dir):
     )
 
 
-class AnalyzerTestCase(unittest.TestCase):
+class TempHome(unittest.TestCase):
     """每个测试用例独立临时 HOME，并显式替换 common.DATA_DIR/ACC_DIR、时间与 /Applications 存在状态。"""
 
     def setUp(self):
@@ -583,6 +584,8 @@ class AnalyzerTestCase(unittest.TestCase):
             p.start()
             self.addCleanup(p.stop)
 
+
+class AnalyzerTestCase(TempHome):
     def _assert_baseline(self, is_zh, baseline_path):
         seed_full_fixture(self.home_dir)
         with mock.patch.object(common, "IS_ZH", is_zh):
@@ -734,6 +737,188 @@ class AnalyzerTestCase(unittest.TestCase):
             with self.subTest(case="unlimited", is_zh=is_zh), mock.patch.object(common, "IS_ZH", is_zh):
                 res = analyzer.build_insights()
                 self.assertTrue(any(muse_unlim_substr in t for t in res["providers"]["muse"]["tips"]))
+
+
+    def test_claude_logs_count_whole_seven_days(self):
+        def row(req_id, age):
+            return {"timestamp": _iso(NOW - age), "requestId": req_id,
+                    "message": {"model": "claude-opus-4-6", "usage": {"input_tokens": 100, "output_tokens": 100}}}
+
+        _write_lines(
+            os.path.join(self.home_dir, ".claude", "projects", "demo", "week.jsonl"),
+            [row("3-days", 3 * DAY), row("almost-7", SEVEN_DAYS - 60), row("over-7", SEVEN_DAYS + 60)],
+            mtime=NOW - 3 * DAY,
+        )
+        self.assertEqual(analyzer.analyze_claude_logs()["turns_7d"], 2)
+
+
+# 每一家的主窗口，和一起出现的第二个窗口
+WINDOWS = {
+    "claude": ("five_hour", "seven_day"),
+    "codex": ("five_hour", "weekly"),
+    "muse": ("usage", None),
+    "cursor": ("monthly", None),
+    "windsurf": ("daily", "weekly"),
+    "trae": ("monthly", None),
+    "grokbot": ("weekly", None),
+    "kimi": ("five_hour", "weekly"),
+    "minimax": ("five_hour", "weekly"),
+    "glm": ("five_hour", "secondary"),
+    "copilot": ("premium", "chat"),
+}
+
+
+class StaleQuotaTest(TempHome):
+    """过了重置时间又一直查不到时，不能再当成 100%，也不能退回旧数字。规则见 quota_window_cases.tsv。"""
+
+    def service(self, prov, updated, resets_at, second_reset=None):
+        first, second = WINDOWS[prov]
+        d = {
+            "updated": updated,
+            first: {"used_percentage": 70, "resets_at": resets_at},
+            # 几家的数据里还有一份总的剩余，过期后同样不能用
+            "remaining_pct": 30.0, "resets_at": resets_at,
+        }
+        if second:
+            d[second] = {"used_percentage": 40, "resets_at": second_reset or resets_at}
+        return d
+
+    def build(self, prov, main, extra=None, others=None):
+        _write_json(os.path.join(self.data_dir, prov + ".json"), main)
+        for name, d in (others or {}).items():
+            _write_json(os.path.join(self.data_dir, name + ".json"), d)
+        accounts = [] if extra is None else [{"id": "alt", "provider": prov, "label": "Alt"}]
+        _write_json(os.path.join(self.data_dir, "accounts.json"), {"accounts": accounts})
+        _write_json(os.path.join(self.acc_dir, "alt.json"), extra or {})
+        with mock.patch.object(common, "IS_ZH", True):
+            return analyzer.build_insights()["providers"]
+
+    def test_same_rule_as_the_four_apps(self):
+        def number(text, base=0.0):
+            return None if text == "-" else base + float(text)
+
+        path = os.path.join(os.path.dirname(FIXTURES_DIR), "quota_window_cases.tsv")
+        with open(path, encoding="utf-8") as fh:
+            rows = [line.rstrip("\n").split("\t") for line in fh if line.strip() and not line.startswith("#")]
+        self.assertGreaterEqual(len(rows), 12)
+        for name, used, reset, updated, expected in rows:
+            with self.subTest(name):
+                actual = analyzer_metrics.remaining_percent(
+                    float(used), number(reset, NOW), number(updated, NOW), NOW)
+                self.assertEqual(actual, number(expected))
+
+    def test_stale_account_shows_a_dash(self):
+        stale = (NOW - DAY, NOW - HOUR)
+        fresh = (NOW - 60, NOW + HOUR)
+        for prov in WINDOWS:
+            with self.subTest(prov):
+                got = self.build(prov, self.service(prov, *fresh), self.service(prov, *stale))[prov]
+                alt = got["accounts"][1]
+                self.assertIsNone(alt["primary_pct"])
+                self.assertIsNone(alt["secondary_pct"])
+                self.assertEqual((alt["value_text"], alt["reset_at"], alt["stale"]), ("—", None, True))
+                self.assertNotEqual(alt["primary_label"], "待登录")
+                # 不能当最优，但还是登录着的，角标要算上
+                self.assertEqual(got["best_account"]["id"], "default")
+                self.assertEqual(got["best_account"]["primary_pct"], 30.0)
+                self.assertNotIn("stale", got["accounts"][0])
+                self.assertEqual(got["account_count"], 2)
+
+    def test_all_accounts_stale_has_no_best(self):
+        old = self.service("claude", NOW - DAY, NOW - HOUR)
+        got = self.build("claude", old, old)["claude"]
+        self.assertNotIn("best_account", got)
+        self.assertEqual(got["account_count"], 2)
+
+    def test_second_window_still_known(self):
+        alt = self.service("claude", NOW - DAY, NOW - HOUR, second_reset=NOW + DAY)
+        got = self.build("claude", {}, alt)["claude"]
+        self.assertEqual(got["best_account"]["value_text"], "—")
+        self.assertEqual((got["best_account"]["primary_pct"], got["best_account"]["secondary_pct"]), (None, 60.0))
+        self.assertEqual(got["account_count"], 1)
+
+    def test_checked_after_reset_is_full(self):
+        for prov in WINDOWS:
+            with self.subTest(prov):
+                alt = self.service(prov, NOW - 60, NOW - HOUR)
+                got = self.build(prov, {}, alt)[prov]["best_account"]
+                self.assertEqual((got["id"], got["primary_pct"]), ("alt", 100.0))
+                if WINDOWS[prov][1] and prov != "copilot":  # Copilot 只显示一个窗口
+                    self.assertEqual(got["secondary_pct"], 100.0)
+
+    def test_one_window_missing(self):
+        # 只有一个窗口时，过期了也不能退回总的剩余；查到过就是满的
+        for prov, (first, second) in WINDOWS.items():
+            if second is None:
+                continue
+            for missing in (first, second):
+                with self.subTest(prov, missing=missing):
+                    old = self.service(prov, NOW - DAY, NOW - HOUR)
+                    del old[missing]
+                    got = self.build(prov, {}, old)[prov]["accounts"][0]
+                    self.assertEqual((got["primary_pct"], got["secondary_pct"], got["value_text"]), (None, None, "—"))
+                    got = self.build(prov, {}, {**old, "updated": NOW})[prov]["accounts"][0]
+                    self.assertNotIn("stale", got)
+                    self.assertIn(100.0, (got["primary_pct"], got["secondary_pct"]))
+
+    def test_first_window_known_second_expired(self):
+        alt = self.service("claude", NOW - DAY, NOW + HOUR, second_reset=NOW - HOUR)
+        got = self.build("claude", {}, alt)["claude"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["secondary_pct"], got["value_text"]), (30.0, None, ""))
+        self.assertNotIn("stale", got)
+
+    def test_copilot_does_not_swap_windows(self):
+        # 高级请求过期了，不能拿聊天的数字冒充
+        alt = self.service("copilot", NOW - DAY, NOW - HOUR, second_reset=NOW + DAY)
+        got = self.build("copilot", {}, alt)["copilot"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "—"))
+
+    def test_old_balance_is_not_a_full_quota(self):
+        alt = {**self.service("kimi", NOW - DAY, NOW - HOUR), "balance": 20.0}
+        got = self.build("kimi", {}, alt)["kimi"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "—"))
+
+    def test_balance_and_unlimited_are_kept(self):
+        trae = {**self.service("trae", NOW - DAY, NOW - HOUR), "remaining_requests": 155}
+        got = self.build("trae", {}, trae)["trae"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "155次"))
+        muse = self.service("muse", NOW - DAY, NOW - HOUR)
+        muse["usage"]["state"] = "UNLIMITED"
+        got = self.build("muse", {}, muse)["muse"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["value_text"]), (100.0, "不限"))
+
+    def test_account_never_signed_in_is_unchanged(self):
+        got = self.build("claude", self.service("claude", NOW, NOW + HOUR), {})["claude"]
+        self.assertEqual(got["accounts"][1]["primary_label"], "待登录")
+        self.assertEqual(got["account_count"], 1)
+
+    def test_tips_do_not_recommend_a_stale_service(self):
+        low = {"updated": NOW, "five_hour": {"used_percentage": 95, "resets_at": NOW + HOUR}}
+        old_window = {"used_percentage": 10, "resets_at": NOW - HOUR}
+        # 这几家没有主窗口时，会拿第二个窗口来推荐，所以两个都要单独试
+        single = {"kimi": ("five_hour", "weekly"), "geminiapp": ("five_hour", "weekly"), "windsurf": ("daily", "weekly")}
+        for prov in list(WINDOWS) + ["geminiapp"]:
+            asking = "codex" if prov == "claude" else "claude"
+            for key in single.get(prov) or (WINDOWS[prov][0],):
+                with self.subTest(prov, window=key):
+                    old = {"updated": NOW - DAY, "remaining_pct": 90.0, "resets_at": NOW - HOUR, key: old_window}
+                    tip = self.build(asking, low, others={prov: old})[asking]["tips"][0]
+                    self.assertIn("复杂任务先暂停", tip)
+                    tip = self.build(asking, low, others={prov: {**old, "updated": NOW}})[asking]["tips"][0]
+                    self.assertIn("剩 100%", tip)
+                    os.remove(os.path.join(self.data_dir, prov + ".json"))
+
+    def test_copilot_tip_uses_chat_only_without_premium(self):
+        low = {"updated": NOW, "five_hour": {"used_percentage": 95, "resets_at": NOW + HOUR}}
+        chat = {"updated": NOW - DAY, "chat": {"used_percentage": 10, "resets_at": NOW + HOUR}}
+        tip = self.build("claude", low, others={"copilot": chat})["claude"]["tips"][0]
+        self.assertIn("Copilot（剩 90%）", tip)
+        both = {**chat, "premium": {"used_percentage": 10, "resets_at": NOW - HOUR}}
+        tip = self.build("claude", low, others={"copilot": both})["claude"]["tips"][0]
+        self.assertIn("复杂任务先暂停", tip)
+        checked = {"updated": NOW, "chat": {"used_percentage": 10, "resets_at": NOW - HOUR}}
+        tip = self.build("claude", low, others={"copilot": checked})["claude"]["tips"][0]
+        self.assertIn("Copilot（剩 100%）", tip)
 
 
 if __name__ == "__main__":

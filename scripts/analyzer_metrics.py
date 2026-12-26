@@ -5,6 +5,8 @@ from common import load, save
 
 SEVEN_DAYS = 7 * 86400
 ONE_DAY = 86400
+# 过了重置时间后等新数字的时间，和 Sources/QuotaWindow.swift 的 resetGraceSeconds 一样
+RESET_GRACE = 30 * 60
 
 
 def _num(v):
@@ -35,12 +37,24 @@ def _iso_to_epoch(s):
         return None
 
 
-def _win_pct(w, now):
-    if not isinstance(w, dict) or _num(w.get("used_percentage")) is None:
+def remaining_percent(used, reset, updated, now):
+    """还剩百分之几，None 是不知道。和四个端同一条规则，测试都读 tests/quota_window_cases.tsv。"""
+    if reset is None or now <= reset:
+        return max(0.0, min(100.0, 100.0 - used))
+    # 重置之后查到过，只是没给这个窗口的新数字：还没开始用，是满的
+    if updated is not None and updated > reset:
+        return 100.0
+    # 重置之后一直没查到，时间短就先当作满的，时间长了就不能再猜
+    return 100.0 if now - reset <= RESET_GRACE else None
+
+
+def _win_pct(w, updated, now):
+    """返回（剩余, 重置时间）。没有这个窗口是 (None, None)，过期太久不知道剩多少是 (None, 重置时间)。"""
+    used = _num(w.get("used_percentage")) if isinstance(w, dict) else None
+    if used is None:
         return None, None
     reset = _num(w.get("resets_at"))
-    pct = 100.0 if (reset and now > reset) else max(0.0, 100.0 - _num(w.get("used_percentage")))
-    return pct, reset
+    return remaining_percent(used, reset, _num(updated), now), reset
 
 
 def _q_bucket(q, prefix, match):

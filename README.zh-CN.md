@@ -411,7 +411,11 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/Orchestrator.swift` | Mac 省额度任务助手的界面（Claude / AGY / Codex） |
 | `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
 | `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |
-| `scripts/analyzer.py` | 本地消耗剖析、多账号最优汇总与省额建议 |
+| `scripts/analyzer.py` | 汇总各家额度和本地消耗，生成 `insights.json` |
+| `scripts/analyzer_metrics.py` | 算还剩多少、近期消耗速度 |
+| `scripts/analyzer_logs.py` | 统计本机会话记录里的消耗 |
+| `scripts/analyzer_tips.py` | 省额度建议 |
+| `scripts/analyzer_accounts.py` | 多账号汇总，选出余量最多的账号 |
 | `scripts/orchestrator.py` | 任务助手的后台：判断难度、选档位、失败升档、额度用完换备用号 |
 | `scripts/collector.py` | 保存状态栏和 Claude Code 插件送来的额度 |
 | `claude-mod/` | Claude Code 插件，每轮回复后把额度交给小组件 |
