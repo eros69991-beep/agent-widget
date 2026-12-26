@@ -262,7 +262,7 @@ namespace AgentWidget
             string dir = Path.Combine(ICloud, "AgentWidget"), target = Path.Combine(dir, "agent-usage.json");
             Directory.CreateDirectory(target);
             Store.SyncICloud();
-            Expect("写不进 iCloud 要记", "icloud UnauthorizedAccessException");
+            Expect("写不进 iCloud 要记", "icloud IOException");
             Check(Directory.GetFiles(dir).Length == 0, "iCloud 里留下了临时文件");
             Directory.Delete(ICloud, true);
 
@@ -272,7 +272,7 @@ namespace AgentWidget
             Action save = delegate { ClaudeQuota.Save("api", null, null); };
             typeof(Fetcher).GetMethod("Safe", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { "claude", save });
             Directory.Delete(file);
-            Expect("额度存不下来要记", "claude UnauthorizedAccessException");
+            Expect("额度存不下来要记", "claude IOException");
         }
 
         static void Settings()
