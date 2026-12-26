@@ -1,4 +1,4 @@
-// 把 Claude 的额度存进 claude.json。数字有两个来源：接口（AgentWidget.cs 的 FetchClaude），
+// 把 Claude 的额度存进 claude.json。数字有两个来源：接口（Fetcher.cs 的 FetchClaude），
 // 和 Claude Code 插件（claude-mod/，每轮回复后启动一次 AgentWidget.exe --claude-mod）。
 
 using System.Collections.Generic;
