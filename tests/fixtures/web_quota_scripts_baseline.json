@@ -1,0 +1,306 @@
+{
+  "workbuddy_zh": [
+    {
+      "type": "credits",
+      "payload": {
+        "remaining": 1250,
+        "total": 5000,
+        "remaining_pct": 25,
+        "url": "https://www.codebuddy.cn/usage"
+      }
+    }
+  ],
+  "workbuddy_zh_used_pair": [
+    {
+      "type": "credits",
+      "payload": {
+        "remaining": 900,
+        "total": 1200,
+        "remaining_pct": null,
+        "url": "https://www.codebuddy.cn/usage"
+      }
+    }
+  ],
+  "workbuddy_en": [
+    {
+      "type": "credits",
+      "payload": {
+        "remaining": 640,
+        "total": 2000,
+        "remaining_pct": 32,
+        "url": "https://www.codebuddy.ai/usage"
+      }
+    }
+  ],
+  "workbuddy_no_quota": [],
+  "workbuddy_abnormal": [],
+  "grokbot_zh": [
+    {
+      "type": "grok_usage",
+      "payload": {
+        "used_pct": 35.5,
+        "remaining_pct": 64.5,
+        "balance": 12.5,
+        "plan": "Grok Super",
+        "url": "https://grok.com/dashboard?tab=usage"
+      }
+    }
+  ],
+  "grokbot_en": [
+    {
+      "type": "grok_usage",
+      "payload": {
+        "used_pct": 42,
+        "remaining_pct": 58,
+        "balance": 18.75,
+        "plan": "Grok Ultra",
+        "url": "https://grok.com/dashboard"
+      }
+    }
+  ],
+  "grokbot_no_quota": [],
+  "grokbot_abnormal": [],
+  "geminiapp_zh": [
+    {
+      "type": "ga_usage",
+      "payload": {
+        "five_used": 28,
+        "five_reset": null,
+        "week_used": 14,
+        "week_reset": null,
+        "plan": "Gemini · AI Pro"
+      }
+    }
+  ],
+  "geminiapp_en": [
+    {
+      "type": "ga_usage",
+      "payload": {
+        "five_used": 40,
+        "five_reset": 1800007200,
+        "week_used": 18,
+        "week_reset": 1800441000,
+        "plan": "Gemini · AI Ultra"
+      }
+    }
+  ],
+  "geminiapp_no_quota_signed_out": [
+    {
+      "type": "ga_signed_out",
+      "payload": {}
+    }
+  ],
+  "geminiapp_no_quota_page": [],
+  "geminiapp_abnormal": [],
+  "cursor_api_en": [
+    {
+      "type": "cursor_summary",
+      "payload": {
+        "membershipType": "pro",
+        "billingCycleEnd": "2027-02-01T00:00:00Z",
+        "individualUsage": {
+          "plan": {
+            "used": 800,
+            "limit": 2000,
+            "remaining": 1200,
+            "totalPercentUsed": 40
+          }
+        }
+      }
+    }
+  ],
+  "cursor_dom_zh": [
+    {
+      "type": "cursor_dom",
+      "payload": {
+        "used_pct": 45.5
+      }
+    }
+  ],
+  "cursor_dom_en": [
+    {
+      "type": "cursor_dom",
+      "payload": {
+        "used_pct": 32.5
+      }
+    }
+  ],
+  "cursor_no_quota_unauth": [
+    {
+      "type": "unauth",
+      "payload": {
+        "status": 401
+      }
+    }
+  ],
+  "cursor_no_quota_dom": [],
+  "cursor_abnormal": [],
+  "windsurf_zh": [],
+  "windsurf_en": [
+    {
+      "type": "ws_usage",
+      "payload": {
+        "day_used": 30,
+        "week_used": 40,
+        "gen_used": null,
+        "balance": 14.5,
+        "plan": "Windsurf Pro",
+        "url": "https://windsurf.com/subscription/usage"
+      }
+    }
+  ],
+  "windsurf_en_credits": [
+    {
+      "type": "ws_usage",
+      "payload": {
+        "day_used": null,
+        "week_used": null,
+        "gen_used": 25,
+        "balance": null,
+        "plan": "Windsurf Teams",
+        "url": "https://windsurf.com/subscription/usage"
+      }
+    }
+  ],
+  "windsurf_no_quota": [],
+  "windsurf_abnormal": [],
+  "trae_zh": [
+    {
+      "type": "trae_usage",
+      "payload": {
+        "used_pct": 20,
+        "rem_req": 480,
+        "tot_req": 600,
+        "balance": null,
+        "plan": "Trae Pro",
+        "url": "https://www.trae.cn/account-setting#usage"
+      }
+    }
+  ],
+  "trae_zh_rem_pct": [
+    {
+      "type": "trae_usage",
+      "payload": {
+        "used_pct": 35,
+        "rem_req": null,
+        "tot_req": null,
+        "balance": null,
+        "plan": "Trae Pro",
+        "url": "https://www.trae.cn/account-setting#usage"
+      }
+    }
+  ],
+  "trae_en": [
+    {
+      "type": "trae_usage",
+      "payload": {
+        "used_pct": 37.5,
+        "rem_req": 450,
+        "tot_req": 600,
+        "balance": 12.5,
+        "plan": "Trae Ultra",
+        "url": "https://www.trae.ai/account-setting#usage"
+      }
+    }
+  ],
+  "trae_no_quota": [],
+  "trae_abnormal": [],
+  "muse_auth_token": [
+    {
+      "type": "token",
+      "payload": {
+        "access_token": "fake-muse-token-1234567890",
+        "src": "/api/auth/check"
+      }
+    }
+  ],
+  "muse_auth_ok_no_token": [
+    {
+      "type": "auth_state",
+      "payload": {
+        "authenticated": true,
+        "status": 200
+      }
+    }
+  ],
+  "muse_auth_unauth": [
+    {
+      "type": "auth_state",
+      "payload": {
+        "authenticated": false,
+        "status": 401
+      }
+    }
+  ],
+  "muse_auth_wrong_host": [],
+  "muse_auth_fetch_err": [
+    {
+      "type": "js_err",
+      "payload": {
+        "msg": "Error: network offline"
+      }
+    }
+  ],
+  "muse_sub_next_f": [
+    {
+      "type": "subscription",
+      "payload": {
+        "sub": {
+          "tier": {
+            "name": "Muse Pro"
+          },
+          "usage": {
+            "state": "METERED",
+            "percent_used": 34
+          }
+        },
+        "src": "next_f"
+      }
+    }
+  ],
+  "muse_sub_script_tag": [
+    {
+      "type": "subscription",
+      "payload": {
+        "sub": {
+          "usage": {
+            "percentUsed": 48,
+            "quotaStatus": "NORMAL",
+            "resetsAt": 1800086400
+          }
+        },
+        "src": "script"
+      }
+    }
+  ],
+  "muse_sub_dom_zh": [
+    {
+      "type": "subscription",
+      "payload": {
+        "sub": {
+          "usage": {
+            "state": "METERED",
+            "percent_used": 42
+          }
+        },
+        "src": "dom"
+      }
+    }
+  ],
+  "muse_sub_dom_en": [
+    {
+      "type": "subscription",
+      "payload": {
+        "sub": {
+          "usage": {
+            "state": "METERED",
+            "percent_used": 61
+          }
+        },
+        "src": "dom"
+      }
+    }
+  ],
+  "muse_sub_no_quota": [],
+  "muse_sub_abnormal": []
+}

@@ -1,0 +1,1176 @@
+{
+  "en" : {
+    "cur_abnormal_dom" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 100
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 0,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "plan: 0% left"
+    },
+    "cur_abnormal_summary" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 0,
+          "used_usd" : -0.5
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 100,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "plan: 100% left"
+    },
+    "cur_dom" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 45.600000000000001
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 54.399999999999999,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "plan: 54% left"
+    },
+    "cur_no_quota" : null,
+    "cur_summary_computed_ms" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "limit_usd" : 20,
+          "resets_at" : 1801000000,
+          "used_percentage" : 25,
+          "used_usd" : 5
+        },
+        "plan" : "Cursor Custom",
+        "remaining_pct" : 75,
+        "resets_at" : 1801000000,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "plan: 75% left"
+    },
+    "cur_summary_pro_od" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "api_pct" : 14.4,
+          "auto_pct" : 25.600000000000001,
+          "limit_usd" : 20,
+          "remaining_usd" : 12,
+          "resets_at" : 1801440000,
+          "used_percentage" : 40,
+          "used_usd" : 8
+        },
+        "on_demand" : {
+          "enabled" : true,
+          "limit_usd" : 20,
+          "remaining_usd" : 15.75,
+          "used_percentage" : 21.25,
+          "used_usd" : 4.25
+        },
+        "plan" : "Cursor Pro+",
+        "remaining_pct" : 60,
+        "resets_at" : 1801440000,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "plan: 60% left"
+    },
+    "cur_summary_unlimited" : {
+      "data" : {
+        "is_unlimited" : true,
+        "monthly" : {
+          "used_percentage" : 0
+        },
+        "plan" : "Cursor Enterprise",
+        "remaining_pct" : 100,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "Unlimited"
+    },
+    "cur_unknown_type" : null,
+    "ga_abnormal" : {
+      "data" : {
+        "five_hour" : {
+          "used_percentage" : -5
+        },
+        "plan" : "Gemini App",
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 120
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5h: 105% left, week: -20% left"
+    },
+    "ga_both" : {
+      "data" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 28.399999999999999
+        },
+        "plan" : "Gemini · AI Pro",
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "resets_at" : 1800432000,
+          "used_percentage" : 14.300000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5h: 72% left, week: 86% left"
+    },
+    "ga_five_only" : {
+      "data" : {
+        "five_hour" : {
+          "used_percentage" : 40
+        },
+        "plan" : "Gemini App",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5h: 60% left"
+    },
+    "ga_no_quota" : null,
+    "gb_abnormal_over" : {
+      "data" : {
+        "plan" : "GrokBot",
+        "remaining_pct" : -25,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 125
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "Synced"
+    },
+    "gb_bal_only" : {
+      "data" : {
+        "balance" : 9.5,
+        "currency" : "USD",
+        "plan" : "GrokBot",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "$9.50"
+    },
+    "gb_no_quota" : null,
+    "gb_rem_only" : {
+      "data" : {
+        "plan" : "GrokBot",
+        "remaining_pct" : 72.299999999999997,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 27.699999999999999
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "weekly: 72% left"
+    },
+    "gb_used_and_bal" : {
+      "data" : {
+        "balance" : 12.56,
+        "currency" : "USD",
+        "plan" : "Grok Super",
+        "remaining_pct" : 64.400000000000006,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 35.600000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard?tab=usage"
+      },
+      "summary" : "weekly: 64% left"
+    },
+    "muse_abnormal" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "Muse",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "",
+          "resets_at" : 1800086400,
+          "state" : "METERED",
+          "used_percentage" : 100,
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "0% left"
+    },
+    "muse_camel_unlimited" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "ENT",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "",
+          "state" : "UNLIMITED",
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "Unlimited"
+    },
+    "muse_no_quota_empty" : null,
+    "muse_no_quota_metered" : null,
+    "muse_status_only" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "Muse",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "OK",
+          "state" : "UNKNOWN",
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "OK"
+    },
+    "muse_wrapped_topup" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "Active",
+        "subscription_type" : "PRO",
+        "tier" : "Muse Pro",
+        "topup" : {
+          "balance" : 50,
+          "label" : "Topup",
+          "total" : 100,
+          "value_label" : "50\/100"
+        },
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "Monthly",
+          "label" : "Quota",
+          "quota_status" : "NORMAL",
+          "resets_at" : 1800432000,
+          "state" : "METERED",
+          "used_percentage" : 34.399999999999999,
+          "value_label" : "34% used"
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "66% left"
+    },
+    "tr_abnormal" : {
+      "data" : {
+        "monthly" : {
+          "used_percentage" : -15
+        },
+        "plan" : "Trae",
+        "remaining_pct" : 115,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.ai\/account-setting#usage"
+      },
+      "summary" : "monthly: 115% left"
+    },
+    "tr_cn_all" : {
+      "data" : {
+        "balance" : 12.56,
+        "currency" : "CNY",
+        "monthly" : {
+          "used_percentage" : 20.399999999999999
+        },
+        "plan" : "Trae Pro",
+        "remaining_pct" : 79.599999999999994,
+        "remaining_requests" : 480,
+        "source" : "web",
+        "total_requests" : 600,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.cn\/account-setting#usage"
+      },
+      "summary" : "monthly: 80% left"
+    },
+    "tr_intl_req" : {
+      "data" : {
+        "balance" : 7.5,
+        "currency" : "USD",
+        "plan" : "Trae",
+        "remaining_requests" : 150,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.ai\/account-setting#usage"
+      },
+      "summary" : "150 requests left"
+    },
+    "tr_no_quota" : null,
+    "wb_abnormal_neg" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : -10,
+        "remaining_pct" : 0,
+        "source" : "web",
+        "subtitle" : "-10 \/ 100 credits left",
+        "total_credits" : 100,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "-10 \/ 100 credits left"
+    },
+    "wb_abnormal_over" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 6000,
+        "remaining_pct" : 100,
+        "source" : "web",
+        "subtitle" : "6000 \/ 5000 credits left",
+        "total_credits" : 5000,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "6000 \/ 5000 credits left"
+    },
+    "wb_abnormal_raw_pct" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_pct" : 150,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "150% left"
+    },
+    "wb_abnormal_zero_tot" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 100,
+        "source" : "web",
+        "subtitle" : "100 credits left",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "100 credits left"
+    },
+    "wb_no_quota" : null,
+    "wb_pct_only" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_pct" : 42.600000000000001,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "43% left"
+    },
+    "wb_rem_and_pct" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 300,
+        "remaining_pct" : 60.200000000000003,
+        "source" : "web",
+        "subtitle" : "300 credits left",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "300 credits left"
+    },
+    "wb_rem_tot" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 1250,
+        "remaining_pct" : 25,
+        "source" : "web",
+        "subtitle" : "1250 \/ 5000 credits left",
+        "total_credits" : 5000,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/usage"
+      },
+      "summary" : "1250 \/ 5000 credits left"
+    },
+    "ws_abnormal" : {
+      "data" : {
+        "daily" : {
+          "used_percentage" : 130
+        },
+        "plan" : "Windsurf",
+        "remaining_pct" : -30,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "-30% left"
+    },
+    "ws_bal_only" : {
+      "data" : {
+        "balance" : 20,
+        "plan" : "Windsurf",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "Synced"
+    },
+    "ws_daily_weekly_bal" : {
+      "data" : {
+        "balance" : 14.56,
+        "daily" : {
+          "used_percentage" : 30.399999999999999
+        },
+        "plan" : "Windsurf Pro",
+        "remaining_pct" : 69.599999999999994,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 40.600000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "70% left"
+    },
+    "ws_gen_only" : {
+      "data" : {
+        "plan" : "Windsurf",
+        "remaining_pct" : 75,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "75% left"
+    },
+    "ws_no_quota" : null
+  },
+  "zh" : {
+    "cur_abnormal_dom" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 100
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 0,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "套餐剩 0%"
+    },
+    "cur_abnormal_summary" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 0,
+          "used_usd" : -0.5
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 100,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "套餐剩 100%"
+    },
+    "cur_dom" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "used_percentage" : 45.600000000000001
+        },
+        "plan" : "Cursor",
+        "remaining_pct" : 54.399999999999999,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "套餐剩 54%"
+    },
+    "cur_no_quota" : null,
+    "cur_summary_computed_ms" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "limit_usd" : 20,
+          "resets_at" : 1801000000,
+          "used_percentage" : 25,
+          "used_usd" : 5
+        },
+        "plan" : "Cursor Custom",
+        "remaining_pct" : 75,
+        "resets_at" : 1801000000,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "套餐剩 75%"
+    },
+    "cur_summary_pro_od" : {
+      "data" : {
+        "is_unlimited" : false,
+        "monthly" : {
+          "api_pct" : 14.4,
+          "auto_pct" : 25.600000000000001,
+          "limit_usd" : 20,
+          "remaining_usd" : 12,
+          "resets_at" : 1801440000,
+          "used_percentage" : 40,
+          "used_usd" : 8
+        },
+        "on_demand" : {
+          "enabled" : true,
+          "limit_usd" : 20,
+          "remaining_usd" : 15.75,
+          "used_percentage" : 21.25,
+          "used_usd" : 4.25
+        },
+        "plan" : "Cursor Pro+",
+        "remaining_pct" : 60,
+        "resets_at" : 1801440000,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "套餐剩 60%"
+    },
+    "cur_summary_unlimited" : {
+      "data" : {
+        "is_unlimited" : true,
+        "monthly" : {
+          "used_percentage" : 0
+        },
+        "plan" : "Cursor Enterprise",
+        "remaining_pct" : 100,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "不限额"
+    },
+    "cur_unknown_type" : null,
+    "ga_abnormal" : {
+      "data" : {
+        "five_hour" : {
+          "used_percentage" : -5
+        },
+        "plan" : "Gemini App",
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 120
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5 小时剩 105%，本周剩 -20%"
+    },
+    "ga_both" : {
+      "data" : {
+        "five_hour" : {
+          "resets_at" : 1800007200,
+          "used_percentage" : 28.399999999999999
+        },
+        "plan" : "Gemini · AI Pro",
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "resets_at" : 1800432000,
+          "used_percentage" : 14.300000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5 小时剩 72%，本周剩 86%"
+    },
+    "ga_five_only" : {
+      "data" : {
+        "five_hour" : {
+          "used_percentage" : 40
+        },
+        "plan" : "Gemini App",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true
+      },
+      "summary" : "5 小时剩 60%"
+    },
+    "ga_no_quota" : null,
+    "gb_abnormal_over" : {
+      "data" : {
+        "plan" : "GrokBot",
+        "remaining_pct" : -25,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 125
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "已同步"
+    },
+    "gb_bal_only" : {
+      "data" : {
+        "balance" : 9.5,
+        "currency" : "USD",
+        "plan" : "GrokBot",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "$9.50"
+    },
+    "gb_no_quota" : null,
+    "gb_rem_only" : {
+      "data" : {
+        "plan" : "GrokBot",
+        "remaining_pct" : 72.299999999999997,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 27.699999999999999
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard"
+      },
+      "summary" : "周池剩 72%"
+    },
+    "gb_used_and_bal" : {
+      "data" : {
+        "balance" : 12.56,
+        "currency" : "USD",
+        "plan" : "Grok Super",
+        "remaining_pct" : 64.400000000000006,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 35.600000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/grok.com\/dashboard?tab=usage"
+      },
+      "summary" : "周池剩 64%"
+    },
+    "muse_abnormal" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "Muse",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "",
+          "resets_at" : 1800086400,
+          "state" : "METERED",
+          "used_percentage" : 100,
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "剩 0%"
+    },
+    "muse_camel_unlimited" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "ENT",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "",
+          "state" : "UNLIMITED",
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "不限额"
+    },
+    "muse_no_quota_empty" : null,
+    "muse_no_quota_metered" : null,
+    "muse_status_only" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "",
+        "subscription_type" : "",
+        "tier" : "Muse",
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "",
+          "label" : "",
+          "quota_status" : "OK",
+          "state" : "UNKNOWN",
+          "value_label" : ""
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "OK"
+    },
+    "muse_wrapped_topup" : {
+      "data" : {
+        "source" : "web",
+        "status_subtitle" : "Active",
+        "subscription_type" : "PRO",
+        "tier" : "Muse Pro",
+        "topup" : {
+          "balance" : 50,
+          "label" : "Topup",
+          "total" : 100,
+          "value_label" : "50\/100"
+        },
+        "updated" : 1800000000,
+        "usage" : {
+          "footer" : "Monthly",
+          "label" : "Quota",
+          "quota_status" : "NORMAL",
+          "resets_at" : 1800432000,
+          "state" : "METERED",
+          "used_percentage" : 34.399999999999999,
+          "value_label" : "34% used"
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "session_expired" : false
+      },
+      "summary" : "剩 66%"
+    },
+    "tr_abnormal" : {
+      "data" : {
+        "monthly" : {
+          "used_percentage" : -15
+        },
+        "plan" : "Trae",
+        "remaining_pct" : 115,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.ai\/account-setting#usage"
+      },
+      "summary" : "月额剩 115%"
+    },
+    "tr_cn_all" : {
+      "data" : {
+        "balance" : 12.56,
+        "currency" : "CNY",
+        "monthly" : {
+          "used_percentage" : 20.399999999999999
+        },
+        "plan" : "Trae Pro",
+        "remaining_pct" : 79.599999999999994,
+        "remaining_requests" : 480,
+        "source" : "web",
+        "total_requests" : 600,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.cn\/account-setting#usage"
+      },
+      "summary" : "月额剩 80%"
+    },
+    "tr_intl_req" : {
+      "data" : {
+        "balance" : 7.5,
+        "currency" : "USD",
+        "plan" : "Trae",
+        "remaining_requests" : 150,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.trae.ai\/account-setting#usage"
+      },
+      "summary" : "剩 150 次"
+    },
+    "tr_no_quota" : null,
+    "wb_abnormal_neg" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : -10,
+        "remaining_pct" : 0,
+        "source" : "web",
+        "subtitle" : "剩余 -10 \/ 100 积分",
+        "total_credits" : 100,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩余 -10 \/ 100 积分"
+    },
+    "wb_abnormal_over" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 6000,
+        "remaining_pct" : 100,
+        "source" : "web",
+        "subtitle" : "剩余 6000 \/ 5000 积分",
+        "total_credits" : 5000,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩余 6000 \/ 5000 积分"
+    },
+    "wb_abnormal_raw_pct" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_pct" : 150,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩 150%"
+    },
+    "wb_abnormal_zero_tot" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 100,
+        "source" : "web",
+        "subtitle" : "剩余 100 积分",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩余 100 积分"
+    },
+    "wb_no_quota" : null,
+    "wb_pct_only" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_pct" : 42.600000000000001,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩 43%"
+    },
+    "wb_rem_and_pct" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 300,
+        "remaining_pct" : 60.200000000000003,
+        "source" : "web",
+        "subtitle" : "剩余 300 积分",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/"
+      },
+      "summary" : "剩余 300 积分"
+    },
+    "wb_rem_tot" : {
+      "data" : {
+        "plan" : "WorkBuddy",
+        "remaining_credits" : 1250,
+        "remaining_pct" : 25,
+        "source" : "web",
+        "subtitle" : "剩余 1250 \/ 5000 积分",
+        "total_credits" : 5000,
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/www.codebuddy.cn\/usage"
+      },
+      "summary" : "剩余 1250 \/ 5000 积分"
+    },
+    "ws_abnormal" : {
+      "data" : {
+        "daily" : {
+          "used_percentage" : 130
+        },
+        "plan" : "Windsurf",
+        "remaining_pct" : -30,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "剩 -30%"
+    },
+    "ws_bal_only" : {
+      "data" : {
+        "balance" : 20,
+        "plan" : "Windsurf",
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "已同步"
+    },
+    "ws_daily_weekly_bal" : {
+      "data" : {
+        "balance" : 14.56,
+        "daily" : {
+          "used_percentage" : 30.399999999999999
+        },
+        "plan" : "Windsurf Pro",
+        "remaining_pct" : 69.599999999999994,
+        "source" : "web",
+        "updated" : 1800000000,
+        "weekly" : {
+          "used_percentage" : 40.600000000000001
+        }
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "剩 70%"
+    },
+    "ws_gen_only" : {
+      "data" : {
+        "plan" : "Windsurf",
+        "remaining_pct" : 75,
+        "source" : "web",
+        "updated" : 1800000000
+      },
+      "state" : {
+        "last_sync" : 1800000000,
+        "logged_in" : true,
+        "usage_url" : "https:\/\/windsurf.com\/subscription\/usage"
+      },
+      "summary" : "剩 75%"
+    },
+    "ws_no_quota" : null
+  }
+}
