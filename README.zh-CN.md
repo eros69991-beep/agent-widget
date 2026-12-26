@@ -408,6 +408,9 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛 |
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
 | `Sources/MuseLogin.swift` | Mac 独立前台助手（全平台多账号管理、6 家网页独立沙盒登录、国产/海外 Key 管理） |
+| `Sources/WebQuotaScripts.swift` | 在登录网页里读额度文字的脚本 |
+| `Sources/WebQuotaParsers.swift` | 把网页读到的数字算成额度 |
+| `Sources/AppLang.swift` | 前台助手的中英文切换 |
 | `Sources/Orchestrator.swift` | Mac 省额度任务助手的界面（Claude / AGY / Codex） |
 | `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
 | `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |

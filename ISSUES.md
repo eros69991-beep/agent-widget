@@ -28,9 +28,9 @@
 - 状态：待修，和 PR #1 的修复分开提交
 
 ### L2 一家返回异常，后面几家都不查了
-- 现象：用假数据让 Codex 返回错误格式，`scripts/fetcher.py` 直接退出。后面的没查，查询时间也没保存，下一次又从头查
-- 原因：`main()` 没有把每一家分开保护；`parse_codex`、`parse_kimi_coding`、`parse_summary` 遇到意外格式会报错
-- 状态：待修
+- 现象：用假数据让 Codex 返回看不懂的格式，后面 14 家和附加账号都不查，多账号汇总和手机同步也停了。查询时间没保存，下一分钟又从头来，再断在同一处，也看不到报错。试过 24 种坏格式，Claude 和 Codex 会这样
+- 原因：`scripts/fetcher.py` 的 `main()` 没有把每一家分开保护
+- 状态：已修。每家、每个附加账号单独保护，查完一家存一次时间；没料到的错误记进 `~/.agent-widget/errors.log`，只记时间、哪一家、错误类型和第几行，不记内容。`tests/test_fetcher_main.py` 有测。Windows 本来就是分开保护的
 
 ### L15 卸载会弄坏状态栏，还会丢掉用户后来改的设置
 - 现象：装过两次以上，或者本来没有设置文件，卸载后 `~/.claude/settings.json` 里还留着本工具的状态栏命令，但脚本已经删了。装完之后用户改过的模型、权限等设置，卸载后全部退回安装前。Antigravity 命令行版同样（2026-12-26 用假文件夹复现）
@@ -51,6 +51,11 @@
 - 现象：Antigravity 没开着、查不到新数字时，过了重置时间，圆环还是重置前的百分比，看不出是旧的。只返回一个总剩余的几家（例如 WorkBuddy）也一样
 - 原因：这些数字没走 L16 的规则，四个端写法相同（看代码得出，还没复现）
 - 状态：待定。改不改、显示成什么，等维护者定
+
+### L21 有些网页写法会读错或读不到额度
+- 现象：用编的网页文字试出来的：GrokBot 写 "Weekly usage limit: 42% remaining"，会当成已用 42%；Trae 写"剩余 120 / 600 快速请求"，会当成已用 120 次；Trae 用人民币、Windsurf 用中文时，读不到数字
+- 原因：`Sources/WebQuotaScripts.swift` 靠网页文字认数字，规则没有覆盖这些写法。真网页会不会这样写，未查明
+- 状态：待修。要先拿到真网页的文字再改，只有 GrokBot 有真账号可试
 
 ## 灵动岛
 
@@ -96,24 +101,24 @@
 ### L8 没有自动测试，也没有 CI
 - 现象：改坏了只能靠手动发现
 - 原因：一直没做
-- 状态：进行中。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；`scripts/analyzer*.py` 用一份完整的假数据比对前后结果；CI 会测 Mac、Windows、iPhone 三个端。还差 Android，以及 L2 里会报错的那几种格式
+- 状态：进行中。`scripts/fetcher.py` 的 16 个 `parse_*` 已有测试（Claude 的解析已从 `fetch_claude` 搬成 `parse_claude`）；`scripts/analyzer*.py` 用一份完整的假数据比对前后结果；7 家网页登录的读网页脚本和算额度也有测（`tests/test_web_quota_scripts.py`、`test_web_quota_parsers.py`）；CI 会测 Mac、Windows、iPhone 三个端。还差 Android
 
 ### L9 出错时不吭声
 - 现象：出了错，日志里看不到
 - 原因：Swift 有 102 处 `try?`，Python 有 32 处空 except，Windows 有 21 处空 catch，iPhone 脚本有 9 处，Android 有 6 处。其中有些可以忽略，要逐个看
-- 状态：待处理
+- 状态：进行中。`scripts/common.py` 的 `log_error` 会写 `errors.log`，先用在 `scripts/fetcher.py` 没料到的错误上，其余的待处理
 
 ### L10 文件太大
 - 现象：7 个代码文件超过 800 行
 - 原因：功能一直往同一个文件里加
-- 状态：进行中，任务助手的两个先不动。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 分两步：先把读网页和算额度的部分拿出来补测试，再把 7 个窗口合成一套
+- 状态：进行中，任务助手的两个先不动。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试，下一步把 7 个窗口合成一套
 
 | 文件 | 行数 | |
 | --- | --- | --- |
-| `Sources/MuseLogin.swift` | 3224 | 有 7 个重复的登录窗口 |
+| `Sources/MuseLogin.swift` | 2572 | 有 7 个重复的登录窗口 |
 | `Sources/main.swift` | 2460 | |
 | `windows/AgentWidget.cs` | 2276 | |
-| `scripts/fetcher.py` | 1872 | |
+| `scripts/fetcher.py` | 1878 | |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
 | `ios/AgentUsage.js` | 1018 | 例外，不拆 |
@@ -122,8 +127,8 @@
 
 ### L11 有 12 家没用真账号测过
 - 现象：Gemini App、Cursor、Windsurf、Trae、WorkBuddy、Kimi、MiniMax、智谱 GLM、DeepSeek、硅基流动、Copilot、OpenRouter 不确定准不准
-- 原因：没有这些账号的实测记录。Gemini App、Windsurf、Trae、WorkBuddy 的解析在 `Sources/MuseLogin.swift` 里，要先抽出来才能用假数据测
-- 状态：待补测试；README 待标"实验性"
+- 原因：没有这些账号的实测记录。网页的实际文字也没有记录
+- 状态：都已用编的数据测过，还不能证明和真网页一致；README 待标"实验性"
 
 ### L12 中文 README 前后不一致
 - 现象：正文写 17 家，目录写 16 家

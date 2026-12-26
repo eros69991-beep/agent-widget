@@ -19,7 +19,7 @@ import datetime, hashlib, json, os, re, subprocess, sys, time, urllib.error, url
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claude_schedule
-from common import ACC_DIR, DATA_DIR, load, load_acc_data, load_accounts, loc, save, save_acc_data, sync_icloud
+from common import ACC_DIR, DATA_DIR, load, load_acc_data, load_accounts, loc, log_error, save, save_acc_data, sync_icloud
 
 STATE = "fetcher_state.json"
 GEMINI_INTERVAL = 60           # 本地服务每分钟最多查一次
@@ -229,6 +229,8 @@ def hub_candidates():
             with open(f) as fh:
                 d = json.load(fh)
         except Exception:
+            continue
+        if not isinstance(d, dict):
             continue
         token = d.get("csrfToken")
         pid = d.get("pid")
@@ -1791,75 +1793,79 @@ def _fetch_key_acc(acc):
         log("acc key ok:", aid, prov)
 
 
-def fetch_extra_accounts(state):
-    accs = load_accounts()
-    for acc in accs:
-        aid = acc["id"]
-        skey = "acc_" + aid
-        if not due(state, skey, EXTRA_INTERVAL):
-            continue
-        state[skey + "_last"] = time.time()
-        prov = acc.get("provider", "")
-        kind = acc.get("kind", "")
-        if prov == "claude":
-            _fetch_claude_acc(acc, state)
-        elif prov == "codex":
-            _fetch_codex_acc(acc)
-        elif prov in ("gemini", "agy"):
-            _fetch_agy_acc(acc)
-        elif kind == "web" or prov in ("muse", "cursor", "windsurf", "trae", "grokbot", "workbuddy"):
-            _fetch_web_acc(acc)
-        else:
-            _fetch_key_acc(acc)
+def _fetch_account(acc, state):
+    prov = acc["provider"]
+    if prov == "claude":
+        _fetch_claude_acc(acc, state)
+    elif prov == "codex":
+        _fetch_codex_acc(acc)
+    elif prov in ("gemini", "agy"):
+        _fetch_agy_acc(acc)
+    elif acc.get("kind") == "web" or prov in ("muse", "cursor", "windsurf", "trae", "grokbot", "workbuddy"):
+        _fetch_web_acc(acc)
+    else:
+        _fetch_key_acc(acc)
+
+
+def _ask_claude(state, opened):
+    now = time.time()
+    if now >= state.get("claude_next", 0) and claude_schedule.should_ask(
+            state, load("claude.json").get("updated"), now, opened):
+        claude_schedule.record_ask(state, now)
+        save(STATE, state)   # 先记再查：查到一半被关掉，这次也不会白记，不然下一分钟又会查
+        fetch_claude(state)
+
+
+def _guard(who, fetch, *args):
+    """一家出了没料到的错，只影响它自己，后面的照常查。"""
+    try:
+        fetch(*args)
+    except Exception as e:
+        log(f"{who}: {type(e).__name__} {e}")
+        log_error(who, e)
+
+
+def _fetch_if_due(state, key, who, interval, fetch, *args):
+    if due(state, key, interval):
+        state[key + "_last"] = time.time()
+        _guard(who, fetch, *args)
+        save(STATE, state)   # 查完一家存一次，中途被关掉也不会从头再来
 
 
 def main(opened=False):
     """opened：用户刚点开灵动岛或菜单栏，或者点了"立即刷新"。只影响 Claude，其他家照旧按时间查。"""
     state = load(STATE)
-    now = time.time()
-    if now >= state.get("claude_next", 0) and claude_schedule.should_ask(
-            state, load("claude.json").get("updated"), now, opened):
-        claude_schedule.record_ask(state, now)
-        save(STATE, state)   # 先记再查：后面哪一家报错退出，这次也不会白记，不然下一分钟又会查
-        fetch_claude(state)
-        save(STATE, state)
-    if due(state, "gemini", GEMINI_INTERVAL):
-        state["gemini_last"] = time.time()
-        fetch_gemini(state)
-    if due(state, "codex", CODEX_INTERVAL):
-        state["codex_last"] = time.time()
-        fetch_codex(state)
-    if due(state, "muse", MUSE_INTERVAL):
-        state["muse_last"] = time.time()
-        fetch_muse(state)
-    for key, fn in (
-        ("kimi", fetch_kimi),
-        ("minimax", fetch_minimax),
-        ("glm", fetch_glm),
-        ("deepseek", fetch_deepseek),
-        ("copilot", fetch_copilot),
-        ("openrouter", fetch_openrouter),
-        ("workbuddy", fetch_workbuddy),
-        ("grokbot", fetch_grokbot),
-        ("cursor", fetch_cursor),
-        ("siliconflow", fetch_siliconflow),
-        ("windsurf", fetch_windsurf),
-        ("trae", fetch_trae),
-    ):
-        if due(state, key, EXTRA_INTERVAL):
-            state[key + "_last"] = time.time()
-            fn(state)
-    if due(state, "geminiapp", GEMINIAPP_INTERVAL):
-        state["geminiapp_last"] = time.time()
-        fetch_geminiapp(state)
-    fetch_extra_accounts(state)
+    _guard("claude", _ask_claude, state, opened)
     save(STATE, state)
-    try:
-        import analyzer
-        analyzer.build_insights()
-    except Exception as e:
-        log("analyzer:", e)
+    for key, interval, fetch in (
+        ("gemini", GEMINI_INTERVAL, fetch_gemini),
+        ("codex", CODEX_INTERVAL, fetch_codex),
+        ("muse", MUSE_INTERVAL, fetch_muse),
+        ("kimi", EXTRA_INTERVAL, fetch_kimi),
+        ("minimax", EXTRA_INTERVAL, fetch_minimax),
+        ("glm", EXTRA_INTERVAL, fetch_glm),
+        ("deepseek", EXTRA_INTERVAL, fetch_deepseek),
+        ("copilot", EXTRA_INTERVAL, fetch_copilot),
+        ("openrouter", EXTRA_INTERVAL, fetch_openrouter),
+        ("workbuddy", EXTRA_INTERVAL, fetch_workbuddy),
+        ("grokbot", EXTRA_INTERVAL, fetch_grokbot),
+        ("cursor", EXTRA_INTERVAL, fetch_cursor),
+        ("siliconflow", EXTRA_INTERVAL, fetch_siliconflow),
+        ("windsurf", EXTRA_INTERVAL, fetch_windsurf),
+        ("trae", EXTRA_INTERVAL, fetch_trae),
+        ("geminiapp", GEMINIAPP_INTERVAL, fetch_geminiapp),
+    ):
+        _fetch_if_due(state, key, key, interval, fetch, state)
+    for acc in load_accounts():
+        # 日志里只写是哪一家的附加账号，不写账号名
+        _fetch_if_due(state, f"acc_{acc['id']}", f"acc_{acc['provider']}", EXTRA_INTERVAL, _fetch_account, acc, state)
+    _guard("analyzer", _build_insights)
     sync_icloud()
+
+
+def _build_insights():
+    import analyzer
+    analyzer.build_insights()
 
 
 if __name__ == "__main__":

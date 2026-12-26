@@ -1,5 +1,5 @@
 """采集脚本和查询脚本共用的读写工具。数据都放在 ~/.agent-widget/。"""
-import json, os, shutil, sys, tempfile
+import json, os, shutil, sys, tempfile, time, traceback
 
 DATA_DIR = os.path.expanduser("~/.agent-widget")
 ACC_DIR = os.path.join(DATA_DIR, "acc_data")
@@ -7,6 +7,8 @@ ICLOUD_DIR = os.path.expanduser("~/Library/Mobile Documents/iCloud~dk~simonbs~Sc
 # 普通 iCloud 云盘里的 AgentWidget 文件夹：手机上用 Scriptable 的“文件书签”指向它，比依赖 Scriptable 专属文件夹更可靠
 CLOUDDOCS_DIR = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs/AgentWidget")
 SYNC_TIME_EVERY = 900
+ERROR_LOG = "errors.log"
+ERROR_LOG_LINES = 200
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(ACC_DIR, exist_ok=True)
 
@@ -52,6 +54,26 @@ def save(name, obj):
     with os.fdopen(fd, "w") as f:
         json.dump(obj, f)
     os.replace(tmp, os.path.join(DATA_DIR, name))
+
+
+def log_error(who, error):
+    """把没料到的错误记进 errors.log，用户报问题时可以直接发出来。
+    只记时间、哪一家、错误类型和代码第几行，不记错误内容：里面可能带着令牌或账号信息。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    ours = [f for f in traceback.extract_tb(error.__traceback__) if os.path.dirname(os.path.abspath(f.filename)) == here]
+    where = f"{os.path.basename(ours[-1].filename)}:{ours[-1].lineno}" if ours else "?"
+    path = os.path.join(DATA_DIR, ERROR_LOG)
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except (OSError, ValueError):
+        lines = []
+    lines.append(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {who} {type(error).__name__} {where}")
+    try:
+        with open(path, "w", encoding="utf-8") as f:
+            f.write("\n".join(lines[-ERROR_LOG_LINES:]) + "\n")
+    except OSError:
+        pass   # 连日志都写不了（比如磁盘满了），不能再连累后面的查询
 
 
 def load_accounts():

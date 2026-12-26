@@ -184,30 +184,26 @@ class FetcherTest(unittest.TestCase):
         fetcher.main()
         self.assertEqual(self.state()["claude_asks"], [NOW])
 
-    def test_ask_is_remembered_even_if_another_service_crashes(self):
-        # L2：别家报错会让整个查询退出，以前这一次就白记了，下一分钟又查 Claude
-        with mock.patch("fetcher.fetch_gemini", side_effect=ValueError("别家出错")):
-            for minute in range(10):
-                self.now = NOW + minute * MINUTE
-                with self.assertRaises(ValueError):
-                    fetcher.main()
+    # 查到一半程序被关掉（KeyboardInterrupt 不会被拦住），这一次也要记上，不然下一分钟又查 Claude
+    def assert_asked_once_when_closed_in(self, target):
+        with mock.patch(target, side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                fetcher.main()
+        for minute in range(1, 10):
+            self.now = NOW + minute * MINUTE
+            fetcher.main()
         self.assertEqual(len(self.requests), 1)
 
-    def test_ask_is_remembered_even_if_claude_itself_crashes(self):
-        with mock.patch("fetcher.parse_claude", side_effect=ValueError("格式变了")):
-            for minute in range(10):
-                self.now = NOW + minute * MINUTE
-                if minute == 0:
-                    with self.assertRaises(ValueError):
-                        fetcher.main()
-                else:
-                    fetcher.main()
-        self.assertEqual(len(self.requests), 1)
+    def test_ask_is_remembered_if_closed_during_claude(self):
+        self.assert_asked_once_when_closed_in("fetcher.parse_claude")
 
-    def test_429_is_remembered_even_if_another_service_crashes(self):
+    def test_ask_is_remembered_if_closed_during_another_service(self):
+        self.assert_asked_once_when_closed_in("fetcher.fetch_gemini")
+
+    def test_429_is_remembered_even_if_the_program_is_closed(self):
         self.reply = http_error(429)
-        with mock.patch("fetcher.fetch_gemini", side_effect=ValueError("别家出错")):
-            with self.assertRaises(ValueError):
+        with mock.patch("fetcher.fetch_gemini", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
                 fetcher.main()
         self.assertIn("claude_limited_until", self.state())
 
