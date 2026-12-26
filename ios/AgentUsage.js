@@ -351,9 +351,10 @@ function fmtMoney(v, cur) {
   return v >= 100 ? `${sym}${Math.round(v)}` : `${sym}${v.toFixed(1)}`
 }
 
+const RESET_GRACE = 30 * 60   // 过了重置时间后，等新数字的时间
+
 // 算一个额度窗口还剩百分之几；null 是不知道，显示"—"。四个端的规则一样，测试都读 tests/quota_window_cases.tsv
 function remainingPercent(used, resetAt, updated, nowSec) {
-  const RESET_GRACE = 30 * 60   // 过了重置时间后，等新数字的时间
   if (resetAt == null || nowSec <= resetAt) return Math.max(0, Math.min(100, 100 - used))
   // 重置之后查到过，只是没给这个窗口的新数字：说明还没开始用，是满的
   if (updated != null && updated > resetAt) return 100
@@ -361,10 +362,34 @@ function remainingPercent(used, resetAt, updated, nowSec) {
   return nowSec - resetAt <= RESET_GRACE ? 100 : null
 }
 
+// 数字是不是重置之前查到的：重置过了，之后又没再查到。这时旧的剩余、积分、次数都不能再用
+function isFromBeforeReset(resetAt, updated, nowSec) {
+  return resetAt != null && nowSec > resetAt && (updated == null || updated <= resetAt)
+}
+
+// 有的服务直接给"还剩多少"。重置之后查到过，数字就是真的，照原样用（情况表 tests/quota_left_cases.tsv）
+function leftPercent(left, resetAt, updated, nowSec) {
+  if (!isFromBeforeReset(resetAt, updated, nowSec)) return left
+  return nowSec - resetAt <= RESET_GRACE ? 100 : null
+}
+
 // 太久没查到新数字时，note 写多久前更新的，代替倒计时
 function windowRing(used, reset, updated) {
   const pct = remainingPercent(used, reset, updated, now)
   return { pct, reset, note: pct == null ? updatedAgo(updated) : null }
+}
+
+// 直接给剩余的圆环。valueText 是积分、次数这类文字，重置之前的不能再显示
+function leftRing(left, reset, updated, valueText) {
+  const pct = left == null ? null : leftPercent(left, reset, updated, now)
+  const old = isFromBeforeReset(reset, updated, now)
+  return { pct, reset, note: left != null && pct == null ? updatedAgo(updated) : null, valueText: old ? null : (valueText || null) }
+}
+
+// 多账号里剩得最多的那个。有文字的（钱、不限、积分）照旧显示：汇总里分不出哪些会重置
+function bestRing(best, updated) {
+  if (best.value_text) return { pct: num(best.primary_pct), reset: num(best.reset_at), valueText: best.value_text }
+  return leftRing(num(best.primary_pct), num(best.reset_at), updated)
 }
 
 function updatedAgo(t) {
@@ -433,7 +458,7 @@ function codex(key) {
 function agBucket(prefix, match) {
   const g = data.gemini || {}
   const q = g.quota || {}
-  const updated = num(g.updated) || 0
+  const updated = num(g.updated)
   const keys = Object.keys(q).sort()
   const k = keys.find(key => {
     const l = key.toLowerCase()
@@ -450,10 +475,11 @@ function agBucket(prefix, match) {
     const d = Date.parse(b.reset_time)
     if (!isNaN(d)) reset = d / 1000
   } else if (num(b.reset_in_seconds) != null) {
-    reset = updated + num(b.reset_in_seconds)
+    reset = (updated || 0) + num(b.reset_in_seconds)
   }
-  if (reset != null && now > reset) reset = null
-  return { pct, reset }
+  // 重置之后查到过：数字是真的，只是没给新的重置时间
+  if (reset != null && now > reset && (pct == null || !isFromBeforeReset(reset, updated, now))) reset = null
+  return leftRing(pct, reset, updated)
 }
 
 // 画圆环（Scriptable 没有圆弧 API，用折线拼出来，两端补圆头）
@@ -559,7 +585,7 @@ function buildExtraProvider(k) {
     const m = winObj(d, "monthly")
     if (d.is_unlimited === true) rings.push([i18n("套餐", "Plan"), { pct: 100, reset: num(d.resets_at), valueText: i18n("不限", "∞") }])
     else if (m) rings.push([i18n("月额", "Monthly"), m])
-    else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), leftRing(num(d.remaining_pct), num(d.resets_at), num(d.updated))])
     const od = d.on_demand || {}
     if (od.enabled === true && num(od.used_usd) != null && (num(od.used_usd) > 0 || num(od.limit_usd) > 0)) {
       const lim = num(od.limit_usd), used = num(od.used_usd)
@@ -571,15 +597,15 @@ function buildExtraProvider(k) {
     const day = winObj(d, "daily"), wk = winObj(d, "weekly")
     if (day) rings.push([i18n("日额", "Daily"), day])
     if (wk) rings.push([i18n("周额", "Weekly"), wk])
-    if (!rings.length && num(d.remaining_pct) != null) rings.push([i18n("额度", "Quota"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    if (!rings.length && num(d.remaining_pct) != null) rings.push([i18n("额度", "Quota"), leftRing(num(d.remaining_pct), num(d.resets_at), num(d.updated))])
   } else if (k === "trae") {
     const m = winObj(d, "monthly")
     if (m) rings.push([i18n("月额", "Monthly"), m])
     else if (num(d.remaining_requests) != null) {
       const rem = num(d.remaining_requests), tot = num(d.total_requests)
       const pct = num(d.remaining_pct) != null ? num(d.remaining_pct) : (tot && tot > 0 ? Math.max(0, Math.min(100, rem / tot * 100)) : 100)
-      rings.push([i18n("快请", "Fast"), { pct, reset: num(d.resets_at), valueText: `${Math.round(rem)}` }])
-    } else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+      rings.push([i18n("快请", "Fast"), leftRing(pct, num(d.resets_at), num(d.updated), `${Math.round(rem)}`)])
+    } else if (num(d.remaining_pct) != null) rings.push([i18n("月额", "Monthly"), leftRing(num(d.remaining_pct), num(d.resets_at), num(d.updated))])
     if (num(d.balance) != null) rings.push([rings.length ? i18n("余额", "Balance") : i18n("月额", "Monthly"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: num(d.resets_at), valueText: fmtMoney(num(d.balance), d.currency || "USD") }])
   } else if (k === "geminiapp") {
     const f5 = winObj(d, "five_hour"), wk = winObj(d, "weekly")
@@ -588,12 +614,12 @@ function buildExtraProvider(k) {
   } else if (k === "grokbot") {
     const wk = winObj(d, "weekly")
     if (wk) rings.push([i18n("周池", "Weekly"), wk])
-    else if (num(d.remaining_pct) != null && num(d.balance) == null) rings.push([i18n("周池", "Weekly"), { pct: num(d.remaining_pct), reset: num(d.resets_at) }])
+    else if (num(d.remaining_pct) != null && num(d.balance) == null) rings.push([i18n("周池", "Weekly"), leftRing(num(d.remaining_pct), num(d.resets_at), num(d.updated))])
     if (num(d.balance) != null) rings.push([rings.length ? i18n("加量", "Top-up") : i18n("余额", "Balance"), { pct: num(d.remaining_pct) != null ? num(d.remaining_pct) : 100, reset: null, valueText: fmtMoney(num(d.balance), d.currency || "USD") }])
   } else if (k === "workbuddy") {
     if (num(d.remaining_credits) != null || num(d.remaining_pct) != null) {
       const rem = num(d.remaining_credits), pct = num(d.remaining_pct) != null ? num(d.remaining_pct) : 100
-      rings.push([i18n("积分", "Credits"), { pct, reset: num(d.resets_at), valueText: rem != null ? `${Math.round(rem)}` : null }])
+      rings.push([i18n("积分", "Credits"), leftRing(pct, num(d.resets_at), num(d.updated), rem != null ? `${Math.round(rem)}` : null)])
     }
   } else if (k === "kimi" || k === "minimax" || k === "glm") {
     const w5 = winObj(d, "five_hour"), ww = winObj(d, "weekly") || winObj(d, "secondary")
@@ -617,7 +643,7 @@ function buildExtraProvider(k) {
 
 const PROVIDERS = {
   claude:      { name: "Claude",     short: "Cl", color: CLAY,       sym: "asterisk",                    say: SAY.claude.medium, inline: SAY.claude.lock, has: [c5, c7].some(w => w.pct != null || w.reset != null), rings: [["5h", c5], [i18n("7天", "7d"), c7]] },
-  gemini:      { name: "AG Gemini",  short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: g5.pct != null || gw.pct != null, rings: [["5h", g5], [i18n("周", "Week"), gw]] },
+  gemini:      { name: "AG Gemini",  short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: [g5, gw].some(w => w.pct != null || w.reset != null), rings: [["5h", g5], [i18n("周", "Week"), gw]] },
   ag3p:        { name: "AG Claude/GPT", short: "CG", color: PURPLE,     sym: "sparkles",                    say: "", inline: "", has: !!(a5 || aw), rings: (a5 || aw) ? [["5h", a5], [i18n("周", "Week"), aw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
   codex:       { name: "Codex",      short: "Cx", color: SILVER,     sym: CODE,                          say: SAY.codex.medium, inline: SAY.codex.lock, has: !!(x5 || xw), rings: (x5 || xw) ? [["5h", x5], [i18n("周", "Week"), xw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
   muse:        { name: "Muse",       short: "Mu", color: TEAL,       sym: "wand.and.stars",              say: "", inline: "", rings: buildExtraProvider("muse") },
@@ -653,7 +679,7 @@ ALL.forEach(k => {
   if (best) {
     pv.has = true
     if (best.id !== "default" || !pv.rings.length || pv.rings.every(r => r[1].pct == null)) {
-      const promoted = [[best.primary_label || i18n("额度", "Quota"), { pct: num(best.primary_pct), reset: num(best.reset_at), valueText: best.value_text || null }]]
+      const promoted = [[best.primary_label || i18n("额度", "Quota"), bestRing(best, num(data.insights.updated))]]
       if (num(best.secondary_pct) != null && best.secondary_label) {
         promoted.push([best.secondary_label, { pct: num(best.secondary_pct), reset: num(best.reset_at) }])
       }

@@ -84,6 +84,20 @@ namespace AgentWidget
             return WindowRing(id, label, icon, col, used.Value, reset, Json.Num(Json.Get(d, "updated")));
         }
 
+        // 有的服务直接给“还剩多少”。重置之前的旧数字不能用，text（积分、次数）也一样
+        static Ring LeftRing(string id, string label, string icon, Color color, double? left, double? reset, double? updated, string text = null)
+        {
+            double now = Util.Now();
+            double? pct = left == null ? null : QuotaWindow.Left(left.Value, reset, updated, now);
+            string sub = left != null && pct == null ? Util.UpdatedAgo(updated) : Util.Countdown(reset);
+            return new Ring(id, label, icon, pct, color, sub, reset, QuotaWindow.IsFromBeforeReset(reset, updated, now) ? null : text);
+        }
+
+        static Ring LeftRing(string id, string label, string icon, Color color, double? left, object d, string text = null)
+        {
+            return LeftRing(id, label, icon, color, left, Json.Num(Json.Get(d, "resets_at")), Json.Num(Json.Get(d, "updated")), text);
+        }
+
         static List<Ring> ExtraProviderRings(string id, string icon, Color col)
         {
             var d = Store.Load(id + ".json");
@@ -111,7 +125,7 @@ namespace AgentWidget
                     var m = WinRing(d, "monthly", "cur-plan", I18n.L("月额", "Monthly"), icon, col);
                     if (m != null) list.Add(m);
                     else if (Json.Num(Json.Get(d, "remaining_pct")) != null)
-                        list.Add(new Ring("cur-plan", I18n.L("月额", "Monthly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                        list.Add(LeftRing("cur-plan", I18n.L("月额", "Monthly"), icon, col, Json.Num(Json.Get(d, "remaining_pct")), d));
                 }
                 var od = Json.Get(d, "on_demand");
                 object odEn = Json.Get(od, "enabled");
@@ -132,7 +146,7 @@ namespace AgentWidget
                 if (day != null) list.Add(day);
                 if (wk != null) list.Add(wk);
                 if (list.Count == 0 && Json.Num(Json.Get(d, "remaining_pct")) != null)
-                    list.Add(new Ring("ws-main", I18n.L("额度", "Quota"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                    list.Add(LeftRing("ws-main", I18n.L("额度", "Quota"), icon, col, Json.Num(Json.Get(d, "remaining_pct")), d));
             }
             else if (id == "trae")
             {
@@ -143,10 +157,10 @@ namespace AgentWidget
                     double rem = Json.Num(Json.Get(d, "remaining_requests")).Value;
                     double? tot = Json.Num(Json.Get(d, "total_requests"));
                     double pct = Json.Num(Json.Get(d, "remaining_pct")) ?? ((tot != null && tot.Value > 0) ? Math.Max(0, Math.Min(100, rem / tot.Value * 100)) : 100);
-                    list.Add(new Ring("tr-req", I18n.L("快请", "Fast"), icon, pct, col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at")), ((int)Math.Round(rem)).ToString()));
+                    list.Add(LeftRing("tr-req", I18n.L("快请", "Fast"), icon, col, pct, d, ((int)Math.Round(rem)).ToString()));
                 }
                 else if (Json.Num(Json.Get(d, "remaining_pct")) != null)
-                    list.Add(new Ring("tr-m", I18n.L("月额", "Monthly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                    list.Add(LeftRing("tr-m", I18n.L("月额", "Monthly"), icon, col, Json.Num(Json.Get(d, "remaining_pct")), d));
                 if (Json.Num(Json.Get(d, "balance")) != null)
                     list.Add(new Ring("tr-bal", list.Count == 0 ? I18n.L("余额", "Balance") : I18n.L("额度", "Quota"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? 100, col, I18n.L("月余额", "Monthly balance"), Json.Num(Json.Get(d, "resets_at")), FmtMoney(Json.Num(Json.Get(d, "balance")).Value, Json.Str(Json.Get(d, "currency")) ?? "USD")));
             }
@@ -155,7 +169,7 @@ namespace AgentWidget
                 var wk = WinRing(d, "weekly", "gb-wk", I18n.L("周池", "Weekly"), icon, col);
                 if (wk != null) list.Add(wk);
                 else if (Json.Num(Json.Get(d, "remaining_pct")) != null && Json.Num(Json.Get(d, "balance")) == null)
-                    list.Add(new Ring("gb-wk", I18n.L("周池", "Weekly"), icon, Json.Num(Json.Get(d, "remaining_pct")), col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at"))));
+                    list.Add(LeftRing("gb-wk", I18n.L("周池", "Weekly"), icon, col, Json.Num(Json.Get(d, "remaining_pct")), d));
                 if (Json.Num(Json.Get(d, "balance")) != null)
                     list.Add(new Ring("gb-bal", list.Count == 0 ? I18n.L("余额", "Balance") : I18n.L("加量", "Top-up"), icon, Json.Num(Json.Get(d, "remaining_pct")) ?? 100, col, "Additional", null, FmtMoney(Json.Num(Json.Get(d, "balance")).Value, Json.Str(Json.Get(d, "currency")) ?? "USD")));
             }
@@ -164,7 +178,7 @@ namespace AgentWidget
                 double? rem = Json.Num(Json.Get(d, "remaining_credits"));
                 double? pct = Json.Num(Json.Get(d, "remaining_pct"));
                 if (rem != null || pct != null)
-                    list.Add(new Ring("wb-main", I18n.L("积分", "Credits"), icon, pct ?? 100, col, Util.Countdown(Json.Num(Json.Get(d, "resets_at"))), Json.Num(Json.Get(d, "resets_at")), rem != null ? ((int)Math.Round(rem.Value)).ToString() : null));
+                    list.Add(LeftRing("wb-main", I18n.L("积分", "Credits"), icon, col, pct ?? 100, d, rem != null ? ((int)Math.Round(rem.Value)).ToString() : null));
             }
             else if (id == "kimi" || id == "minimax" || id == "glm")
             {
@@ -207,7 +221,7 @@ namespace AgentWidget
         {
             var quota = Json.Get(g, "quota") as Dictionary<string, object>;
             if (quota == null) return null;
-            double updated = Json.Num(Json.Get(g, "updated")) ?? 0;
+            double? updated = Json.Num(Json.Get(g, "updated"));
             var keys = quota.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
             string pick = keys.FirstOrDefault(k => k.ToLowerInvariant().Contains(prefix) && match.Any(m => k.ToLowerInvariant().Contains(m)));
             if (pick == null) return null;
@@ -220,10 +234,11 @@ namespace AgentWidget
             if (reset == null)
             {
                 var r = Json.Num(Json.Get(b, "reset_in_seconds"));
-                if (r != null) reset = updated + r.Value;
+                if (r != null) reset = (updated ?? 0) + r.Value;
             }
-            if (reset != null && reset.Value < Util.Now()) reset = null;
-            return new Ring(id, label, icon, pct, color, Util.Countdown(reset), reset);
+            // 重置之后查到过：数字是真的，只是没给新的重置时间
+            if (reset != null && reset.Value < Util.Now() && (pct == null || !QuotaWindow.IsFromBeforeReset(reset, updated, Util.Now()))) reset = null;
+            return LeftRing(id, label, icon, color, pct, reset, updated);
         }
 
         static Ring CodexRing(Dictionary<string, object> x, string key, string label)
@@ -286,7 +301,7 @@ namespace AgentWidget
             };
             var has = new Dictionary<string, bool>();
             has["claude"] = claude.Any(r => r.Pct != null || r.ResetAt != null);   // 数字太旧变成“—”时，圆环要留着
-            has["gemini"] = gemini.Any(r => r.Pct != null);
+            has["gemini"] = gemini.Any(r => r.Pct != null || r.ResetAt != null);
             has["ag3p"] = ag3pReal.Count > 0;
             has["codex"] = codexReal.Count > 0;
             foreach (var def in extraDefs)
@@ -299,7 +314,9 @@ namespace AgentWidget
             }
 
             // 读取 insights.json 的多账号汇总（角标 ×N + 最优号主环映射）
-            var insProvs = Json.Get(Store.Load("insights.json"), "providers") as Dictionary<string, object>;
+            var insights = Store.Load("insights.json");
+            double? insUpdated = Json.Num(Json.Get(insights, "updated"));
+            var insProvs = Json.Get(insights, "providers") as Dictionary<string, object>;
             if (insProvs != null)
             {
                 foreach (var kv in insProvs)
@@ -321,8 +338,13 @@ namespace AgentWidget
                             string pl = Json.Str(Json.Get(best, "primary_label")) ?? I18n.L("额度", "Quota");
                             string vt = Json.Str(Json.Get(best, "value_text"));
                             double? rst = Json.Num(Json.Get(best, "reset_at"));
-                            promoted.Add(new Ring(kv.Key + "-b1", pl, grp.Icon, Json.Num(Json.Get(best, "primary_pct")), grp.Color,
-                                rst != null ? Util.Countdown(rst) : (Json.Str(Json.Get(best, "label")) ?? ""), rst, string.IsNullOrEmpty(vt) ? null : vt));
+                            double? pp = Json.Num(Json.Get(best, "primary_pct"));
+                            // 有文字的（钱、不限、积分）照旧显示：汇总里分不出哪些会重置
+                            if (string.IsNullOrEmpty(vt) && rst != null)
+                                promoted.Add(LeftRing(kv.Key + "-b1", pl, grp.Icon, grp.Color, pp, rst, insUpdated));
+                            else
+                                promoted.Add(new Ring(kv.Key + "-b1", pl, grp.Icon, pp, grp.Color,
+                                    rst != null ? Util.Countdown(rst) : (Json.Str(Json.Get(best, "label")) ?? ""), rst, string.IsNullOrEmpty(vt) ? null : vt));
                             double? sp = Json.Num(Json.Get(best, "secondary_pct"));
                             string sl = Json.Str(Json.Get(best, "secondary_label")) ?? "";
                             if (sp != null && sl.Length > 0)
