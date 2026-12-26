@@ -349,12 +349,36 @@ function fmtMoney(v, cur) {
   return v >= 100 ? `${sym}${Math.round(v)}` : `${sym}${v.toFixed(1)}`
 }
 
+// 算一个额度窗口还剩百分之几；null 是不知道，显示"—"。四个端的规则一样，测试都读 tests/quota_window_cases.tsv
+function remainingPercent(used, resetAt, updated, nowSec) {
+  const RESET_GRACE = 30 * 60   // 过了重置时间后，等新数字的时间
+  if (resetAt == null || nowSec <= resetAt) return Math.max(0, Math.min(100, 100 - used))
+  // 重置之后查到过，只是没给这个窗口的新数字：说明还没开始用，是满的
+  if (updated != null && updated > resetAt) return 100
+  // 重置之后一直没查到，时间短就先当作满的，时间长了就不能再猜
+  return nowSec - resetAt <= RESET_GRACE ? 100 : null
+}
+
+// 太久没查到新数字时，note 写多久前更新的，代替倒计时
+function windowRing(used, reset, updated) {
+  const pct = remainingPercent(used, reset, updated, now)
+  return { pct, reset, note: pct == null ? updatedAgo(updated) : null }
+}
+
+function updatedAgo(t) {
+  if (t == null) return ""
+  const m = Math.floor(Math.max(0, now - t) / 60)
+  if (m >= 48 * 60) return i18n(`${Math.floor(m / 1440)}天前更新`, `${Math.floor(m / 1440)}d ago`)
+  if (m >= 60) return i18n(`${Math.floor(m / 60)}小时前更新`, `${Math.floor(m / 60)}h ago`)
+  return i18n(`${m}分钟前更新`, `${m}m ago`)
+}
+
 function winObj(d, key) {
   const w = (d || {})[key]
   if (!w || num(w.used_percentage) == null) return null
   const reset = num(w.resets_at)
   const used = num(w.used_percentage)
-  return { pct: reset != null && now > reset ? 100 : Math.max(0, Math.min(100, 100 - used)), reset }
+  return windowRing(used, reset, num(d.updated))
 }
 
 function formatExactReset(t) {
@@ -393,7 +417,7 @@ function claude(key) {
   const reset = num(w.resets_at)
   const used = num(w.used_percentage)
   if (used == null) return { pct: null, reset }
-  return { pct: reset != null && now > reset ? 100 : Math.max(0, 100 - used), reset }
+  return windowRing(used, reset, num(data.claude.updated))
 }
 
 // Codex：格式同 Claude；免费账号可能只有一个窗口，没有的窗口返回 null（不显示）
@@ -401,7 +425,7 @@ function codex(key) {
   const w = (data.codex || {})[key]
   if (!w || num(w.used_percentage) == null) return null
   const reset = num(w.resets_at)
-  return { pct: reset != null && now > reset ? 100 : Math.max(0, 100 - num(w.used_percentage)), reset }
+  return windowRing(num(w.used_percentage), reset, num(data.codex.updated))
 }
 
 function agBucket(prefix, match) {
@@ -590,7 +614,7 @@ function buildExtraProvider(k) {
 }
 
 const PROVIDERS = {
-  claude:      { name: "Claude",     short: "Cl", color: CLAY,       sym: "asterisk",                    say: SAY.claude.medium, inline: SAY.claude.lock, has: c5.pct != null || c7.pct != null, rings: [["5h", c5], [i18n("7天", "7d"), c7]] },
+  claude:      { name: "Claude",     short: "Cl", color: CLAY,       sym: "asterisk",                    say: SAY.claude.medium, inline: SAY.claude.lock, has: [c5, c7].some(w => w.pct != null || w.reset != null), rings: [["5h", c5], [i18n("7天", "7d"), c7]] },
   gemini:      { name: "AG Gemini",  short: "Ge", color: BLUE,       sym: "sparkle",                     say: SAY.gemini.medium, inline: SAY.gemini.lock, has: g5.pct != null || gw.pct != null, rings: [["5h", g5], [i18n("周", "Week"), gw]] },
   ag3p:        { name: "AG Claude/GPT", short: "CG", color: PURPLE,     sym: "sparkles",                    say: "", inline: "", has: !!(a5 || aw), rings: (a5 || aw) ? [["5h", a5], [i18n("周", "Week"), aw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
   codex:       { name: "Codex",      short: "Cx", color: SILVER,     sym: CODE,                          say: SAY.codex.medium, inline: SAY.codex.lock, has: !!(x5 || xw), rings: (x5 || xw) ? [["5h", x5], [i18n("周", "Week"), xw]].filter(r => r[1]) : [["5h", NONE], [i18n("周", "Week"), NONE]] },
@@ -652,8 +676,9 @@ if (!config.runsInWidget && prefs.__showDetail) {
     const lines = []
     pv.rings.forEach(r => {
       const p = r[1].valueText ? r[1].valueText : (r[1].pct == null ? i18n("暂无", "No data") : i18n(`剩 ${Math.round(r[1].pct)}%`, `${Math.round(r[1].pct)}% left`))
-      const cd = countdown(r[1].reset)
-      lines.push(i18n(`• ${r[0]}：${p}\n  重置：${formatExactReset(r[1].reset)}${cd ? "（" + cd + "）" : ""}`, `• ${r[0]}: ${p}\n  Resets: ${formatExactReset(r[1].reset)}${cd ? " (in " + cd + ")" : ""}`))
+      const cd = r[1].note || countdown(r[1].reset)
+      const isAhead = r[1].reset != null && r[1].reset > now
+      lines.push(i18n(`• ${r[0]}：${p}\n  重置：${formatExactReset(r[1].reset)}${cd ? "（" + cd + "）" : ""}`, `• ${r[0]}: ${p}\n  Resets: ${formatExactReset(r[1].reset)}${cd ? (isAhead ? " (in " : " (") + cd + ")" : ""}`))
     })
     if (ins.accounts && ins.accounts.length >= 2) {
       lines.push(i18n(`\n【多账号明细（共 ${ins.accounts.length} 个号）】`, `\n[Accounts (${ins.accounts.length})]`))
@@ -702,7 +727,7 @@ if (showPhone) groups.push({ name: "iPhone", color: GREEN, isDevice: true, sym: 
 order.forEach(k => {
   const pv = PROVIDERS[k]
   groups.push({ name: pv.name, color: pv.color, isDevice: false, sym: pv.sym, accountCount: pv.accountCount || 1,
-    rings: pv.rings.map(r => ({ label: r[0], sym: pv.sym, pct: r[1].pct, reset: r[1].reset, valueText: r[1].valueText || null })) })
+    rings: pv.rings.map(r => ({ label: r[0], sym: pv.sym, pct: r[1].pct, reset: r[1].reset, note: r[1].note || null, valueText: r[1].valueText || null })) })
 })
 // 底部欢迎语和锁屏文字行：只说显示出来的那几家
 const TALK = ["gemini", "claude", "codex"].filter(k => order.includes(k))
@@ -813,7 +838,7 @@ rows.forEach((rowGroups, rIdx) => {
       centeredText(col, p1.valueText || (p1.pct == null ? "—" : `${Math.round(p1.pct)}%`), Font.semiboldRoundedSystemFont(many ? 12 : 13), Color.white())
       const titleTxt = (g.accountCount && g.accountCount > 1) ? `${g.name} ×${g.accountCount}` : g.name
       centeredText(col, titleTxt, Font.semiboldSystemFont(9.5), g.color)
-      let subTxt = g.isDevice ? p1.label : (countdown(p1.reset) || " ")
+      let subTxt = g.isDevice ? p1.label : (p1.note || countdown(p1.reset) || " ")
       let subCol = new Color("#ffffff", 0.45)
       if (!g.isDevice && p2) {
         subTxt = p2.label + (IS_ZH ? "" : " ") + (p2.pct == null ? "—" : `${Math.round(p2.pct)}%`)
@@ -861,7 +886,7 @@ rows.forEach((rowGroups, rIdx) => {
         ring.addSpacer()
 
         col.addSpacer(twoRows && !isLarge ? 2 : 4)
-        const cd = countdown(it.reset)
+        const cd = it.note || countdown(it.reset)
         centeredText(col, it.valueText || (it.pct == null ? "—" : `${Math.round(it.pct)}%`), Font.semiboldRoundedSystemFont(many ? 11.5 : 13), Color.white())
         centeredText(col, it.label, Font.mediumSystemFont(9), new Color("#ffffff", 0.62))
         centeredText(col, (many ? cd.replace("后", "") : cd) || " ", Font.systemFont(8), new Color("#ffffff", 0.42))

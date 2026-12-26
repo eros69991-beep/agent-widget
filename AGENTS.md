@@ -85,7 +85,7 @@
 | --- | --- | --- |
 | Mac 能不能编译 | `bash build.sh` | 只编译到 `build/`，不安装 |
 | iPhone 脚本语法 | `node --check ios/AgentUsage.js` | 要装 Node。没有输出就是通过 |
-| 自动测试 | `python3 -m unittest discover -s tests -v` | 用编的假数据，不联网，不碰真实的 `~/.agent-widget`。最后一行是 `OK` 就是通过。Claude Code 插件的测试要装 Node，没装会跳过；Swift 的测试只在 Mac 上跑 |
+| 自动测试 | `python3 -m unittest discover -s tests -v` | 用编的假数据，不联网，不碰真实的 `~/.agent-widget`。最后一行是 `OK` 就是通过。Claude Code 插件和 iPhone 的测试要装 Node，Android 的要装 Java，没装会跳过，CI 上不会；Swift 的测试只在 Mac 上跑 |
 | Windows 能不能编译 | 推送后看仓库的 Actions 页 | CI 用 `windows/install.ps1` 同样的参数编译。改了那边的参数，`.github/workflows/ci.yml` 也要改 |
 
 不要把安装脚本当测试跑：
@@ -99,4 +99,5 @@
 - `ios/AgentUsage.js` 必须是一个文件，用户要整段复制
 - 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改
 - Claude 什么时候查接口，Mac 在 `scripts/claude_schedule.py`，Windows 在 `windows/ClaudeSchedule.cs`，改一边要改另一边
+- 额度窗口还剩多少，四个端各写了一份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`。改规则时先改 `tests/quota_window_cases.tsv`，四份一起改
 - 拆分 Swift 文件时，`build.sh` 里的编译清单也要改

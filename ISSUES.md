@@ -40,7 +40,7 @@
 ### L16 查不到额度时显示假的 100%
 - 现象：Claude 一直查不到，过了重置时间，圆环和菜单栏显示 100%，看着像额度是满的
 - 原因：`Sources/main.swift` 的 `claudeRing` 认为过了重置时间就是满的，不管数据有多旧。Mac 上有 5 处，Windows、iPhone、Android 和 `scripts/analyzer.py` 写法相同
-- 状态：进行中。Mac 已改：过了重置时间 30 分钟还没有新数字，就显示"—"和多久前更新的，规则在 `Sources/QuotaWindow.swift`，`tests/test_quota_window.py` 有测。还差 Windows、iPhone、Android，以及 `analyzer.py`（多账号的圆环用它算的数，改之前还可能是假的 100%）
+- 状态：四个端已改，等 `scripts/analyzer.py`（多账号的圆环用它算的数，改之前还可能是假的 100%；它正在拆分，拆完再改）。规则统一：过了重置时间 30 分钟还没有新数字，就显示"—"和多久前更新的。四个端的测试都读 `tests/quota_window_cases.tsv`。数字没变时，也至少每 15 分钟同步一次更新时间，不然手机会误以为数据很旧。iPhone 和 Android 还没在真机上看过
 
 ### L17 Claude 额度经常查不到
 - 现象：接口一直返回 429，数字停在几天前

@@ -275,6 +275,15 @@ namespace AgentWidget
             return m + I18n.L("分后", "m");
         }
 
+        public static string UpdatedAgo(double? t)
+        {
+            if (t == null) return "";
+            int m = (int)Math.Max(0, Now() - t.Value) / 60;
+            if (m >= 48 * 60) return I18n.L((m / 1440) + "天前更新", (m / 1440) + "d ago");
+            if (m >= 60) return I18n.L((m / 60) + "小时前更新", (m / 60) + "h ago");
+            return I18n.L(m + "分钟前更新", m + "m ago");
+        }
+
         public static string FormatExactReset(double? t)
         {
             if (t == null) return I18n.L("暂无重置时间", "No reset time yet");
@@ -365,7 +374,20 @@ namespace AgentWidget
             return r;
         }
 
-        // 同步一份到 iCloud 云盘（装了 iCloud for Windows 才有这个文件夹），给 iPhone 小组件用。只在数据变化时写
+        // 手机要靠更新时间判断数字旧不旧，所以数字没变，也至少每 15 分钟同步一次；再勤就白白占用 iCloud
+        const double SyncTimeEvery = 900;
+
+        static bool HasNewerTime(object old, Dictionary<string, object> now)
+        {
+            foreach (var kv in now)
+            {
+                double? time = Json.Num(Json.Get(kv.Value, "updated"));
+                if (time != null && time.Value - (Json.Num(Json.Get(Json.Get(old, kv.Key), "updated")) ?? 0) >= SyncTimeEvery) return true;
+            }
+            return false;
+        }
+
+        // 同步一份到 iCloud 云盘（装了 iCloud for Windows 才有这个文件夹），给 iPhone 小组件用
         //   iCloud 云盘\AgentWidget\                       iPhone 上用 Scriptable 的“文件书签”指向这里
         //   iCloud 云盘\iCloud~dk~simonbs~Scriptable\     Scriptable 自己的文件夹（有就顺便写一份）
         public static void SyncICloud()
@@ -396,7 +418,7 @@ namespace AgentWidget
                     try
                     {
                         var old = Json.Parse(File.ReadAllText(target, Encoding.UTF8));
-                        if (Json.Stringify(Strip(old), true) == Json.Stringify(Strip(combined), true)) continue;
+                        if (Json.Stringify(Strip(old), true) == Json.Stringify(Strip(combined), true) && !HasNewerTime(old, combined)) continue;
                     }
                     catch { }
                     WriteAtomic(target, Json.Stringify(combined, false));
@@ -1083,14 +1105,20 @@ namespace AgentWidget
             return v >= 100 ? (sym + ((int)Math.Round(v)).ToString()) : (sym + v.ToString("0.0", CultureInfo.InvariantCulture));
         }
 
+        // 一个窗口的圆环：太久没查到新数字时，百分比是 null，下面的小字写多久前更新的
+        static Ring WindowRing(string id, string label, string icon, Color color, double used, double? reset, double? updated)
+        {
+            double? pct = QuotaWindow.Remaining(used, reset, updated, Util.Now());
+            return new Ring(id, label, icon, pct, color, pct == null ? Util.UpdatedAgo(updated) : Util.Countdown(reset), reset);
+        }
+
         static Ring WinRing(Dictionary<string, object> d, string key, string id, string label, string icon, Color col)
         {
             var w = Json.Get(d, key);
             double? used = Json.Num(Json.Get(w, "used_percentage"));
             if (used == null) return null;
             double? reset = Json.Num(Json.Get(w, "resets_at"));
-            double pct = (reset != null && reset.Value < Util.Now()) ? 100 : Math.Max(0, Math.Min(100, 100 - used.Value));
-            return new Ring(id, label, icon, pct, col, Util.Countdown(reset), reset);
+            return WindowRing(id, label, icon, col, used.Value, reset, Json.Num(Json.Get(d, "updated")));
         }
 
         static List<Ring> ExtraProviderRings(string id, string icon, Color col)
@@ -1208,9 +1236,8 @@ namespace AgentWidget
             var w = Json.Get(c, key);
             double? reset = Json.Num(Json.Get(w, "resets_at"));
             double? used = Json.Num(Json.Get(w, "used_percentage"));
-            double? pct = null;
-            if (used != null) pct = (reset ?? double.MaxValue) < Util.Now() ? 100 : Math.Max(0, 100 - used.Value);
-            return new Ring("c-" + key, label, "claude", pct, Clay, Util.Countdown(reset), reset);
+            if (used == null) return new Ring("c-" + key, label, "claude", null, Clay, Util.Countdown(reset), reset);
+            return WindowRing("c-" + key, label, "claude", Clay, used.Value, reset, Json.Num(Json.Get(c, "updated")));
         }
 
         static Ring AgBucketRing(Dictionary<string, object> g, string prefix, string[] match, string label, string id, string icon, Color color)
@@ -1242,8 +1269,7 @@ namespace AgentWidget
             double? used = Json.Num(Json.Get(w, "used_percentage"));
             if (used == null) return null;
             double? reset = Json.Num(Json.Get(w, "resets_at"));
-            double pct = (reset ?? double.MaxValue) < Util.Now() ? 100 : Math.Max(0, 100 - used.Value);
-            return new Ring("x-" + key, label, "codex", pct, CodexSilver, Util.Countdown(reset), reset);
+            return WindowRing("x-" + key, label, "codex", CodexSilver, used.Value, reset, Json.Num(Json.Get(x, "updated")));
         }
 
         public static List<ProviderGroup> BuildGroups()
@@ -1296,7 +1322,7 @@ namespace AgentWidget
                 new object[] { "openrouter", "OpenRouter", "openrouter", OpenrouterAmber },
             };
             var has = new Dictionary<string, bool>();
-            has["claude"] = claude.Any(r => r.Pct != null);
+            has["claude"] = claude.Any(r => r.Pct != null || r.ResetAt != null);   // 数字太旧变成“—”时，圆环要留着
             has["gemini"] = gemini.Any(r => r.Pct != null);
             has["ag3p"] = ag3pReal.Count > 0;
             has["codex"] = codexReal.Count > 0;
@@ -1992,7 +2018,7 @@ namespace AgentWidget
                 else
                 {
                     string rst = Util.FormatExactReset(r.ResetAt);
-                    string cd = string.IsNullOrEmpty(r.Sub) ? "" : (I18n.L("（", " (in ") + r.Sub + I18n.L("）", ")"));
+                    string cd = string.IsNullOrEmpty(r.Sub) ? "" : (I18n.L("（", (r.ResetAt ?? 0) > Util.Now() ? " (in " : " (") + r.Sub + I18n.L("）", ")"));
                     sb.AppendLine("• " + r.Label + I18n.L("：", ": ") + p);
                     sb.AppendLine(I18n.L("  重置时间：", "  Resets: ") + rst + cd);
                 }

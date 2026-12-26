@@ -254,7 +254,7 @@ public class MainActivity extends Activity {
         for (DataStore.RingItem r : grp.rings) {
             String p = (r.valueText != null && !r.valueText.isEmpty()) ? r.valueText : (r.pct == null ? I18n.t("暂无数据", "No data yet") : (I18n.t("剩 ", "") + Math.round(r.pct) + "%"));
             String rst = DataStore.formatExactReset(r.resetAt);
-            String cd = r.sub.isEmpty() ? "" : (I18n.t("（", " (in ") + r.sub + I18n.t("）", ")"));
+            String cd = r.sub.isEmpty() ? "" : (I18n.t("（", r.resetAt != null && r.resetAt > System.currentTimeMillis() / 1000.0 ? " (in " : " (") + r.sub + I18n.t("）", ")"));
             sb.append("• ").append(r.label).append(I18n.t("：", ": ")).append(p).append("\n");
             sb.append(I18n.t("  重置：", "  Resets: ")).append(rst).append(cd).append("\n");
         }

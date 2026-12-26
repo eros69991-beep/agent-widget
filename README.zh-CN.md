@@ -416,6 +416,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `scripts/collector.py` | 保存状态栏和 Claude Code 插件送来的额度 |
 | `claude-mod/` | Claude Code 插件，每轮回复后把额度交给小组件 |
 | `windows/ClaudeSchedule.cs` | Windows 版：决定什么时候该查 Claude 的接口 |
+| `windows/QuotaWindow.cs` | Windows 版：算额度窗口还剩多少，太久没查到就算不知道 |
 | `windows/ClaudeQuota.cs` | Windows 版：保存 Claude 额度，接收插件送来的数字 |
 | `windows/AgentWidget.cs` | Windows 版（C# 5，支持全部平台与多账号显示） |
 | `ios/AgentUsage.js` | iPhone 小组件（Scriptable 脚本，支持全部平台与多账号显示） |

@@ -216,6 +216,14 @@ public class DataStore {
         return m + I18n.t("分后", "m");
     }
 
+    private static String updatedAgo(Double epochSec) {
+        if (epochSec == null) return "";
+        long m = (long) (Math.max(0.0, System.currentTimeMillis() / 1000.0 - epochSec) / 60);
+        if (m >= 48 * 60) return I18n.t((m / 1440) + "天前更新", (m / 1440) + "d ago");
+        if (m >= 60) return I18n.t((m / 60) + "小时前更新", (m / 60) + "h ago");
+        return I18n.t(m + "分钟前更新", m + "m ago");
+    }
+
     public static String formatExactReset(Double epochSec) {
         if (epochSec == null) return I18n.t("暂无重置时间", "No reset time yet");
         long ms = (long) (epochSec * 1000.0);
@@ -266,6 +274,13 @@ public class DataStore {
         return null;
     }
 
+    /** 一个窗口的圆环：太久没查到新数字时，百分比是 null，下面的小字写多久前更新的。data 是这一家的数据，里面有更新时间 */
+    private static RingItem buildWindowRing(String id, String label, String icon, int color, double used, Double reset, JSONObject data) {
+        Double updated = data.has("updated") && !data.isNull("updated") ? (Double) data.optDouble("updated") : null;
+        Double pct = QuotaWindow.remaining(used, reset, updated, System.currentTimeMillis() / 1000.0);
+        return new RingItem(id, label, icon, pct, color, pct == null ? updatedAgo(updated) : countdown(reset), reset);
+    }
+
     private static RingItem buildClaudeRing(JSONObject c, String key, String label) {
         if (c == null) return new RingItem("c-" + key, label, "claude", null, COLOR_CLAY, "", null);
         JSONObject w = c.optJSONObject(key);
@@ -275,9 +290,7 @@ public class DataStore {
         double used = w.optDouble("used_percentage", Double.NaN);
         if (Double.isNaN(used)) return new RingItem("c-" + key, label, "claude", null, COLOR_CLAY, "", null);
         Double reset = w.has("resets_at") && !w.isNull("resets_at") ? w.optDouble("resets_at") : null;
-        double now = System.currentTimeMillis() / 1000.0;
-        double pct = (reset != null && now > reset) ? 100.0 : Math.max(0.0, 100.0 - used);
-        return new RingItem("c-" + key, label, "claude", pct, COLOR_CLAY, countdown(reset), reset);
+        return buildWindowRing("c-" + key, label, "claude", COLOR_CLAY, used, reset, c);
     }
 
     private static RingItem buildCodexRing(JSONObject x, String key, String label) {
@@ -287,9 +300,7 @@ public class DataStore {
         double used = w.optDouble("used_percentage", Double.NaN);
         if (Double.isNaN(used)) return null;
         Double reset = w.has("resets_at") && !w.isNull("resets_at") ? w.optDouble("resets_at") : null;
-        double now = System.currentTimeMillis() / 1000.0;
-        double pct = (reset != null && now > reset) ? 100.0 : Math.max(0.0, 100.0 - used);
-        return new RingItem("x-" + key, label, "codex", pct, COLOR_SILVER, countdown(reset), reset);
+        return buildWindowRing("x-" + key, label, "codex", COLOR_SILVER, used, reset, x);
     }
 
     private static RingItem buildAgBucketRing(JSONObject g, String prefix, String[] match, String label, String id, String icon, int color) {
@@ -387,7 +398,8 @@ public class DataStore {
             codexRings.add(new RingItem("x-weekly", I18n.t("周", "Week"), "codex", null, COLOR_SILVER, "", null));
         }
 
-        boolean hasClaude = claudeRings.get(0).pct != null || claudeRings.get(1).pct != null;
+        boolean hasClaude = false;
+        for (RingItem r : claudeRings) if (r.pct != null || r.resetAt != null) hasClaude = true;   // 数字太旧变成"—"时，圆环要留着
         boolean hasGemini = geminiRings.get(0).pct != null || geminiRings.get(1).pct != null;
         boolean hasAg3p = !ag3pReal.isEmpty();
         boolean hasCodex = !codexReal.isEmpty();
@@ -516,9 +528,7 @@ public class DataStore {
         double used = w.optDouble("used_percentage", Double.NaN);
         if (Double.isNaN(used)) return null;
         Double reset = w.has("resets_at") && !w.isNull("resets_at") ? w.optDouble("resets_at") : null;
-        double now = System.currentTimeMillis() / 1000.0;
-        double pct = (reset != null && now > reset) ? 100.0 : Math.max(0.0, Math.min(100.0, 100.0 - used));
-        return new RingItem(id, label, icon, pct, color, countdown(reset), reset);
+        return buildWindowRing(id, label, icon, color, used, reset, d);
     }
 
     private static List<RingItem> buildExtraRings(JSONObject d, String id, String icon, int col) {

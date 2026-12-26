@@ -6,6 +6,7 @@ ACC_DIR = os.path.join(DATA_DIR, "acc_data")
 ICLOUD_DIR = os.path.expanduser("~/Library/Mobile Documents/iCloud~dk~simonbs~Scriptable/Documents")
 # 普通 iCloud 云盘里的 AgentWidget 文件夹：手机上用 Scriptable 的“文件书签”指向它，比依赖 Scriptable 专属文件夹更可靠
 CLOUDDOCS_DIR = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDocs/AgentWidget")
+SYNC_TIME_EVERY = 900
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(ACC_DIR, exist_ok=True)
 
@@ -90,11 +91,21 @@ def _strip(o):
     return o
 
 
+def _has_newer_time(old, new):
+    """手机要靠更新时间判断数字旧不旧，所以数字没变，也至少每 SYNC_TIME_EVERY 秒同步一次；再勤就白白占用 iCloud。"""
+    for key, d in new.items():
+        before = old.get(key) if isinstance(old.get(key), dict) else {}
+        if isinstance(d, dict) and (d.get("updated") or 0) - (before.get("updated") or 0) >= SYNC_TIME_EVERY:
+            return True
+    return False
+
+
 def _write_if_changed(folder, combined):
     target = os.path.join(folder, "agent-usage.json")
     try:
         with open(target) as f:
-            if _strip(json.load(f)) == _strip(combined):
+            old = json.load(f)
+            if _strip(old) == _strip(combined) and not _has_newer_time(old, combined):
                 return
     except Exception:
         pass
@@ -105,7 +116,7 @@ def _write_if_changed(folder, combined):
 
 
 def sync_icloud():
-    """同步一份到 iCloud 云盘，给 iPhone / Android 小组件用。只在数据变化时写。"""
+    """同步一份到 iCloud 云盘，给 iPhone / Android 小组件用。数据变了马上写，没变就隔一会儿写一次更新时间。"""
     combined = {
         "claude": load("claude.json"),
         "gemini": load("gemini.json"),
