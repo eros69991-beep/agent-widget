@@ -57,12 +57,17 @@
 - 原因：`Sources/WebQuotaScripts.swift` 靠网页文字认数字，规则没有覆盖这些写法。真网页会不会这样写，未查明
 - 状态：待修。要先拿到真网页的文字再改，只有 GrokBot 有真账号可试
 
+### L22 设置窗口里的几处小问题
+- 现象：各家状态直接显示旧的百分比，过了重置时间也不变（和 L20 一样）；附加账号的下拉框里没有 Gemini App；删掉附加账号后，它的网页登录数据和命令行账号的文件夹还留在电脑上
+- 原因：`Sources/ProvidersSettingsModel.swift` 里没有用 L16 的规则，删除时也没清这两样（看代码得出，还没复现）
+- 状态：待修
+
 ## 灵动岛
 
 ### L3 鼠标路过就展开
-- 现象：鼠标只是经过，灵动岛也会展开
-- 原因：碰到就展开，没有停留时间（看代码得出，还没复现）
-- 状态：待修
+- 现象：鼠标只是经过，灵动岛也会展开。每次展开还会查一次 Claude，白白用掉每小时的次数（L17）
+- 原因：碰到就展开，没有停留时间
+- 状态：已修。停够 0.3 秒才展开，中途离开就重新算；点一下可以立刻展开。判断在 `Sources/IslandHover.swift`，`tests/test_island_hover.py` 有测
 
 ### L4 收起后又弹开
 - 现象：刚收起，马上又展开
@@ -109,17 +114,16 @@
 - 状态：进行中。`scripts/common.py` 的 `log_error` 会写 `errors.log`，先用在 `scripts/fetcher.py` 没料到的错误上，其余的待处理
 
 ### L10 文件太大
-- 现象：7 个代码文件超过 800 行，其中任务助手的两个先不动，iPhone 的一个例外
+- 现象：6 个代码文件超过 800 行，其中任务助手的两个先不动，iPhone 的一个例外
 - 原因：功能一直往同一个文件里加
-- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测。剩下的主要是设置窗口，下一步单独搬出去
+- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
 
 | 文件 | 行数 | |
 | --- | --- | --- |
-| `Sources/main.swift` | 2463 | |
+| `Sources/main.swift` | 2480 | |
 | `windows/AgentWidget.cs` | 2276 | |
 | `scripts/fetcher.py` | 1878 | |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
-| `Sources/MuseLogin.swift` | 1031 | 主要是设置窗口 |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
 | `ios/AgentUsage.js` | 1018 | 例外，不拆 |
 
