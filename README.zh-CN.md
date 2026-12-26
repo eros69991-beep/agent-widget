@@ -383,7 +383,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | MiniMax、智谱 GLM、DeepSeek、硅基流动、OpenRouter、GrokBot（Key） | 你贴的 Key | `providers_auth.json` | 各家官方 API |
 
 - 你贴的 Key 存在 `~/.agent-widget/providers_auth.json`，多账号清单存在 `~/.agent-widget/accounts.json`。这两个文件只有你自己的系统用户能读（权限 `0600`），**不会同步到 iCloud**。
-- 查到的额度存在 `.agent-widget` 文件夹里（Mac 在 `~/.agent-widget`，Windows 在 `%USERPROFILE%\.agent-widget`），并同步一份到 iCloud 云盘的 `AgentWidget` 文件夹给手机用。同步过去的**只有额度数字**，没有任何登录信息。
+- 查到的额度存在 `.agent-widget` 文件夹里（Mac 在 `~/.agent-widget`，Windows 在 `%USERPROFILE%\.agent-widget`），并同步一份到 iCloud 云盘的 `AgentWidget` 文件夹给手机用。同步过去的**只有额度和用量统计**，没有登录信息和项目名，附加账号的备注名也会换成“账号 2”“账号 3”。
 - **iPhone 手机直连**：
   - 登录是在 Scriptable 自带的网页里，直接打开 ChatGPT、Claude 的官方网站，账号密码由你自己输入，脚本拿不到。
   - **Codex**：为了让小组件在后台刷新，会把 ChatGPT 网页的访问令牌存进**这台 iPhone 的钥匙串**（只在本机，不同步、不发给其他地方），只用来向 `chatgpt.com` 查额度。菜单里选“关闭手机直连”会删除它。

@@ -153,6 +153,34 @@ def _write_if_changed(folder, combined):
     shutil.move(tmp, target)
 
 
+def without_names(insights):
+    """同步出去的文件可能被放到公开链接上，所以去掉项目名，账号的备注名换成"账号 2"。Mac 自己看的 insights.json 不变。"""
+    if not isinstance(insights, dict) or not isinstance(insights.get("providers"), dict):
+        return {}
+    providers = {}
+    for name, p in insights["providers"].items():
+        if not isinstance(p, dict):
+            continue
+        p = {k: v for k, v in p.items() if k != "projects"}
+        accounts = [a for a in p.get("accounts") or [] if isinstance(a, dict)]
+        extras = [a.get("id") for a in accounts if a.get("id") != "default"]
+        best = p.get("best_account")
+        if "accounts" in p:
+            p["accounts"] = [_numbered(a, extras) for a in accounts]
+        if isinstance(best, dict):
+            p["best_account"] = _numbered(best, extras)
+        providers[name] = p
+    return {**insights, "providers": providers}
+
+
+def _numbered(account, extras):
+    if account.get("id") == "default":
+        return account
+    # 主号算第 1 个，附加账号从 2 开始
+    number = extras.index(account.get("id")) + 2 if account.get("id") in extras else ""
+    return {**account, "label": loc(f"账号 {number}", f"Account {number}").strip()}
+
+
 def sync_icloud():
     """同步一份到 iCloud 云盘，给 iPhone / Android 小组件用。数据变了马上写，没变就隔一会儿写一次更新时间。"""
     combined = {
@@ -173,7 +201,7 @@ def sync_icloud():
         "windsurf": load("windsurf.json"),
         "trae": load("trae.json"),
         "siliconflow": load("siliconflow.json"),
-        "insights": load("insights.json"),
+        "insights": without_names(load("insights.json")),
     }
     targets = []
     if os.path.isdir(ICLOUD_DIR):
