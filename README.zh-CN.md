@@ -410,6 +410,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/WidgetTypes.swift` | 数据类型、颜色、文字格式、记住的位置 |
 | `Sources/OpenWindows.swift` | 打开登录、设置和任务助手窗口 |
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛、停得够不够久 |
+| `Sources/ErrorLog.swift` | 保存文件、启动程序失败时往 `errors.log` 记一行 |
 | `Sources/IslandScreenPlan.swift` | 没有屏幕时灵动岛先等着，屏幕回来再显示 |
 | `Sources/MenuBarTip.swift` | 拼菜单栏图标的提示文字 |
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |

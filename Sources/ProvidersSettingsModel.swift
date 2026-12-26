@@ -173,8 +173,7 @@ final class ProvidersSettingsModel: ObservableObject {
             do {
                 try FileManager.default.createDirectory(atPath: cdir, withIntermediateDirectories: true)
             } catch {
-                let ns = error as NSError
-                logProblem("save", "accounts_dir \(ns.domain) \(ns.code)", in: dataDir)
+                logFailure("save", "accounts_dir", error, in: dataDir)
             }
         }
         let item = ExtraAccountItem(
@@ -211,8 +210,7 @@ final class ProvidersSettingsModel: ObservableObject {
             do {
                 try FileManager.default.createDirectory(atPath: acc.configDir, withIntermediateDirectories: true)
             } catch {
-                let ns = error as NSError
-                logProblem("save", "accounts_dir \(ns.domain) \(ns.code)", in: dataDir)
+                logFailure("save", "accounts_dir", error, in: dataDir)
             }
             let cmd: String
             if acc.provider == "claude" {
@@ -229,8 +227,7 @@ final class ProvidersSettingsModel: ObservableObject {
             do {
                 try p.run()
             } catch {
-                let ns = error as NSError
-                logProblem("run", "osascript \(ns.domain) \(ns.code)", in: dataDir)
+                logFailure("run", "osascript", error, in: dataDir)
             }
         } else if acc.kind == "web" {
             let flagMap: [String: String] = [

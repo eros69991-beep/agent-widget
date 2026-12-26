@@ -118,7 +118,10 @@ final class WidgetModel: ObservableObject {
     private func readJSON(_ name: String) -> [String: Any]? {
         let url = storageDir.appendingPathComponent(name)
         guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        // 这个文件是用户手写的，写错了要能查到；其他文件坏了，scripts/common.py 的 load 会记
+        if object == nil, name == "config.json" { logProblem(name, "unreadable file", in: storageDir) }
+        return object
     }
 
     private func battery() -> (Double?, Bool) {

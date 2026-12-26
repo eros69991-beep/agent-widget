@@ -100,5 +100,6 @@
 - `ios/AgentUsage.js` 必须是一个文件，用户要整段复制
 - 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改，`tests/test_install_scripts.py` 会检查
 - Claude 什么时候查接口，Mac 在 `scripts/claude_schedule.py`，Windows 在 `windows/ClaudeSchedule.cs`，改一边要改另一边
+- 往 `errors.log` 写一行的代码有三份：`scripts/common.py` 的 `log_problem`、`Sources/ErrorLog.swift`、`windows/ErrorLog.cs`，格式要一样。只能写错误类型和编号，不能写错误内容，里面可能有令牌、账号和文件夹名
 - 额度窗口还剩多少，一共写了五份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`、`scripts/analyzer_metrics.py` 的 `remaining_percent`。改规则时先改 `tests/quota_window_cases.tsv`，五份一起改。直接给"还剩多少"的几家（Antigravity、WorkBuddy 等）用同一批文件里的另一个函数，情况表是 `tests/quota_left_cases.tsv`
 - 拆分 Swift 文件时，`build.sh` 里的编译清单也要改

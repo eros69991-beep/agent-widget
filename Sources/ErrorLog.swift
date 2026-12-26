@@ -1,4 +1,4 @@
-// 把保存文件、启动外部程序时的失败记进 errors.log，格式与 scripts/common.py 的 log_problem 完全一致。
+// 保存文件、启动外部程序失败时，往 errors.log 记一行。格式和 scripts/common.py 的 log_problem 一样，两边写同一个文件。
 import Foundation
 
 let errorLogFileName = "errors.log"
@@ -14,35 +14,12 @@ private func formatErrorLogTime(_ date: Date = Date()) -> String {
     return f.string(from: date)
 }
 
-private func splitLinesPreservingContent(_ text: String) -> [String] {
-    guard !text.isEmpty else { return [] }
-    var s = text
-    if s.hasSuffix("\r\n") {
-        s.removeLast(2)
-    } else if s.hasSuffix("\n") || s.hasSuffix("\r") {
-        s.removeLast()
-    }
-    if s.isEmpty && text.count <= 2 { return [""] }
-    return s.split(separator: "\n", omittingEmptySubsequences: false).map { line in
-        line.hasSuffix("\r") ? String(line.dropLast()) : String(line)
-    }
-}
-
-private func errorTag(_ error: Error) -> String {
-    let ns = error as NSError
-    return "\(ns.domain) \(ns.code)"
-}
-
 /// 往 dir/errors.log 记一行：本地时间 + who + what。
 /// 同一个问题（时间后面的内容相同）只留一行、更新时间并放到最后，最多保留 200 行；日志写不了时静默忽略，绝不闪退。
 func logProblem(_ who: String, _ what: String, in dir: URL) {
     let path = dir.appendingPathComponent(errorLogFileName)
-    var lines: [String]
-    if let text = try? String(contentsOf: path, encoding: .utf8) {
-        lines = splitLinesPreservingContent(text)
-    } else {
-        lines = []
-    }
+    let old = (try? String(contentsOf: path, encoding: .utf8)) ?? ""   // 第一次记，还没有这个文件
+    var lines = old.split(separator: "\n").map(String.init)
     let problem = " \(who) \(what)"
     lines.removeAll { line in
         line.count >= errorLogTimeLength && String(line.dropFirst(errorLogTimeLength)) == problem
@@ -55,6 +32,12 @@ func logProblem(_ who: String, _ what: String, in dir: URL) {
     // 日志目录本身建不了或 errors.log 写不了（如磁盘满、只读、被同名目录占了）时不能再抛错影响主流程
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     try? Data(payload.utf8).write(to: path)
+}
+
+/// 只留错误类型和编号：错误内容里可能有文件夹名和账号
+func logFailure(_ who: String, _ name: String, _ error: Error, in dir: URL) {
+    let e = error as NSError
+    logProblem(who, "\(name) \(e.domain) \(e.code)", in: dir)
 }
 
 /// 建目录、校验并序列化 JSON、原子写入；ownerOnly 为 true 时设 0600 权限。
@@ -76,26 +59,26 @@ func saveJSON(
     do {
         data = try JSONSerialization.data(withJSONObject: obj, options: options)
     } catch {
-        logProblem("save", "\(name) \(errorTag(error))", in: dir)
+        logFailure("save", name, error, in: dir)
         return false
     }
     do {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
     } catch {
-        logProblem("save", "\(name) \(errorTag(error))", in: dir)
+        logFailure("save", name, error, in: dir)
         return false
     }
     do {
         try data.write(to: url, options: .atomic)
     } catch {
-        logProblem("save", "\(name) \(errorTag(error))", in: dir)
+        logFailure("save", name, error, in: dir)
         return false
     }
     if ownerOnly {
         do {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {
-            logProblem("save", "\(name) \(errorTag(error))", in: dir)
+            logFailure("save", name, error, in: dir)
             return false
         }
     }
@@ -108,7 +91,7 @@ func runAndWait(_ p: Process, name: String, logIn dir: URL) -> Bool {
     do {
         try p.run()
     } catch {
-        logProblem("run", "\(name) \(errorTag(error))", in: dir)
+        logFailure("run", name, error, in: dir)
         return false
     }
     p.waitUntilExit()
