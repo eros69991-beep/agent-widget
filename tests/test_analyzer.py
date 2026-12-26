@@ -14,6 +14,7 @@ from unittest import mock
 from parser_case import NOW
 
 import analyzer
+import analyzer_accounts
 import analyzer_metrics
 import common
 
@@ -807,6 +808,76 @@ class StaleQuotaTest(TempHome):
                     float(used), number(reset, NOW), number(updated, NOW), NOW)
                 self.assertEqual(actual, number(expected))
 
+    def test_same_rule_for_what_is_left(self):
+        path = os.path.join(os.path.dirname(FIXTURES_DIR), "quota_left_cases.tsv")
+        with open(path, encoding="utf-8") as fh:
+            rows = [line.rstrip("\n").split("\t") for line in fh if line.strip() and not line.startswith("#")]
+        self.assertGreaterEqual(len(rows), 13)
+        for name, left, reset, updated, expected in rows:
+            with self.subTest(name):
+                at = lambda text: None if text == "-" else NOW + float(text)  # noqa: E731
+                actual = analyzer_metrics.left_percent(float(left), at(reset), at(updated), NOW)
+                self.assertEqual(actual, None if expected == "-" else float(expected))
+
+    def left(self, prov, updated, reset, pct=41.0, **extra):
+        """只给了剩余的几家。"""
+        if prov in ("gemini", "ag3p"):
+            key = {"gemini": "gemini", "ag3p": "3p"}[prov]
+            bucket = {"remaining_fraction": pct / 100, "reset_epoch": reset}
+            return {"updated": updated, "quota": {f"{key}-5h": bucket, f"{key}-weekly": dict(bucket)}}
+        return {"updated": updated, "remaining_pct": pct, "resets_at": reset, **extra}
+
+    def test_only_what_is_left_is_given(self):
+        texts = {"workbuddy": ({"remaining_credits": 123}, "123分"), "trae": ({"remaining_requests": 45}, "45次")}
+        for prov in ("gemini", "ag3p", "cursor", "windsurf", "trae", "grokbot", "workbuddy"):
+            extra, text = texts.get(prov, ({}, ""))
+            for what, updated, reset, pct, value in (
+                    ("还没重置", NOW - DAY, NOW + HOUR, 41.0, text), ("重置后查到过", NOW - 60, NOW - HOUR, 41.0, text),
+                    ("刚重置", NOW - HOUR, NOW - 60, 100.0, ""), ("过期太久", NOW - DAY, NOW - HOUR, None, "—"),
+                    ("没有重置时间", NOW - DAY, None, 41.0, text)):
+                with self.subTest(prov, what=what):
+                    entry = analyzer_accounts._acc_entry(prov, self.left(prov, updated, reset, **extra), "a", "A", NOW)
+                    self.assertEqual((entry["primary_pct"], entry["value_text"]), (pct, value))
+                    self.assertEqual(entry.get("stale", False), pct is None)
+
+    def test_only_credits_or_requests(self):
+        for prov, extra, text in (("workbuddy", {"remaining_credits": 123}, "123分"), ("trae", {"remaining_requests": 45}, "45次")):
+            for updated, reset, expected in ((NOW - DAY, NOW + HOUR, text), (NOW - HOUR, NOW - 60, ""), (NOW - DAY, NOW - HOUR, "—")):
+                with self.subTest(prov, expected=expected):
+                    d = {"updated": updated, "resets_at": reset, **extra}
+                    entry = analyzer_accounts._acc_entry(prov, d, "a", "A", NOW)
+                    self.assertEqual((entry["value_text"], entry.get("stale", False)), (expected, expected == "—"))
+                    if not expected:
+                        self.assertEqual(entry["primary_pct"], 100.0)
+
+    def test_antigravity_first_window_expired_second_known(self):
+        d = self.left("gemini", NOW - DAY, NOW - HOUR)
+        d["quota"]["gemini-weekly"]["reset_epoch"] = NOW + DAY
+        entry = analyzer_accounts._acc_entry("gemini", d, "a", "A", NOW)
+        self.assertEqual((entry["primary_pct"], entry["secondary_pct"], entry["value_text"]), (None, 41.0, "—"))
+
+    def test_antigravity_without_a_number(self):
+        d = {"updated": NOW - DAY, "quota": {"gemini-5h": {"reset_epoch": NOW - HOUR}}}
+        self.assertIsNone(analyzer_accounts._acc_entry("gemini", d, "a", "A", NOW))
+
+    def test_antigravity_only_weekly(self):
+        for reset, expected in ((NOW - HOUR, (None, None, "—")), (NOW - 60, (None, 100.0, "")), (NOW + DAY, (None, 41.0, ""))):
+            d = self.left("gemini", NOW - DAY, reset)
+            del d["quota"]["gemini-5h"]
+            entry = analyzer_accounts._acc_entry("gemini", d, "a", "A", NOW)
+            self.assertEqual((entry["primary_pct"], entry["secondary_pct"], entry["value_text"]), expected)
+
+    def test_tips_skip_services_that_only_give_what_is_left(self):
+        low = {"updated": NOW, "five_hour": {"used_percentage": 95, "resets_at": NOW + HOUR}}
+        for prov in ("gemini", "workbuddy", "grokbot", "cursor", "windsurf", "trae"):
+            with self.subTest(prov):
+                old = self.left(prov, NOW - DAY, NOW - HOUR, pct=90.0)
+                tip = self.build("claude", low, others={prov: old})["claude"]["tips"][0]
+                self.assertIn("复杂任务先暂停", tip)
+                tip = self.build("claude", low, others={prov: {**old, "updated": NOW}})["claude"]["tips"][0]
+                self.assertIn("剩 90%", tip)
+                os.remove(os.path.join(self.data_dir, prov + ".json"))
+
     def test_stale_account_shows_a_dash(self):
         stale = (NOW - DAY, NOW - HOUR)
         fresh = (NOW - 60, NOW + HOUR)
@@ -881,7 +952,10 @@ class StaleQuotaTest(TempHome):
     def test_balance_and_unlimited_are_kept(self):
         trae = {**self.service("trae", NOW - DAY, NOW - HOUR), "remaining_requests": 155}
         got = self.build("trae", {}, trae)["trae"]["accounts"][0]
-        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "155次"))
+        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "—"))   # 次数是重置之前的，不能再用
+        trae = {**self.service("trae", NOW - DAY, NOW - HOUR), "balance": 12.5}
+        got = self.build("trae", {}, trae)["trae"]["accounts"][0]
+        self.assertEqual((got["primary_pct"], got["value_text"]), (None, "$12.50"))   # 钱不会到点重置
         muse = self.service("muse", NOW - DAY, NOW - HOUR)
         muse["usage"]["state"] = "UNLIMITED"
         got = self.build("muse", {}, muse)["muse"]["accounts"][0]

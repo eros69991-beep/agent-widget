@@ -162,6 +162,14 @@ final class WidgetModel: ObservableObject {
         return (pct, pct == nil ? updatedAgo(updated) : countdown(reset))
     }
 
+    /// 有的服务直接给"还剩多少"。重置之前的旧数字不能用，text（积分、次数）也一样
+    private func leftDisplay(_ left: Double, reset: Double?, updated: Double?, text: String? = nil) -> (pct: Double?, sub: String, text: String?) {
+        let now = nowProvider()
+        let pct = remainingPercent(left: left, resetAt: reset, updated: updated, now: now)
+        let isOld = isFromBeforeReset(resetAt: reset, updated: updated, now: now)
+        return (pct, pct == nil ? updatedAgo(updated) : countdown(reset), isOld ? nil : text)
+    }
+
     private func num(_ v: Any?) -> Double? {
         if let d = v as? Double { return d }
         if let i = v as? Int { return Double(i) }
@@ -202,9 +210,13 @@ final class WidgetModel: ObservableObject {
         let pct = num(b["remaining_fraction"]).map { $0 * 100 }
         var reset: Double? = num(b["reset_epoch"])
         if reset == nil, let s = b["reset_time"] as? String { reset = parseDate(s) }
-        if reset == nil, let sec = num(b["reset_in_seconds"]), let upd = num(d["updated"]) { reset = upd + sec }
-        if let r = reset, nowProvider() > r { reset = nil }
-        return Ring(id: id, label: label, fullLabel: "\(fullPrefix) \(label)", symbol: symbol, pct: pct, color: color, sub: countdown(reset), resetAt: reset)
+        let updated = num(d["updated"])
+        if reset == nil, let sec = num(b["reset_in_seconds"]), let updated { reset = updated + sec }
+        // 重置之后查到过：数字是真的，只是没给新的重置时间
+        if let r = reset, nowProvider() > r, pct == nil || !isFromBeforeReset(resetAt: r, updated: updated, now: nowProvider()) { reset = nil }
+        let shown = pct.map { leftDisplay($0, reset: reset, updated: updated) }
+        return Ring(id: id, label: label, fullLabel: "\(fullPrefix) \(label)", symbol: symbol, pct: shown?.pct, color: color,
+                    sub: shown?.sub ?? countdown(reset), resetAt: reset)
     }
 
     private func codexRing(_ key: String, label: String) -> Ring? {
@@ -310,12 +322,13 @@ final class WidgetModel: ObservableObject {
         guard rem != nil || pct != nil else { return [] }
         let finalPct = pct ?? ((rem != nil && tot != nil && tot! > 0) ? max(0, min(100, rem! / tot! * 100.0)) : nil)
         let vt: String? = (finalPct == nil && rem != nil) ? loc("\(Int(rem!.rounded()))分", "\(Int(rem!.rounded())) cr") : nil
-        var sub = countdown(reset)
-        if sub.isEmpty, let r = rem {
+        let shown = leftDisplay(finalPct ?? 100.0, reset: reset, updated: num(d["updated"]), text: vt)
+        var sub = shown.sub
+        if reset == nil, let r = rem {
             if let t = tot, t > 0 { sub = loc("剩\(Int(r))/\(Int(t))", "\(Int(r))/\(Int(t)) left") } else { sub = loc("剩\(Int(r))分", "\(Int(r)) cr left") }
         }
         return [Ring(id: "wb-main", label: loc("积分", "Credits"), fullLabel: loc("WorkBuddy 积分", "WorkBuddy Credits"), symbol: "briefcase.fill",
-                     pct: finalPct ?? 100.0, color: workbuddyGreen, sub: sub, resetAt: reset, valueText: vt)]
+                     pct: shown.pct, color: workbuddyGreen, sub: sub, resetAt: reset, valueText: shown.text)]
     }
 
     private func geminiAppRings() -> [Ring] {
@@ -332,8 +345,9 @@ final class WidgetModel: ObservableObject {
             list.append(w)
         } else if let pct = num(d["remaining_pct"]), num(d["balance"]) == nil {
             let reset = num(d["resets_at"])
+            let shown = leftDisplay(pct, reset: reset, updated: num(d["updated"]))
             list.append(Ring(id: "gb-week", label: loc("周池", "Weekly"), fullLabel: loc("GrokBot 周额度池", "GrokBot Weekly Pool"), symbol: "atom",
-                             pct: pct, color: grokGold, sub: countdown(reset), resetAt: reset))
+                             pct: shown.pct, color: grokGold, sub: shown.sub, resetAt: reset))
         }
         if let bal = num(d["balance"]) {
             let cur = (d["currency"] as? String) ?? "USD"
@@ -360,8 +374,9 @@ final class WidgetModel: ObservableObject {
             }
         } else if let pct = num(d["remaining_pct"]) {
             let reset = num(d["resets_at"])
+            let shown = leftDisplay(pct, reset: reset, updated: num(d["updated"]))
             list.append(Ring(id: "cur-plan", label: loc("月额", "Monthly"), fullLabel: loc("Cursor 套餐额度", "Cursor Plan"), symbol: "cursorarrow.rays",
-                             pct: pct, color: cursorTint, sub: countdown(reset), resetAt: reset))
+                             pct: shown.pct, color: cursorTint, sub: shown.sub, resetAt: reset))
         }
         if let od = d["on_demand"] as? [String: Any], (od["enabled"] as? Bool) == true,
            let usedU = num(od["used_usd"]) {
@@ -391,8 +406,9 @@ final class WidgetModel: ObservableObject {
         }
         if list.isEmpty, let pct = num(d["remaining_pct"]) {
             let reset = num(d["resets_at"])
+            let shown = leftDisplay(pct, reset: reset, updated: num(d["updated"]))
             list.append(Ring(id: "ws-main", label: loc("额度", "Quota"), fullLabel: loc("Windsurf 额度", "Windsurf Quota"), symbol: "wind",
-                             pct: pct, color: windsurfAqua, sub: countdown(reset), resetAt: reset))
+                             pct: shown.pct, color: windsurfAqua, sub: shown.sub, resetAt: reset))
         }
         if let bal = num(d["balance"]), bal > 0 {
             list.append(Ring(id: "ws-bal", label: loc("加量", "Top-up"), fullLabel: loc("Windsurf 余额", "Windsurf Balance"), symbol: "wind",
@@ -411,13 +427,15 @@ final class WidgetModel: ObservableObject {
             let tot = num(d["total_requests"])
             let pct = num(d["remaining_pct"]) ?? ((tot != nil && tot! > 0) ? max(0, min(100, rem / tot! * 100)) : 100)
             let reset = num(d["resets_at"])
-            let sub = reset != nil ? countdown(reset) : (tot != nil ? "/\(Int(tot!))" : loc("快请", "Fast"))
+            let shown = leftDisplay(pct, reset: reset, updated: num(d["updated"]), text: "\(Int(rem.rounded()))")
+            let sub = reset != nil ? shown.sub : (tot != nil ? "/\(Int(tot!))" : loc("快请", "Fast"))
             list.append(Ring(id: "tr-req", label: loc("快请", "Fast"), fullLabel: "Trae Fast Requests", symbol: "bolt.horizontal.fill",
-                             pct: pct, color: traeCoral, sub: sub, resetAt: reset, valueText: "\(Int(rem.rounded()))"))
+                             pct: shown.pct, color: traeCoral, sub: sub, resetAt: reset, valueText: shown.text))
         } else if let pct = num(d["remaining_pct"]) {
             let reset = num(d["resets_at"])
+            let shown = leftDisplay(pct, reset: reset, updated: num(d["updated"]))
             list.append(Ring(id: "tr-main", label: loc("月额", "Monthly"), fullLabel: loc("Trae 月度额度", "Trae Monthly"), symbol: "bolt.horizontal.fill",
-                             pct: pct, color: traeCoral, sub: countdown(reset), resetAt: reset))
+                             pct: shown.pct, color: traeCoral, sub: shown.sub, resetAt: reset))
         }
         if let bal = num(d["balance"]) {
             let cur = (d["currency"] as? String) ?? "USD"
@@ -576,7 +594,7 @@ final class WidgetModel: ObservableObject {
         let rows: [ProviderRow] = [
             row("claude",      "Claude",                       clay,            "asterisk",                    claudeRings,       hasData: claudeRings.contains { $0.hasQuota }),
             row("geminiapp",   "Gemini App",                   geminiAppOrchid, "text.bubble.fill",            geminiAppRings()),
-            row("gemini",      "AG Gemini",                    geminiBlue,      "sparkle",                     geminiRings,       hasData: geminiRings.contains { $0.pct != nil }),
+            row("gemini",      "AG Gemini",                    geminiBlue,      "sparkle",                     geminiRings,       hasData: geminiRings.contains { $0.hasQuota }),
             row("ag3p",        "AG Claude/GPT",                ag3pPurple,      "sparkles",                    ag3pRings,         hasData: !ag3pReal.isEmpty),
             row("codex",       "Codex",                        codexSilver,     codeSymbol,                    codexRings,        hasData: !codexReal.isEmpty),
             row("muse",        "Muse",                         museTeal,        museSymbol,                    museRingList,      hasData: museHasQuota || (museIns?.installed == true) || ((museIns?.turns7d ?? 0) > 0)),
@@ -601,6 +619,7 @@ final class WidgetModel: ObservableObject {
             has[item.id] = item.hasData
         }
         // 多账号汇总：角标显示 ×N，桌面主环自动展示「余量最足」的那个账号
+        let insightsUpdated = num(readJSON("insights.json")?["updated"])
         for (pid, ins) in loadedInsights {
             guard var g = providerGroups[pid], !ins.accounts.isEmpty else { continue }
             let cnt = max(1, ins.accountCount)
@@ -608,15 +627,23 @@ final class WidgetModel: ObservableObject {
             if let best = ins.bestAccount {
                 has[pid] = true
                 if best.id != "default" || g.rings.isEmpty || g.rings.allSatisfy({ $0.pct == nil }) {
+                    var bestPct = best.primaryPct
+                    var bestSub = best.resetAt != nil ? countdown(best.resetAt) : best.label
+                    // 有文字的（钱、不限、积分）照旧显示：汇总里分不出哪些会重置
+                    if best.valueText.isEmpty, best.resetAt != nil, let left = bestPct {
+                        let shown = leftDisplay(left, reset: best.resetAt, updated: insightsUpdated)
+                        bestPct = shown.pct
+                        bestSub = shown.sub
+                    }
                     var promoted: [Ring] = []
                     promoted.append(Ring(
                         id: "\(pid)-best-1",
                         label: best.primaryLabel,
                         fullLabel: loc("\(g.name)（\(best.label)）", "\(g.name) (\(best.label))"),
                         symbol: g.symbol,
-                        pct: best.primaryPct,
+                        pct: bestPct,
                         color: g.color,
-                        sub: best.resetAt != nil ? countdown(best.resetAt) : best.label,
+                        sub: bestSub,
                         resetAt: best.resetAt,
                         valueText: best.valueText.isEmpty ? nil : best.valueText
                     ))

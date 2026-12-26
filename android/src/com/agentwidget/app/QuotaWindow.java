@@ -17,4 +17,16 @@ public final class QuotaWindow {
         if (now - resetAt <= RESET_GRACE) return 100.0;
         return null;
     }
+
+    /** 数字是不是重置之前查到的：重置过了，之后又没再查到。这时旧的剩余、积分、次数都不能再用。 */
+    public static boolean isFromBeforeReset(Double resetAt, Double updated, double now) {
+        return resetAt != null && now > resetAt && (updated == null || updated <= resetAt);
+    }
+
+    /** 有的服务直接给"还剩多少"。重置之后查到过，数字就是真的，照原样用（情况表 tests/quota_left_cases.tsv）。 */
+    public static Double left(double left, Double resetAt, Double updated, double now) {
+        if (!isFromBeforeReset(resetAt, updated, now)) return left;
+        if (now - resetAt <= RESET_GRACE) return 100.0;
+        return null;
+    }
 }

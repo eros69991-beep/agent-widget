@@ -404,7 +404,11 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 
 | 位置 | 内容 |
 | --- | --- |
-| `Sources/main.swift` | Mac 小组件界面（桌面 / 灵动岛 / 菜单栏弹窗 / 多账号角标与详情） |
+| `Sources/main.swift` | Mac 小组件的启动入口，管桌面、灵动岛和菜单栏三种显示方式 |
+| `Sources/WidgetModel.swift` | 读各家额度数据，决定画哪些圆环 |
+| `Sources/WidgetViews.swift`、`ProviderDetailView.swift`、`IslandView.swift` | 界面：桌面圆环和菜单栏弹窗、点图标看的详情、灵动岛 |
+| `Sources/WidgetTypes.swift` | 数据类型、颜色、文字格式、记住的位置 |
+| `Sources/OpenWindows.swift` | 打开登录、设置和任务助手窗口 |
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛、停得够不够久 |
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
 | `Sources/RingPick.swift` | 挑出要画的圆环，和菜单栏、灵动岛收起时显示的那一个 |
@@ -416,9 +420,11 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/GeminiAppLoginHook.swift`、`CursorLoginHook.swift`、`MuseLoginHook.swift` | 这三家登录时的特殊流程 |
 | `Sources/WebQuotaScripts.swift` | 在登录网页里读额度文字的脚本 |
 | `Sources/WebQuotaParsers.swift` | 把网页读到的数字算成额度 |
-| `Sources/AppLang.swift` | 前台助手的中英文切换 |
+| `Sources/AppLang.swift` | 中英文切换，小组件和前台助手共用 |
 | `Sources/Orchestrator.swift` | Mac 省额度任务助手的界面（Claude / AGY / Codex） |
-| `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
+| `scripts/fetcher.py` | Mac 查额度：先查谁、多久查一次、出错怎么办 |
+| `scripts/fetch_local.py`、`fetch_keys.py`、`fetch_web.py`、`fetch_accounts.py` | 各家怎么查：读电脑上的登录、填 API Key、登录网页、附加账号 |
+| `scripts/fetch_common.py` | 几家共用的小函数 |
 | `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |
 | `scripts/analyzer.py` | 汇总各家额度和本地消耗，生成 `insights.json` |
 | `scripts/analyzer_metrics.py` | 算还剩多少、近期消耗速度 |
@@ -431,7 +437,10 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `windows/ClaudeSchedule.cs` | Windows 版：决定什么时候该查 Claude 的接口 |
 | `windows/QuotaWindow.cs` | Windows 版：算额度窗口还剩多少，太久没查到就算不知道 |
 | `windows/ClaudeQuota.cs` | Windows 版：保存 Claude 额度，接收插件送来的数字 |
-| `windows/AgentWidget.cs` | Windows 版（C# 5，支持全部平台与多账号显示） |
+| `windows/AgentWidget.cs` | Windows 版（C# 5）的启动入口，和下面几个文件一起编译 |
+| `windows/WidgetForm.cs`、`Renderer.cs` | Windows 版：桌面窗口、画图 |
+| `windows/Fetcher.cs`、`QuotaModel.cs` | Windows 版：查各家额度、决定画哪些圆环 |
+| `windows/Store.cs`、`Json.cs` | Windows 版：数据文件和共用工具、读写 JSON |
 | `ios/AgentUsage.js` | iPhone 小组件（Scriptable 脚本，支持全部平台与多账号显示） |
 | `android/` | Android 原生小组件项目（`bash android/build.sh` 直出 APK） |
 

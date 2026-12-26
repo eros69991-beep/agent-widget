@@ -19,5 +19,18 @@ namespace AgentWidget
             // 重置之后一直没查到，时间短就先当作满的，时间长了就不能再猜
             return now - resetAt.Value <= ResetGrace ? 100 : (double?)null;
         }
+
+        // 数字是不是重置之前查到的：重置过了，之后又没再查到。这时旧的剩余、积分、次数都不能再用
+        public static bool IsFromBeforeReset(double? resetAt, double? updated, double now)
+        {
+            return resetAt != null && now > resetAt.Value && (updated ?? 0) <= resetAt.Value;
+        }
+
+        // 有的服务直接给“还剩多少”。重置之后查到过，数字就是真的，照原样用（情况表 tests/quota_left_cases.tsv）
+        public static double? Left(double left, double? resetAt, double? updated, double now)
+        {
+            if (!IsFromBeforeReset(resetAt, updated, now)) return left;
+            return now - resetAt.Value <= ResetGrace ? 100 : (double?)null;
+        }
     }
 }

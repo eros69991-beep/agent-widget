@@ -30,6 +30,7 @@ from analyzer_metrics import (
     _iso_to_epoch,
     _num,
     _q_bucket,
+    _total_pct,
     _win_pct,
     recent_drop,
     record_history,
@@ -128,10 +129,10 @@ def build_insights():
     c7_p, c7_r = _win_pct(claude_d.get("seven_day"), claude_d.get("updated"), now)
 
     q = gemini_d.get("quota") or {}
-    g5_p, g5_r = _q_bucket(q, "gemini", ("5h", "five"))
-    gw_p, gw_r = _q_bucket(q, "gemini", ("week", "7d"))
-    a5_p, a5_r = _q_bucket(q, "3p", ("5h", "five"))
-    aw_p, aw_r = _q_bucket(q, "3p", ("week", "7d"))
+    g5_p, g5_r = _q_bucket(q, "gemini", ("5h", "five"), gemini_d.get("updated"), now)
+    gw_p, gw_r = _q_bucket(q, "gemini", ("week", "7d"), gemini_d.get("updated"), now)
+    a5_p, a5_r = _q_bucket(q, "3p", ("5h", "five"), gemini_d.get("updated"), now)
+    aw_p, aw_r = _q_bucket(q, "3p", ("week", "7d"), gemini_d.get("updated"), now)
 
     x5_p, x5_r = _win_pct(codex_d.get("five_hour"), codex_d.get("updated"), now)
     xw_p, xw_r = _win_pct(codex_d.get("weekly"), codex_d.get("updated"), now)
@@ -163,32 +164,27 @@ def build_insights():
 
     or_p = _num(openrouter_d.get("remaining_pct"))
 
-    wb_p = _num(workbuddy_d.get("remaining_pct"))
-    wb_r = _num(workbuddy_d.get("resets_at"))
+    wb_p, wb_r = _total_pct(workbuddy_d, now)
 
     gb_p, gb_r = _win_pct(grokbot_d.get("weekly"), grokbot_d.get("updated"), now)
     if gb_p is None and gb_r is None:
-        gb_p = _num(grokbot_d.get("remaining_pct"))
-        gb_r = _num(grokbot_d.get("resets_at"))
+        gb_p, gb_r = _total_pct(grokbot_d, now)
 
     ga5_p, ga5_r = _win_pct(geminiapp_d.get("five_hour"), geminiapp_d.get("updated"), now)
     gaw_p, gaw_r = _win_pct(geminiapp_d.get("weekly"), geminiapp_d.get("updated"), now)
 
     cur_p, cur_r = _win_pct(cursor_d.get("monthly"), cursor_d.get("updated"), now)
     if cur_p is None and cur_r is None:
-        cur_p = _num(cursor_d.get("remaining_pct"))
-        cur_r = _num(cursor_d.get("resets_at"))
+        cur_p, cur_r = _total_pct(cursor_d, now)
 
     ws_d_p, ws_d_r = _win_pct(windsurf_d.get("daily"), windsurf_d.get("updated"), now)
     ws_w_p, ws_w_r = _win_pct(windsurf_d.get("weekly"), windsurf_d.get("updated"), now)
     if ws_d_p is None and ws_w_p is None and ws_d_r is None and ws_w_r is None:
-        ws_d_p = _num(windsurf_d.get("remaining_pct"))
-        ws_d_r = _num(windsurf_d.get("resets_at"))
+        ws_d_p, ws_d_r = _total_pct(windsurf_d, now)
 
     tr_p, tr_r = _win_pct(trae_d.get("monthly"), trae_d.get("updated"), now)
     if tr_p is None and tr_r is None:
-        tr_p = _num(trae_d.get("remaining_pct"))
-        tr_r = _num(trae_d.get("resets_at"))
+        tr_p, tr_r = _total_pct(trae_d, now)
 
     sf_p = _num(siliconflow_d.get("remaining_pct"))
 

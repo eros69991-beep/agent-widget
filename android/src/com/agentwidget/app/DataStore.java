@@ -276,9 +276,22 @@ public class DataStore {
 
     /** 一个窗口的圆环：太久没查到新数字时，百分比是 null，下面的小字写多久前更新的。data 是这一家的数据，里面有更新时间 */
     private static RingItem buildWindowRing(String id, String label, String icon, int color, double used, Double reset, JSONObject data) {
-        Double updated = data.has("updated") && !data.isNull("updated") ? (Double) data.optDouble("updated") : null;
+        Double updated = updatedOf(data);
         Double pct = QuotaWindow.remaining(used, reset, updated, System.currentTimeMillis() / 1000.0);
         return new RingItem(id, label, icon, pct, color, pct == null ? updatedAgo(updated) : countdown(reset), reset);
+    }
+
+    /** 最近一次查到数据的时间，没有就是 null */
+    private static Double updatedOf(JSONObject data) {
+        return data != null && data.has("updated") && !data.isNull("updated") ? (Double) data.optDouble("updated") : null;
+    }
+
+    /** 有的服务直接给"还剩多少"。重置之前的旧数字不能用，text（积分、次数）也一样 */
+    private static RingItem buildLeftRing(String id, String label, String icon, int color, Double left, Double reset, Double updated, String text) {
+        double now = System.currentTimeMillis() / 1000.0;
+        Double pct = left == null ? null : QuotaWindow.left(left, reset, updated, now);
+        String sub = left != null && pct == null ? updatedAgo(updated) : countdown(reset);
+        return new RingItem(id, label, icon, pct, color, sub, reset, QuotaWindow.isFromBeforeReset(reset, updated, now) ? null : text);
     }
 
     private static RingItem buildClaudeRing(JSONObject c, String key, String label) {
@@ -307,7 +320,7 @@ public class DataStore {
         if (g == null) return null;
         JSONObject q = g.optJSONObject("quota");
         if (q == null) return null;
-        double updated = g.optDouble("updated", 0);
+        Double updated = updatedOf(g);
         List<String> keys = new ArrayList<>();
         Iterator<String> it = q.keys();
         while (it.hasNext()) keys.add(it.next());
@@ -334,10 +347,12 @@ public class DataStore {
         } else if (b.has("reset_time") && !b.isNull("reset_time")) {
             reset = parseIsoEpoch(b.optString("reset_time"));
         } else if (b.has("reset_in_seconds") && !b.isNull("reset_in_seconds")) {
-            reset = updated + b.optDouble("reset_in_seconds");
+            reset = (updated == null ? 0.0 : updated) + b.optDouble("reset_in_seconds");
         }
-        if (reset != null && (System.currentTimeMillis() / 1000.0) > reset) reset = null;
-        return new RingItem(id, label, icon, pct, color, countdown(reset), reset);
+        // 重置之后查到过：数字是真的，只是没给新的重置时间
+        double now = System.currentTimeMillis() / 1000.0;
+        if (reset != null && now > reset && (pct == null || !QuotaWindow.isFromBeforeReset(reset, updated, now))) reset = null;
+        return buildLeftRing(id, label, icon, color, pct, reset, updated, null);
     }
 
     private static ProviderGroup buildBatteryGroup(Context ctx) {
@@ -400,7 +415,8 @@ public class DataStore {
 
         boolean hasClaude = false;
         for (RingItem r : claudeRings) if (r.pct != null || r.resetAt != null) hasClaude = true;   // 数字太旧变成"—"时，圆环要留着
-        boolean hasGemini = geminiRings.get(0).pct != null || geminiRings.get(1).pct != null;
+        boolean hasGemini = false;
+        for (RingItem r : geminiRings) if (r.pct != null || r.resetAt != null) hasGemini = true;
         boolean hasAg3p = !ag3pReal.isEmpty();
         boolean hasCodex = !codexReal.isEmpty();
 
@@ -465,8 +481,13 @@ public class DataStore {
                         Double rst = best.has("reset_at") && !best.isNull("reset_at") ? best.optDouble("reset_at") : null;
                         String vt = best.optString("value_text", "");
                         String pl = best.optString("primary_label", I18n.t("额度", "Quota"));
-                        promoted.add(new RingItem(pid + "-b1", pl, grp.icon, pp, grp.color,
-                                rst != null ? countdown(rst) : best.optString("label", ""), rst, vt.isEmpty() ? null : vt));
+                        // 有文字的（钱、不限、积分）照旧显示：汇总里分不出哪些会重置
+                        if (vt.isEmpty() && rst != null) {
+                            promoted.add(buildLeftRing(pid + "-b1", pl, grp.icon, grp.color, pp, rst, updatedOf(insRoot), null));
+                        } else {
+                            promoted.add(new RingItem(pid + "-b1", pl, grp.icon, pp, grp.color,
+                                    rst != null ? countdown(rst) : best.optString("label", ""), rst, vt.isEmpty() ? null : vt));
+                        }
                         if (best.has("secondary_pct") && !best.isNull("secondary_pct")) {
                             String sl = best.optString("secondary_label", "");
                             if (!sl.isEmpty()) {
@@ -553,7 +574,7 @@ public class DataStore {
                 RingItem m = buildWinRing(d, "monthly", "cur-plan", I18n.t("月额", "Monthly"), icon, col);
                 if (m != null) list.add(m);
                 else if (d.has("remaining_pct") && !d.isNull("remaining_pct")) {
-                    list.add(new RingItem("cur-plan", I18n.t("月额", "Monthly"), icon, d.optDouble("remaining_pct"), col, countdown(rst), rst));
+                    list.add(buildLeftRing("cur-plan", I18n.t("月额", "Monthly"), icon, col, d.optDouble("remaining_pct"), rst, updatedOf(d), null));
                 }
             }
             JSONObject od = d.optJSONObject("on_demand");
@@ -571,7 +592,7 @@ public class DataStore {
             if (wk != null) list.add(wk);
             if (list.isEmpty() && d.has("remaining_pct") && !d.isNull("remaining_pct")) {
                 Double rst = d.has("resets_at") && !d.isNull("resets_at") ? d.optDouble("resets_at") : null;
-                list.add(new RingItem("ws-main", I18n.t("额度", "Quota"), icon, d.optDouble("remaining_pct"), col, countdown(rst), rst));
+                list.add(buildLeftRing("ws-main", I18n.t("额度", "Quota"), icon, col, d.optDouble("remaining_pct"), rst, updatedOf(d), null));
             }
         } else if ("trae".equals(id)) {
             Double rst = d.has("resets_at") && !d.isNull("resets_at") ? d.optDouble("resets_at") : null;
@@ -581,9 +602,9 @@ public class DataStore {
                 double rem = d.optDouble("remaining_requests");
                 double tot = d.optDouble("total_requests", 0);
                 double pct = d.has("remaining_pct") && !d.isNull("remaining_pct") ? d.optDouble("remaining_pct") : (tot > 0 ? Math.max(0, Math.min(100, rem / tot * 100)) : 100);
-                list.add(new RingItem("tr-req", I18n.t("快请", "Fast"), icon, pct, col, countdown(rst), rst, String.valueOf(Math.round(rem))));
+                list.add(buildLeftRing("tr-req", I18n.t("快请", "Fast"), icon, col, pct, rst, updatedOf(d), String.valueOf(Math.round(rem))));
             } else if (d.has("remaining_pct") && !d.isNull("remaining_pct")) {
-                list.add(new RingItem("tr-m", I18n.t("月额", "Monthly"), icon, d.optDouble("remaining_pct"), col, countdown(rst), rst));
+                list.add(buildLeftRing("tr-m", I18n.t("月额", "Monthly"), icon, col, d.optDouble("remaining_pct"), rst, updatedOf(d), null));
             }
             if (d.has("balance") && !d.isNull("balance")) {
                 list.add(new RingItem("tr-bal", list.isEmpty() ? I18n.t("余额", "Balance") : I18n.t("额度", "Quota"), icon, d.optDouble("remaining_pct", 100.0), col, I18n.t("月余额", "Monthly balance"), rst, fmtMoney(d.optDouble("balance"), d.optString("currency", "USD"))));
@@ -593,7 +614,7 @@ public class DataStore {
             RingItem wk = buildWinRing(d, "weekly", "gb-wk", I18n.t("周池", "Weekly"), icon, col);
             if (wk != null) list.add(wk);
             else if (d.has("remaining_pct") && !d.isNull("remaining_pct") && !d.has("balance")) {
-                list.add(new RingItem("gb-wk", I18n.t("周池", "Weekly"), icon, d.optDouble("remaining_pct"), col, countdown(rst), rst));
+                list.add(buildLeftRing("gb-wk", I18n.t("周池", "Weekly"), icon, col, d.optDouble("remaining_pct"), rst, updatedOf(d), null));
             }
             if (d.has("balance") && !d.isNull("balance")) {
                 list.add(new RingItem("gb-bal", list.isEmpty() ? I18n.t("余额", "Balance") : I18n.t("加量", "Top-up"), icon, d.optDouble("remaining_pct", 100.0), col, "Additional", null, fmtMoney(d.optDouble("balance"), d.optString("currency", "USD"))));
@@ -602,7 +623,7 @@ public class DataStore {
             if (d.has("remaining_credits") || d.has("remaining_pct")) {
                 Double rst = d.has("resets_at") && !d.isNull("resets_at") ? d.optDouble("resets_at") : null;
                 String vt = d.has("remaining_credits") && !d.isNull("remaining_credits") ? String.valueOf(Math.round(d.optDouble("remaining_credits"))) : null;
-                list.add(new RingItem("wb-main", I18n.t("积分", "Credits"), icon, d.optDouble("remaining_pct", 100.0), col, countdown(rst), rst, vt));
+                list.add(buildLeftRing("wb-main", I18n.t("积分", "Credits"), icon, col, d.optDouble("remaining_pct", 100.0), rst, updatedOf(d), vt));
             }
         } else if ("kimi".equals(id) || "minimax".equals(id) || "glm".equals(id)) {
             RingItem w5 = buildWinRing(d, "five_hour", id + "-5h", "5h", icon, col);
