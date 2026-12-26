@@ -179,3 +179,8 @@
 - 现象：README 说只同步额度数字，但 `agent-usage.json` 里还有 Claude Code 用得最多的 3 个项目文件夹名，以及附加账号的备注名。文件在用户自己的 iCloud 里，但有人会为了给 Android 同步，把它放成公开链接
 - 原因：`scripts/common.py` 的 `sync_icloud()` 把 Mac 自己看的 `insights.json` 原样同步出去
 - 状态：已修。同步前去掉项目名，附加账号写成"账号 2""账号 3"，手机上也这样显示；Mac 上照旧。`tests/test_sync_names.py` 有测，手机上没看过
+
+### L28 接口让请求跳到别的网址时，令牌会一起发过去
+- 现象：用假令牌和本机的假服务器试出来的，跳转后的网址收到了令牌和 Cookie。要官方接口自己出问题才会碰到，没有真的发生过
+- 原因：Mac 的查询脚本用 Python 的 `urllib` 发请求，它跟着跳转走时会带上全部请求头
+- 状态：已修。只跟同一家的跳转，跳到别家就停下，`errors.log` 里记 `http 302`。规则装在 `scripts/fetch_common.py` 里，所有脚本的请求都会用上，`tests/test_redirect.py` 有测。Mac 登录窗口、Windows 和 Android 的请求遇到跳转会怎样，还没试过

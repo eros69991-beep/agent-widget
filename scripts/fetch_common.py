@@ -1,5 +1,5 @@
 """几家共用的小函数：打印调试信息、换算时间和数字、读 API Key 配置、发网络请求、读钥匙串。"""
-import datetime, json, os, re, subprocess, sys, urllib.error, urllib.request
+import datetime, json, os, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
 
 from common import load
 
@@ -69,6 +69,30 @@ def _providers_auth():
 def _p_cfg(name):
     c = _providers_auth().get(name)
     return c if isinstance(c, dict) else {}
+
+
+def _same_site(old, new):
+    """跳转以后还算不算同一家：协议和端口不变，域名相同、只差 www，或者是它下面的子域名。"""
+    a, b = urllib.parse.urlsplit(old), urllib.parse.urlsplit(new)
+    try:
+        if (a.scheme, a.port) != (b.scheme, b.port):
+            return False
+    except ValueError:   # 端口写得不对
+        return False
+    was, now = (a.hostname or ""), (b.hostname or "")
+    return bool(was) and (now == was or now.endswith("." + was) or was == "www." + now)
+
+
+class _StayOnSite(urllib.request.HTTPRedirectHandler):
+    """urllib 跟着跳转走时，会把令牌和 Cookie 一起发给新网址。跳到别家就停下，当成没查到。"""
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _same_site(req.full_url, newurl):
+            raise urllib.error.HTTPError(req.full_url, code, "redirected to another site", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+# 装进 urlopen 本身，几个 fetch_*.py 里的请求都会用上，以后新加的也不会漏
+urllib.request.install_opener(urllib.request.build_opener(_StayOnSite))
 
 
 def _http_json(url, headers=None, timeout=10, method="GET", body=None):
