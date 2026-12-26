@@ -313,6 +313,12 @@ Uninstalling on a computer removes the widget, its login item, the Claude Code p
 
 ---
 
+## Thanks
+
+- [@LinShanify](https://github.com/LinShanify) opened this project's first pull request ([#1](https://github.com/eros69991-beep/agent-widget/pull/1)). Some Claude accounts return no 5-hour limit, which left the ring, the menu bar and the Dynamic Island stuck on "—". They found the problem and fixed it.
+
+---
+
 ## License
 
 MIT. Free to use; just keep the credit. Made by Kai.

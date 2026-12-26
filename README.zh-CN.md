@@ -430,6 +430,10 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `ios/AgentUsage.js` | iPhone 小组件（Scriptable 脚本，支持全部平台与多账号显示） |
 | `android/` | Android 原生小组件项目（`bash android/build.sh` 直出 APK） |
 
+## 感谢
+
+- [@LinShanify](https://github.com/LinShanify)：给这个项目提了第一个 PR（[#1](https://github.com/eros69991-beep/agent-widget/pull/1)）。有的 Claude 账号查不到 5 小时额度，圆环、菜单栏和灵动岛会一直显示“—”，是他发现并修好的
+
 ## 许可
 
 MIT，随便用，保留署名即可。作者：Kai
