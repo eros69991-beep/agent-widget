@@ -1,0 +1,4544 @@
+{
+  "en" : {
+    "all_empty" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 82,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d",
+              "id" : "c-seven_day",
+              "label" : "7d",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini Weekly",
+              "id" : "g-week",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex Weekly",
+              "id" : "x-weekly",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "all_empty_no_battery" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d",
+              "id" : "c-seven_day",
+              "label" : "7d",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini Weekly",
+              "id" : "g-week",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex Weekly",
+              "id" : "x-weekly",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "c-five_hour",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "all_present" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Charging",
+              "pct" : 65,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "bolt.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "bolt.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : 67.5,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d",
+              "id" : "c-seven_day",
+              "label" : "7d",
+              "pct" : 51.75,
+              "resetAt" : 1767009600,
+              "sub" : "3d 0h",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.5,
+            0.85999999999999999,
+            1
+          ],
+          "id" : "geminiapp",
+          "isDevice" : false,
+          "name" : "Gemini App",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.5,
+                0.85999999999999999,
+                1
+              ],
+              "fullLabel" : "Gemini App 5h",
+              "id" : "ga-5h",
+              "label" : "5h",
+              "pct" : 85,
+              "resetAt" : 1766759400,
+              "sub" : "2h 30m",
+              "symbol" : "text.bubble.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.5,
+                0.85999999999999999,
+                1
+              ],
+              "fullLabel" : "Gemini App Weekly",
+              "id" : "ga-week",
+              "label" : "Week",
+              "pct" : 65,
+              "resetAt" : 1766923200,
+              "sub" : "2d 0h",
+              "symbol" : "text.bubble.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "text.bubble.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : 72,
+              "resetAt" : 1766755800,
+              "sub" : "1h 30m",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini Week",
+              "id" : "g-week",
+              "label" : "Week",
+              "pct" : 85,
+              "resetAt" : 1767096000,
+              "sub" : "4d 0h",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.62,
+            0.45000000000000001,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "ag3p",
+          "isDevice" : false,
+          "name" : "AG Claude\/GPT",
+          "rings" : [
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT 5h",
+              "id" : "a3-5h",
+              "label" : "5h",
+              "pct" : 60,
+              "resetAt" : 1766759220,
+              "sub" : "2h 27m",
+              "symbol" : "sparkles",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT Week",
+              "id" : "a3-week",
+              "label" : "Week",
+              "pct" : 90,
+              "resetAt" : 1767182400,
+              "sub" : "5d 0h",
+              "symbol" : "sparkles",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkles"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 80,
+              "resetAt" : 1766761200,
+              "sub" : "3h 0m",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex Week",
+              "id" : "x-weekly",
+              "label" : "Week",
+              "pct" : 45,
+              "resetAt" : 1767096000,
+              "sub" : "4d 0h",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse Quota",
+              "id" : "m-main",
+              "label" : "Quota",
+              "pct" : 60,
+              "resetAt" : 1766764800,
+              "sub" : "4h 0m",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse Top-up",
+              "id" : "m-topup",
+              "label" : "Top-up",
+              "pct" : 75,
+              "resetAt" : null,
+              "sub" : "75\/100",
+              "symbol" : "bolt.circle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.56000000000000005,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "cursor",
+          "isDevice" : false,
+          "name" : "Cursor",
+          "rings" : [
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor Plan",
+              "id" : "cur-plan",
+              "label" : "Monthly",
+              "pct" : 75,
+              "resetAt" : 1767614400,
+              "sub" : "10d 0h",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor On-Demand",
+              "id" : "cur-od",
+              "label" : "On-Demand",
+              "pct" : 76,
+              "resetAt" : null,
+              "sub" : "$12 used",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : "$38.0"
+            }
+          ],
+          "symbol" : "cursorarrow.rays"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.080000000000000002,
+            0.80000000000000004,
+            0.71999999999999997,
+            1
+          ],
+          "id" : "windsurf",
+          "isDevice" : false,
+          "name" : "Windsurf",
+          "rings" : [
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf Daily",
+              "id" : "ws-day",
+              "label" : "Daily",
+              "pct" : 90,
+              "resetAt" : 1766779200,
+              "sub" : "8h 0m",
+              "symbol" : "wind",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf Weekly",
+              "id" : "ws-week",
+              "label" : "Weekly",
+              "pct" : 55,
+              "resetAt" : 1767182400,
+              "sub" : "5d 0h",
+              "symbol" : "wind",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf Balance",
+              "id" : "ws-bal",
+              "label" : "Top-up",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "Extra",
+              "symbol" : "wind",
+              "valueText" : "$18.5"
+            }
+          ],
+          "symbol" : "wind"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.98999999999999999,
+            0.34000000000000002,
+            0.44,
+            1
+          ],
+          "id" : "trae",
+          "isDevice" : false,
+          "name" : "Trae",
+          "rings" : [
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae Monthly",
+              "id" : "tr-month",
+              "label" : "Monthly",
+              "pct" : 70,
+              "resetAt" : 1767355200,
+              "sub" : "7d 0h",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae Balance",
+              "id" : "tr-bal",
+              "label" : "Quota",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "Monthly balance",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : "$9.5"
+            }
+          ],
+          "symbol" : "bolt.horizontal.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.94999999999999996,
+            0.62,
+            0.25,
+            1
+          ],
+          "id" : "grokbot",
+          "isDevice" : false,
+          "name" : "GrokBot",
+          "rings" : [
+            {
+              "color" : [
+                0.94999999999999996,
+                0.62,
+                0.25,
+                1
+              ],
+              "fullLabel" : "GrokBot Weekly Pool",
+              "id" : "gb-week",
+              "label" : "Weekly",
+              "pct" : 78,
+              "resetAt" : 1767009600,
+              "sub" : "3d 0h",
+              "symbol" : "atom",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.94999999999999996,
+                0.62,
+                0.25,
+                1
+              ],
+              "fullLabel" : "GrokBot Balance",
+              "id" : "gb-bal",
+              "label" : "Top-up",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "Additional",
+              "symbol" : "atom",
+              "valueText" : "$14.0"
+            }
+          ],
+          "symbol" : "atom"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 82,
+              "resetAt" : 1766763000,
+              "sub" : "3h 30m",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi Weekly",
+              "id" : "k-w",
+              "label" : "Week",
+              "pct" : 67,
+              "resetAt" : 1767096000,
+              "sub" : "4d 0h",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.97999999999999998,
+            0.41999999999999998,
+            0.52000000000000002,
+            1
+          ],
+          "id" : "minimax",
+          "isDevice" : false,
+          "name" : "MiniMax",
+          "rings" : [
+            {
+              "color" : [
+                0.97999999999999998,
+                0.41999999999999998,
+                0.52000000000000002,
+                1
+              ],
+              "fullLabel" : "MiniMax 5h",
+              "id" : "mm-5h",
+              "label" : "5h",
+              "pct" : 60,
+              "resetAt" : null,
+              "sub" : "60\/100 left",
+              "symbol" : "waveform.circle.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.97999999999999998,
+                0.41999999999999998,
+                0.52000000000000002,
+                1
+              ],
+              "fullLabel" : "MiniMax Weekly",
+              "id" : "mm-w",
+              "label" : "Week",
+              "pct" : 50,
+              "resetAt" : 1767182400,
+              "sub" : "5d 0h",
+              "symbol" : "waveform.circle.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "waveform.circle.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.35999999999999999,
+            0.5,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "glm",
+          "isDevice" : false,
+          "name" : "Zhipu GLM",
+          "rings" : [
+            {
+              "color" : [
+                0.35999999999999999,
+                0.5,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "Zhipu GLM 5h",
+              "id" : "glm-5h",
+              "label" : "5h",
+              "pct" : 72,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "cube.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.35999999999999999,
+                0.5,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "Zhipu GLM 月",
+              "id" : "glm-sec",
+              "label" : "月",
+              "pct" : 38,
+              "resetAt" : 1768046400,
+              "sub" : "15d 0h",
+              "symbol" : "cube.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "cube.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.62,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "deepseek",
+          "isDevice" : false,
+          "name" : "DeepSeek",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.62,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "DeepSeek Balance",
+              "id" : "ds-bal",
+              "label" : "Balance",
+              "pct" : 80.5,
+              "resetAt" : null,
+              "sub" : "API Balance",
+              "symbol" : "magnifyingglass.circle.fill",
+              "valueText" : "¥128"
+            }
+          ],
+          "symbol" : "magnifyingglass.circle.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.57999999999999996,
+            0.44,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "siliconflow",
+          "isDevice" : false,
+          "name" : "SiliconFlow",
+          "rings" : [
+            {
+              "color" : [
+                0.57999999999999996,
+                0.44,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "SiliconFlow Balance",
+              "id" : "sf-bal",
+              "label" : "Balance",
+              "pct" : 84.599999999999994,
+              "resetAt" : null,
+              "sub" : "Balance",
+              "symbol" : "cpu.fill",
+              "valueText" : "¥42.3"
+            }
+          ],
+          "symbol" : "cpu.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.12,
+            0.78000000000000003,
+            0.56000000000000005,
+            1
+          ],
+          "id" : "workbuddy",
+          "isDevice" : false,
+          "name" : "WorkBuddy",
+          "rings" : [
+            {
+              "color" : [
+                0.12,
+                0.78000000000000003,
+                0.56000000000000005,
+                1
+              ],
+              "fullLabel" : "WorkBuddy Credits",
+              "id" : "wb-main",
+              "label" : "Credits",
+              "pct" : 64,
+              "resetAt" : 1766836800,
+              "sub" : "1d 0h",
+              "symbol" : "briefcase.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "briefcase.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.45000000000000001,
+            0.85999999999999999,
+            0.68000000000000005,
+            1
+          ],
+          "id" : "copilot",
+          "isDevice" : false,
+          "name" : "Copilot",
+          "rings" : [
+            {
+              "color" : [
+                0.45000000000000001,
+                0.85999999999999999,
+                0.68000000000000005,
+                1
+              ],
+              "fullLabel" : "Copilot Premium Requests",
+              "id" : "cp-prem",
+              "label" : "Premium",
+              "pct" : 64,
+              "resetAt" : 1768478400,
+              "sub" : "20d 0h",
+              "symbol" : "cpu",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.45000000000000001,
+                0.85999999999999999,
+                0.68000000000000005,
+                1
+              ],
+              "fullLabel" : "Copilot Chat",
+              "id" : "cp-chat",
+              "label" : "Chat",
+              "pct" : 88,
+              "resetAt" : 1768478400,
+              "sub" : "20d 0h",
+              "symbol" : "cpu",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "cpu"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.95999999999999996,
+            0.68000000000000005,
+            0.23999999999999999,
+            1
+          ],
+          "id" : "openrouter",
+          "isDevice" : false,
+          "name" : "OpenRouter",
+          "rings" : [
+            {
+              "color" : [
+                0.95999999999999996,
+                0.68000000000000005,
+                0.23999999999999999,
+                1
+              ],
+              "fullLabel" : "OpenRouter Balance",
+              "id" : "or-bal",
+              "label" : "Balance",
+              "pct" : 79.200000000000003,
+              "resetAt" : null,
+              "sub" : "Credits",
+              "symbol" : "arrow.triangle.branch",
+              "valueText" : "$23.8"
+            }
+          ],
+          "symbol" : "arrow.triangle.branch"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "ga-5h",
+        "ga-week",
+        "g-5h",
+        "g-week",
+        "a3-5h",
+        "a3-week",
+        "x-five_hour",
+        "x-weekly",
+        "m-main",
+        "m-topup",
+        "cur-plan",
+        "cur-od",
+        "ws-day",
+        "ws-week",
+        "ws-bal",
+        "tr-month",
+        "tr-bal",
+        "gb-week",
+        "gb-bal",
+        "k-5h",
+        "k-w",
+        "mm-5h",
+        "mm-w",
+        "glm-5h",
+        "glm-sec",
+        "ds-bal",
+        "sf-bal",
+        "wb-main",
+        "cp-prem",
+        "cp-chat",
+        "or-bal"
+      ]
+    },
+    "config_show_mac_only" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 70,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        }
+      ],
+      "ringIds" : [
+        "mac"
+      ]
+    },
+    "config_show_missing_data" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex Weekly",
+              "id" : "x-weekly",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "config_show_order_and_3p" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 88,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 76,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.62,
+            0.45000000000000001,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "ag3p",
+          "isDevice" : false,
+          "name" : "AG Claude\/GPT",
+          "rings" : [
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT 5h",
+              "id" : "a3-5h",
+              "label" : "5h",
+              "pct" : 55,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "sparkles",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkles"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 88,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "k-5h",
+        "a3-5h",
+        "x-five_hour"
+      ]
+    },
+    "expired_stale" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 85,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : 1766746800,
+              "sub" : "2h ago",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d",
+              "id" : "c-seven_day",
+              "label" : "7d",
+              "pct" : null,
+              "resetAt" : 1766745000,
+              "sub" : "2h ago",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : 1766745000,
+              "sub" : "3h ago",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex Week",
+              "id" : "x-weekly",
+              "label" : "Week",
+              "pct" : 100,
+              "resetAt" : 1766749800,
+              "sub" : "Reset",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse Quota",
+              "id" : "m-main",
+              "label" : "Quota",
+              "pct" : null,
+              "resetAt" : 1766746800,
+              "sub" : "2h ago",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "x-five_hour",
+        "x-weekly",
+        "m-main"
+      ]
+    },
+    "multi_account" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 90,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude (备用2)",
+              "id" : "claude-best-1",
+              "label" : "5h",
+              "pct" : 92.345699999999994,
+              "resetAt" : 1766761200,
+              "sub" : "3h 0m",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d (备用2)",
+              "id" : "claude-best-2",
+              "label" : "7d",
+              "pct" : 88.123400000000004,
+              "resetAt" : 1766761200,
+              "sub" : "备用2",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 3,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 85,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse",
+              "id" : "m-main",
+              "label" : "Not signed in",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "5 msgs\/7d",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.29999999999999999,
+            0.62,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "deepseek",
+          "isDevice" : false,
+          "name" : "DeepSeek",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.62,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "DeepSeek (工作号)",
+              "id" : "deepseek-best-1",
+              "label" : "余额",
+              "pct" : 70,
+              "resetAt" : null,
+              "sub" : "工作号",
+              "symbol" : "magnifyingglass.circle.fill",
+              "valueText" : "¥35.0"
+            }
+          ],
+          "symbol" : "magnifyingglass.circle.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "claude-best-1",
+        "claude-best-2",
+        "x-five_hour",
+        "m-main",
+        "deepseek-best-1"
+      ]
+    },
+    "multi_account_default_nil_primary" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 75,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude (主号)",
+              "id" : "claude-best-1",
+              "label" : "5h",
+              "pct" : 84.5,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d (主号)",
+              "id" : "claude-best-2",
+              "label" : "7d",
+              "pct" : 76.25,
+              "resetAt" : 1766757600,
+              "sub" : "主号",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "claude-best-1",
+        "claude-best-2"
+      ]
+    },
+    "partial_and_specials" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 80,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d",
+              "id" : "c-seven_day",
+              "label" : "7d",
+              "pct" : 77.5,
+              "resetAt" : 1766923200,
+              "sub" : "2d 0h",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : 66,
+              "resetAt" : 1766754000,
+              "sub" : "1h 0m",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini Weekly",
+              "id" : "g-week",
+              "label" : "Week",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse",
+              "id" : "m-main",
+              "label" : "Syncing",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "Sign in",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.56000000000000005,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "cursor",
+          "isDevice" : false,
+          "name" : "Cursor",
+          "rings" : [
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor Plan",
+              "id" : "cur-plan",
+              "label" : "Plan",
+              "pct" : 100,
+              "resetAt" : 1766836800,
+              "sub" : "1d 0h",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : "∞"
+            }
+          ],
+          "symbol" : "cursorarrow.rays"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.98999999999999999,
+            0.34000000000000002,
+            0.44,
+            1
+          ],
+          "id" : "trae",
+          "isDevice" : false,
+          "name" : "Trae",
+          "rings" : [
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae Fast Requests",
+              "id" : "tr-req",
+              "label" : "Fast",
+              "pct" : 30,
+              "resetAt" : null,
+              "sub" : "\/600",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : "180"
+            }
+          ],
+          "symbol" : "bolt.horizontal.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi Balance",
+              "id" : "k-bal",
+              "label" : "Balance",
+              "pct" : 71,
+              "resetAt" : null,
+              "sub" : "Moonshot",
+              "symbol" : "moon.stars.fill",
+              "valueText" : "¥35.5"
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.12,
+            0.78000000000000003,
+            0.56000000000000005,
+            1
+          ],
+          "id" : "workbuddy",
+          "isDevice" : false,
+          "name" : "WorkBuddy",
+          "rings" : [
+            {
+              "color" : [
+                0.12,
+                0.78000000000000003,
+                0.56000000000000005,
+                1
+              ],
+              "fullLabel" : "WorkBuddy Credits",
+              "id" : "wb-main",
+              "label" : "Credits",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "450 cr left",
+              "symbol" : "briefcase.fill",
+              "valueText" : "450 cr"
+            }
+          ],
+          "symbol" : "briefcase.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "m-main",
+        "cur-plan",
+        "tr-req",
+        "k-bal",
+        "wb-main"
+      ]
+    },
+    "reordering_blocks_reload" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac Battery",
+              "id" : "mac",
+              "label" : "Battery",
+              "pct" : 81,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : 70,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 90,
+              "resetAt" : 1766757600,
+              "sub" : "2h 0m",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "k-5h"
+      ]
+    }
+  },
+  "zh" : {
+    "all_empty" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 82,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7天",
+              "id" : "c-seven_day",
+              "label" : "7天",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 周",
+              "id" : "g-week",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 周",
+              "id" : "x-weekly",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "all_empty_no_battery" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7天",
+              "id" : "c-seven_day",
+              "label" : "7天",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 周",
+              "id" : "g-week",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 周",
+              "id" : "x-weekly",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "c-five_hour",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "all_present" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "充电中",
+              "pct" : 65,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "bolt.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "bolt.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : 67.5,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7天",
+              "id" : "c-seven_day",
+              "label" : "7天",
+              "pct" : 51.75,
+              "resetAt" : 1767009600,
+              "sub" : "3天0时后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.5,
+            0.85999999999999999,
+            1
+          ],
+          "id" : "geminiapp",
+          "isDevice" : false,
+          "name" : "Gemini App",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.5,
+                0.85999999999999999,
+                1
+              ],
+              "fullLabel" : "Gemini App 5h",
+              "id" : "ga-5h",
+              "label" : "5h",
+              "pct" : 85,
+              "resetAt" : 1766759400,
+              "sub" : "2时30分后",
+              "symbol" : "text.bubble.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.5,
+                0.85999999999999999,
+                1
+              ],
+              "fullLabel" : "Gemini App 周",
+              "id" : "ga-week",
+              "label" : "周",
+              "pct" : 65,
+              "resetAt" : 1766923200,
+              "sub" : "2天0时后",
+              "symbol" : "text.bubble.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "text.bubble.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : 72,
+              "resetAt" : 1766755800,
+              "sub" : "1时30分后",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 周",
+              "id" : "g-week",
+              "label" : "周",
+              "pct" : 85,
+              "resetAt" : 1767096000,
+              "sub" : "4天0时后",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.62,
+            0.45000000000000001,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "ag3p",
+          "isDevice" : false,
+          "name" : "AG Claude\/GPT",
+          "rings" : [
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT 5h",
+              "id" : "a3-5h",
+              "label" : "5h",
+              "pct" : 60,
+              "resetAt" : 1766759220,
+              "sub" : "2时27分后",
+              "symbol" : "sparkles",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT 周",
+              "id" : "a3-week",
+              "label" : "周",
+              "pct" : 90,
+              "resetAt" : 1767182400,
+              "sub" : "5天0时后",
+              "symbol" : "sparkles",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkles"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 80,
+              "resetAt" : 1766761200,
+              "sub" : "3时0分后",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 周",
+              "id" : "x-weekly",
+              "label" : "周",
+              "pct" : 45,
+              "resetAt" : 1767096000,
+              "sub" : "4天0时后",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse 额度",
+              "id" : "m-main",
+              "label" : "额度",
+              "pct" : 60,
+              "resetAt" : 1766764800,
+              "sub" : "4时0分后",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse 加量包",
+              "id" : "m-topup",
+              "label" : "加量",
+              "pct" : 75,
+              "resetAt" : null,
+              "sub" : "75\/100",
+              "symbol" : "bolt.circle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.56000000000000005,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "cursor",
+          "isDevice" : false,
+          "name" : "Cursor",
+          "rings" : [
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor 套餐额度",
+              "id" : "cur-plan",
+              "label" : "月额",
+              "pct" : 75,
+              "resetAt" : 1767614400,
+              "sub" : "10天0时后",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor On-Demand",
+              "id" : "cur-od",
+              "label" : "按量",
+              "pct" : 76,
+              "resetAt" : null,
+              "sub" : "已用$12",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : "$38.0"
+            }
+          ],
+          "symbol" : "cursorarrow.rays"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.080000000000000002,
+            0.80000000000000004,
+            0.71999999999999997,
+            1
+          ],
+          "id" : "windsurf",
+          "isDevice" : false,
+          "name" : "Windsurf",
+          "rings" : [
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf 日额度",
+              "id" : "ws-day",
+              "label" : "日额",
+              "pct" : 90,
+              "resetAt" : 1766779200,
+              "sub" : "8时0分后",
+              "symbol" : "wind",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf 周额度",
+              "id" : "ws-week",
+              "label" : "周额",
+              "pct" : 55,
+              "resetAt" : 1767182400,
+              "sub" : "5天0时后",
+              "symbol" : "wind",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.080000000000000002,
+                0.80000000000000004,
+                0.71999999999999997,
+                1
+              ],
+              "fullLabel" : "Windsurf 余额",
+              "id" : "ws-bal",
+              "label" : "加量",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "Extra",
+              "symbol" : "wind",
+              "valueText" : "$18.5"
+            }
+          ],
+          "symbol" : "wind"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.98999999999999999,
+            0.34000000000000002,
+            0.44,
+            1
+          ],
+          "id" : "trae",
+          "isDevice" : false,
+          "name" : "Trae",
+          "rings" : [
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae 月度额度",
+              "id" : "tr-month",
+              "label" : "月额",
+              "pct" : 70,
+              "resetAt" : 1767355200,
+              "sub" : "7天0时后",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae 余额",
+              "id" : "tr-bal",
+              "label" : "额度",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "月余额",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : "$9.5"
+            }
+          ],
+          "symbol" : "bolt.horizontal.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.94999999999999996,
+            0.62,
+            0.25,
+            1
+          ],
+          "id" : "grokbot",
+          "isDevice" : false,
+          "name" : "GrokBot",
+          "rings" : [
+            {
+              "color" : [
+                0.94999999999999996,
+                0.62,
+                0.25,
+                1
+              ],
+              "fullLabel" : "GrokBot 周额度池",
+              "id" : "gb-week",
+              "label" : "周池",
+              "pct" : 78,
+              "resetAt" : 1767009600,
+              "sub" : "3天0时后",
+              "symbol" : "atom",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.94999999999999996,
+                0.62,
+                0.25,
+                1
+              ],
+              "fullLabel" : "GrokBot 余额",
+              "id" : "gb-bal",
+              "label" : "加量",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "Additional",
+              "symbol" : "atom",
+              "valueText" : "$14.0"
+            }
+          ],
+          "symbol" : "atom"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 82,
+              "resetAt" : 1766763000,
+              "sub" : "3时30分后",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 周",
+              "id" : "k-w",
+              "label" : "周",
+              "pct" : 67,
+              "resetAt" : 1767096000,
+              "sub" : "4天0时后",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.97999999999999998,
+            0.41999999999999998,
+            0.52000000000000002,
+            1
+          ],
+          "id" : "minimax",
+          "isDevice" : false,
+          "name" : "MiniMax",
+          "rings" : [
+            {
+              "color" : [
+                0.97999999999999998,
+                0.41999999999999998,
+                0.52000000000000002,
+                1
+              ],
+              "fullLabel" : "MiniMax 5h",
+              "id" : "mm-5h",
+              "label" : "5h",
+              "pct" : 60,
+              "resetAt" : null,
+              "sub" : "剩60\/100",
+              "symbol" : "waveform.circle.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.97999999999999998,
+                0.41999999999999998,
+                0.52000000000000002,
+                1
+              ],
+              "fullLabel" : "MiniMax 周",
+              "id" : "mm-w",
+              "label" : "周",
+              "pct" : 50,
+              "resetAt" : 1767182400,
+              "sub" : "5天0时后",
+              "symbol" : "waveform.circle.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "waveform.circle.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.35999999999999999,
+            0.5,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "glm",
+          "isDevice" : false,
+          "name" : "智谱GLM",
+          "rings" : [
+            {
+              "color" : [
+                0.35999999999999999,
+                0.5,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "智谱 GLM 5h",
+              "id" : "glm-5h",
+              "label" : "5h",
+              "pct" : 72,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "cube.fill",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.35999999999999999,
+                0.5,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "智谱 GLM 月",
+              "id" : "glm-sec",
+              "label" : "月",
+              "pct" : 38,
+              "resetAt" : 1768046400,
+              "sub" : "15天0时后",
+              "symbol" : "cube.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "cube.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.62,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "deepseek",
+          "isDevice" : false,
+          "name" : "DeepSeek",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.62,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "DeepSeek 余额",
+              "id" : "ds-bal",
+              "label" : "余额",
+              "pct" : 80.5,
+              "resetAt" : null,
+              "sub" : "API 余额",
+              "symbol" : "magnifyingglass.circle.fill",
+              "valueText" : "¥128"
+            }
+          ],
+          "symbol" : "magnifyingglass.circle.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.57999999999999996,
+            0.44,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "siliconflow",
+          "isDevice" : false,
+          "name" : "硅基流动",
+          "rings" : [
+            {
+              "color" : [
+                0.57999999999999996,
+                0.44,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "硅基流动余额",
+              "id" : "sf-bal",
+              "label" : "余额",
+              "pct" : 84.599999999999994,
+              "resetAt" : null,
+              "sub" : "余额",
+              "symbol" : "cpu.fill",
+              "valueText" : "¥42.3"
+            }
+          ],
+          "symbol" : "cpu.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.12,
+            0.78000000000000003,
+            0.56000000000000005,
+            1
+          ],
+          "id" : "workbuddy",
+          "isDevice" : false,
+          "name" : "WorkBuddy",
+          "rings" : [
+            {
+              "color" : [
+                0.12,
+                0.78000000000000003,
+                0.56000000000000005,
+                1
+              ],
+              "fullLabel" : "WorkBuddy 积分",
+              "id" : "wb-main",
+              "label" : "积分",
+              "pct" : 64,
+              "resetAt" : 1766836800,
+              "sub" : "1天0时后",
+              "symbol" : "briefcase.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "briefcase.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.45000000000000001,
+            0.85999999999999999,
+            0.68000000000000005,
+            1
+          ],
+          "id" : "copilot",
+          "isDevice" : false,
+          "name" : "Copilot",
+          "rings" : [
+            {
+              "color" : [
+                0.45000000000000001,
+                0.85999999999999999,
+                0.68000000000000005,
+                1
+              ],
+              "fullLabel" : "Copilot 高级请求",
+              "id" : "cp-prem",
+              "label" : "高级",
+              "pct" : 64,
+              "resetAt" : 1768478400,
+              "sub" : "20天0时后",
+              "symbol" : "cpu",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.45000000000000001,
+                0.85999999999999999,
+                0.68000000000000005,
+                1
+              ],
+              "fullLabel" : "Copilot 对话",
+              "id" : "cp-chat",
+              "label" : "对话",
+              "pct" : 88,
+              "resetAt" : 1768478400,
+              "sub" : "20天0时后",
+              "symbol" : "cpu",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "cpu"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.95999999999999996,
+            0.68000000000000005,
+            0.23999999999999999,
+            1
+          ],
+          "id" : "openrouter",
+          "isDevice" : false,
+          "name" : "OpenRouter",
+          "rings" : [
+            {
+              "color" : [
+                0.95999999999999996,
+                0.68000000000000005,
+                0.23999999999999999,
+                1
+              ],
+              "fullLabel" : "OpenRouter 余额",
+              "id" : "or-bal",
+              "label" : "余额",
+              "pct" : 79.200000000000003,
+              "resetAt" : null,
+              "sub" : "Credits",
+              "symbol" : "arrow.triangle.branch",
+              "valueText" : "$23.8"
+            }
+          ],
+          "symbol" : "arrow.triangle.branch"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "ga-5h",
+        "ga-week",
+        "g-5h",
+        "g-week",
+        "a3-5h",
+        "a3-week",
+        "x-five_hour",
+        "x-weekly",
+        "m-main",
+        "m-topup",
+        "cur-plan",
+        "cur-od",
+        "ws-day",
+        "ws-week",
+        "ws-bal",
+        "tr-month",
+        "tr-bal",
+        "gb-week",
+        "gb-bal",
+        "k-5h",
+        "k-w",
+        "mm-5h",
+        "mm-w",
+        "glm-5h",
+        "glm-sec",
+        "ds-bal",
+        "sf-bal",
+        "wb-main",
+        "cp-prem",
+        "cp-chat",
+        "or-bal"
+      ]
+    },
+    "config_show_mac_only" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 70,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        }
+      ],
+      "ringIds" : [
+        "mac"
+      ]
+    },
+    "config_show_missing_data" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 周",
+              "id" : "x-weekly",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "x-five_hour",
+        "x-weekly"
+      ]
+    },
+    "config_show_order_and_3p" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 88,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 76,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.62,
+            0.45000000000000001,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "ag3p",
+          "isDevice" : false,
+          "name" : "AG Claude\/GPT",
+          "rings" : [
+            {
+              "color" : [
+                0.62,
+                0.45000000000000001,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "AG Claude\/GPT 5h",
+              "id" : "a3-5h",
+              "label" : "5h",
+              "pct" : 55,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "sparkles",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkles"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 88,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "k-5h",
+        "a3-5h",
+        "x-five_hour"
+      ]
+    },
+    "expired_stale" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 85,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : 1766746800,
+              "sub" : "2小时前更新",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7天",
+              "id" : "c-seven_day",
+              "label" : "7天",
+              "pct" : null,
+              "resetAt" : 1766745000,
+              "sub" : "2小时前更新",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : null,
+              "resetAt" : 1766745000,
+              "sub" : "3小时前更新",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 周",
+              "id" : "x-weekly",
+              "label" : "周",
+              "pct" : 100,
+              "resetAt" : 1766749800,
+              "sub" : "已重置",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse 额度",
+              "id" : "m-main",
+              "label" : "额度",
+              "pct" : null,
+              "resetAt" : 1766746800,
+              "sub" : "2小时前更新",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "c-seven_day",
+        "x-five_hour",
+        "x-weekly",
+        "m-main"
+      ]
+    },
+    "multi_account" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 90,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude（备用2）",
+              "id" : "claude-best-1",
+              "label" : "5h",
+              "pct" : 92.345699999999994,
+              "resetAt" : 1766761200,
+              "sub" : "3时0分后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d（备用2）",
+              "id" : "claude-best-2",
+              "label" : "7d",
+              "pct" : 88.123400000000004,
+              "resetAt" : 1766761200,
+              "sub" : "备用2",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 3,
+          "color" : [
+            0.85999999999999999,
+            0.88,
+            0.92000000000000004,
+            1
+          ],
+          "id" : "codex",
+          "isDevice" : false,
+          "name" : "Codex",
+          "rings" : [
+            {
+              "color" : [
+                0.85999999999999999,
+                0.88,
+                0.92000000000000004,
+                1
+              ],
+              "fullLabel" : "Codex 5h",
+              "id" : "x-five_hour",
+              "label" : "5h",
+              "pct" : 85,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "chevron.left.forwardslash.chevron.right",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "chevron.left.forwardslash.chevron.right"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse",
+              "id" : "m-main",
+              "label" : "未登录",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "5条\/7天",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.29999999999999999,
+            0.62,
+            0.97999999999999998,
+            1
+          ],
+          "id" : "deepseek",
+          "isDevice" : false,
+          "name" : "DeepSeek",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.62,
+                0.97999999999999998,
+                1
+              ],
+              "fullLabel" : "DeepSeek（工作号）",
+              "id" : "deepseek-best-1",
+              "label" : "余额",
+              "pct" : 70,
+              "resetAt" : null,
+              "sub" : "工作号",
+              "symbol" : "magnifyingglass.circle.fill",
+              "valueText" : "¥35.0"
+            }
+          ],
+          "symbol" : "magnifyingglass.circle.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "claude-best-1",
+        "claude-best-2",
+        "x-five_hour",
+        "m-main",
+        "deepseek-best-1"
+      ]
+    },
+    "multi_account_default_nil_primary" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 75,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 2,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude（主号）",
+              "id" : "claude-best-1",
+              "label" : "5h",
+              "pct" : 84.5,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7d（主号）",
+              "id" : "claude-best-2",
+              "label" : "7d",
+              "pct" : 76.25,
+              "resetAt" : 1766757600,
+              "sub" : "主号",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "claude-best-1",
+        "claude-best-2"
+      ]
+    },
+    "partial_and_specials" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 80,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 7天",
+              "id" : "c-seven_day",
+              "label" : "7天",
+              "pct" : 77.5,
+              "resetAt" : 1766923200,
+              "sub" : "2天0时后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.29999999999999999,
+            0.55000000000000004,
+            0.95999999999999996,
+            1
+          ],
+          "id" : "gemini",
+          "isDevice" : false,
+          "name" : "AG Gemini",
+          "rings" : [
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 5h",
+              "id" : "g-5h",
+              "label" : "5h",
+              "pct" : 66,
+              "resetAt" : 1766754000,
+              "sub" : "1时0分后",
+              "symbol" : "sparkle",
+              "valueText" : null
+            },
+            {
+              "color" : [
+                0.29999999999999999,
+                0.55000000000000004,
+                0.95999999999999996,
+                1
+              ],
+              "fullLabel" : "AG Gemini 周",
+              "id" : "g-week",
+              "label" : "周",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "sparkle",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "sparkle"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.22,
+            0.78000000000000003,
+            0.75,
+            1
+          ],
+          "id" : "muse",
+          "isDevice" : false,
+          "name" : "Muse",
+          "rings" : [
+            {
+              "color" : [
+                0.22,
+                0.78000000000000003,
+                0.75,
+                1
+              ],
+              "fullLabel" : "Muse",
+              "id" : "m-main",
+              "label" : "待同步",
+              "pct" : null,
+              "resetAt" : null,
+              "sub" : "点此登录",
+              "symbol" : "wand.and.stars",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "wand.and.stars"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.56000000000000005,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "cursor",
+          "isDevice" : false,
+          "name" : "Cursor",
+          "rings" : [
+            {
+              "color" : [
+                0.56000000000000005,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Cursor 套餐额度",
+              "id" : "cur-plan",
+              "label" : "套餐",
+              "pct" : 100,
+              "resetAt" : 1766836800,
+              "sub" : "1天0时后",
+              "symbol" : "cursorarrow.rays",
+              "valueText" : "不限"
+            }
+          ],
+          "symbol" : "cursorarrow.rays"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.98999999999999999,
+            0.34000000000000002,
+            0.44,
+            1
+          ],
+          "id" : "trae",
+          "isDevice" : false,
+          "name" : "Trae",
+          "rings" : [
+            {
+              "color" : [
+                0.98999999999999999,
+                0.34000000000000002,
+                0.44,
+                1
+              ],
+              "fullLabel" : "Trae Fast Requests",
+              "id" : "tr-req",
+              "label" : "快请",
+              "pct" : 30,
+              "resetAt" : null,
+              "sub" : "\/600",
+              "symbol" : "bolt.horizontal.fill",
+              "valueText" : "180"
+            }
+          ],
+          "symbol" : "bolt.horizontal.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 余额",
+              "id" : "k-bal",
+              "label" : "余额",
+              "pct" : 71,
+              "resetAt" : null,
+              "sub" : "Moonshot",
+              "symbol" : "moon.stars.fill",
+              "valueText" : "¥35.5"
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.12,
+            0.78000000000000003,
+            0.56000000000000005,
+            1
+          ],
+          "id" : "workbuddy",
+          "isDevice" : false,
+          "name" : "WorkBuddy",
+          "rings" : [
+            {
+              "color" : [
+                0.12,
+                0.78000000000000003,
+                0.56000000000000005,
+                1
+              ],
+              "fullLabel" : "WorkBuddy 积分",
+              "id" : "wb-main",
+              "label" : "积分",
+              "pct" : 100,
+              "resetAt" : null,
+              "sub" : "剩450分",
+              "symbol" : "briefcase.fill",
+              "valueText" : "450分"
+            }
+          ],
+          "symbol" : "briefcase.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-seven_day",
+        "g-5h",
+        "g-week",
+        "m-main",
+        "cur-plan",
+        "tr-req",
+        "k-bal",
+        "wb-main"
+      ]
+    },
+    "reordering_blocks_reload" : {
+      "groups" : [
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.19,
+            0.81999999999999995,
+            0.34999999999999998,
+            1
+          ],
+          "id" : "mac",
+          "isDevice" : true,
+          "name" : "Mac",
+          "rings" : [
+            {
+              "color" : [
+                0.19,
+                0.81999999999999995,
+                0.34999999999999998,
+                1
+              ],
+              "fullLabel" : "Mac 电量",
+              "id" : "mac",
+              "label" : "电量",
+              "pct" : 81,
+              "resetAt" : null,
+              "sub" : "",
+              "symbol" : "laptopcomputer",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "laptopcomputer"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.84999999999999998,
+            0.46999999999999997,
+            0.34000000000000002,
+            1
+          ],
+          "id" : "claude",
+          "isDevice" : false,
+          "name" : "Claude",
+          "rings" : [
+            {
+              "color" : [
+                0.84999999999999998,
+                0.46999999999999997,
+                0.34000000000000002,
+                1
+              ],
+              "fullLabel" : "Claude 5h",
+              "id" : "c-five_hour",
+              "label" : "5h",
+              "pct" : 70,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "asterisk",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "asterisk"
+        },
+        {
+          "accountCount" : 1,
+          "color" : [
+            0.25,
+            0.71999999999999997,
+            1,
+            1
+          ],
+          "id" : "kimi",
+          "isDevice" : false,
+          "name" : "Kimi",
+          "rings" : [
+            {
+              "color" : [
+                0.25,
+                0.71999999999999997,
+                1,
+                1
+              ],
+              "fullLabel" : "Kimi 5h",
+              "id" : "k-5h",
+              "label" : "5h",
+              "pct" : 90,
+              "resetAt" : 1766757600,
+              "sub" : "2时0分后",
+              "symbol" : "moon.stars.fill",
+              "valueText" : null
+            }
+          ],
+          "symbol" : "moon.stars.fill"
+        }
+      ],
+      "ringIds" : [
+        "mac",
+        "c-five_hour",
+        "k-5h"
+      ]
+    }
+  }
+}

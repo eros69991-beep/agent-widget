@@ -9,6 +9,9 @@ final class WidgetModel: ObservableObject {
     @Published var insights: [String: ProviderInsight] = [:]
     @Published var mode: Mode = .desktop
     @Published var layout: LayoutStyle = .grouped
+    private let storageDir: URL
+    private let nowProvider: () -> Double
+    private let batteryProvider: (() -> (Double?, Bool))?
     private var uiTimer: Timer?
     private var fetchTimer: Timer?
     private var fetching = false
@@ -65,22 +68,32 @@ final class WidgetModel: ObservableObject {
         var order = groups.filter { !$0.isDevice }.map { $0.id }
         for k in prev where !order.contains(k) { order.append(k) }   // 暂时没显示的平台保留原来的相对位置
         cfg["order"] = order
-        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: storageDir, withIntermediateDirectories: true)
         if let d = try? JSONSerialization.data(withJSONObject: cfg, options: [.prettyPrinted]) {
-            try? d.write(to: dataDir.appendingPathComponent("config.json"), options: .atomic)
+            try? d.write(to: storageDir.appendingPathComponent("config.json"), options: .atomic)
         }
     }
 
-    init() {
-        reload()
-        runFetcher()
-        uiTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
-        fetchTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.runFetcher() }
+    init(
+        storageDir: URL = dataDir,
+        nowProvider: @escaping () -> Double = { Date().timeIntervalSince1970 },
+        batteryProvider: (() -> (Double?, Bool))? = nil,
+        startTimers: Bool = true
+    ) {
+        self.storageDir = storageDir
+        self.nowProvider = nowProvider
+        self.batteryProvider = batteryProvider
+        if startTimers {
+            reload()
+            runFetcher()
+            uiTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.reload() }
+            fetchTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.runFetcher() }
+        }
     }
 
     /// opened：用户刚点开灵动岛或菜单栏。Claude 平时很少查，靠这个在用户要看的时候马上查
     func runFetcher(force: Bool = false, opened: Bool = false) {
-        let script = dataDir.appendingPathComponent("fetcher.py").path
+        let script = storageDir.appendingPathComponent("fetcher.py").path
         if fetching, opened { openedWhileFetching = true }   // 正在查就排队，不然这次点开等于没查
         guard !fetching, FileManager.default.fileExists(atPath: script) else { return }
         fetching = true
@@ -106,7 +119,7 @@ final class WidgetModel: ObservableObject {
     }
 
     private func readJSON(_ name: String) -> [String: Any]? {
-        let url = dataDir.appendingPathComponent(name)
+        let url = storageDir.appendingPathComponent(name)
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
@@ -127,7 +140,7 @@ final class WidgetModel: ObservableObject {
 
     private func countdown(_ t: Double?) -> String {
         guard let t else { return "" }
-        let s = Int(t - Date().timeIntervalSince1970)
+        let s = Int(t - nowProvider())
         if s <= 0 { return loc("已重置", "Reset") }
         let h = s / 3600, m = (s % 3600) / 60
         if h >= 24 { return loc("\(h / 24)天\(h % 24)时后", "\(h / 24)d \(h % 24)h") }
@@ -137,7 +150,7 @@ final class WidgetModel: ObservableObject {
 
     private func updatedAgo(_ t: Double?) -> String {
         guard let t else { return "" }
-        let m = max(0, Int(Date().timeIntervalSince1970 - t)) / 60
+        let m = max(0, Int(nowProvider() - t)) / 60
         if m >= 48 * 60 { return loc("\(m / 1440)天前更新", "\(m / 1440)d ago") }
         if m >= 60 { return loc("\(m / 60)小时前更新", "\(m / 60)h ago") }
         return loc("\(m)分钟前更新", "\(m)m ago")
@@ -145,7 +158,7 @@ final class WidgetModel: ObservableObject {
 
     /// 一个窗口的圆环显示什么：剩余百分比和下面的小字。太久没查到新数字时，百分比是 nil，小字写多久前更新的
     private func windowDisplay(used: Double, reset: Double?, updated: Double?) -> (pct: Double?, sub: String) {
-        let pct = remainingPercent(used: used, resetAt: reset, updated: updated, now: Date().timeIntervalSince1970)
+        let pct = remainingPercent(used: used, resetAt: reset, updated: updated, now: nowProvider())
         return (pct, pct == nil ? updatedAgo(updated) : countdown(reset))
     }
 
@@ -190,7 +203,7 @@ final class WidgetModel: ObservableObject {
         var reset: Double? = num(b["reset_epoch"])
         if reset == nil, let s = b["reset_time"] as? String { reset = parseDate(s) }
         if reset == nil, let sec = num(b["reset_in_seconds"]), let upd = num(d["updated"]) { reset = upd + sec }
-        if let r = reset, Date().timeIntervalSince1970 > r { reset = nil }
+        if let r = reset, nowProvider() > r { reset = nil }
         return Ring(id: id, label: label, fullLabel: "\(fullPrefix) \(label)", symbol: symbol, pct: pct, color: color, sub: countdown(reset), resetAt: reset)
     }
 
@@ -508,9 +521,26 @@ final class WidgetModel: ObservableObject {
         return out
     }
 
+    private struct ProviderRow {
+        let id: String
+        let name: String
+        let color: Color
+        let symbol: String
+        let rings: [Ring]
+        let hasData: Bool
+    }
+
+    private static let fallbackProviderIds = ["claude", "gemini", "codex"]
+
+    private func row(_ id: String, _ name: String, _ color: Color, _ symbol: String,
+                     _ rings: [Ring], hasData: Bool? = nil) -> ProviderRow {
+        ProviderRow(id: id, name: name, color: color, symbol: symbol,
+                    rings: rings, hasData: hasData ?? !rings.isEmpty)
+    }
+
     func reload() {
         let loadedInsights = loadInsights()
-        let (bat, onAC) = battery()
+        let (bat, onAC) = batteryProvider?() ?? battery()
         let macRing = Ring(id: "mac", label: onAC ? loc("充电中", "Charging") : loc("电量", "Battery"), fullLabel: loc("Mac 电量", "Mac Battery"),
                            symbol: onAC ? "bolt.fill" : "laptopcomputer", pct: bat, color: appleGreen, sub: "", resetAt: nil)
         let macGroup = ProviderGroup(id: "mac", name: "Mac", color: appleGreen,
@@ -542,60 +572,34 @@ final class WidgetModel: ObservableObject {
         let museIns = loadedInsights["muse"]
         let (museRingList, museHasQuota) = museRings(insight: museIns)
 
-        let kimiList = kimiRings()
-        let minimaxList = minimaxRings()
-        let glmList = glmRings()
-        let deepseekList = deepseekRings()
-        let workbuddyList = workbuddyRings()
-        let grokbotList = grokbotRings()
-        let geminiAppList = geminiAppRings()
-        let cursorList = cursorRings()
-        let windsurfList = windsurfRings()
-        let traeList = traeRings()
-        let siliconflowList = siliconflowRings()
-        let copilotList = copilotRings()
-        let openrouterList = openrouterRings()
-
-        var providerGroups: [String: ProviderGroup] = [
-            "claude":     ProviderGroup(id: "claude",     name: "Claude",     color: clay,            symbol: "asterisk",                   rings: claudeRings,   isDevice: false),
-            "gemini":     ProviderGroup(id: "gemini",     name: "AG Gemini",     color: geminiBlue,      symbol: "sparkle",                    rings: geminiRings,   isDevice: false),
-            "geminiapp":  ProviderGroup(id: "geminiapp",  name: "Gemini App", color: geminiAppOrchid, symbol: "text.bubble.fill",           rings: geminiAppList, isDevice: false),
-            "ag3p":       ProviderGroup(id: "ag3p",       name: "AG Claude/GPT",      color: ag3pPurple,      symbol: "sparkles",                   rings: ag3pRings,     isDevice: false),
-            "codex":      ProviderGroup(id: "codex",      name: "Codex",      color: codexSilver,     symbol: codeSymbol,                   rings: codexRings,    isDevice: false),
-            "muse":       ProviderGroup(id: "muse",       name: "Muse",       color: museTeal,        symbol: museSymbol,                   rings: museRingList,  isDevice: false),
-            "cursor":      ProviderGroup(id: "cursor",      name: "Cursor",     color: cursorTint,      symbol: "cursorarrow.rays",           rings: cursorList,      isDevice: false),
-            "windsurf":    ProviderGroup(id: "windsurf",    name: "Windsurf",   color: windsurfAqua,    symbol: "wind",                       rings: windsurfList,    isDevice: false),
-            "trae":        ProviderGroup(id: "trae",        name: "Trae",       color: traeCoral,       symbol: "bolt.horizontal.fill",       rings: traeList,        isDevice: false),
-            "grokbot":     ProviderGroup(id: "grokbot",     name: "GrokBot",    color: grokGold,        symbol: "atom",                       rings: grokbotList,     isDevice: false),
-            "kimi":        ProviderGroup(id: "kimi",        name: "Kimi",       color: kimiCyan,        symbol: "moon.stars.fill",            rings: kimiList,        isDevice: false),
-            "minimax":     ProviderGroup(id: "minimax",     name: "MiniMax",    color: minimaxCoral,    symbol: "waveform.circle.fill",       rings: minimaxList,     isDevice: false),
-            "glm":         ProviderGroup(id: "glm",         name: loc("智谱GLM", "Zhipu GLM"),    color: glmIndigo,       symbol: "cube.fill",                  rings: glmList,         isDevice: false),
-            "deepseek":    ProviderGroup(id: "deepseek",    name: "DeepSeek",   color: deepseekBlue,    symbol: "magnifyingglass.circle.fill", rings: deepseekList,   isDevice: false),
-            "siliconflow": ProviderGroup(id: "siliconflow", name: loc("硅基流动", "SiliconFlow"),   color: siliconPurple,   symbol: "cpu.fill",                   rings: siliconflowList, isDevice: false),
-            "workbuddy":   ProviderGroup(id: "workbuddy",   name: "WorkBuddy",  color: workbuddyGreen,  symbol: "briefcase.fill",             rings: workbuddyList,   isDevice: false),
-            "copilot":    ProviderGroup(id: "copilot",    name: "Copilot",    color: copilotMint,     symbol: "cpu",                        rings: copilotList,   isDevice: false),
-            "openrouter": ProviderGroup(id: "openrouter", name: "OpenRouter", color: openrouterAmber, symbol: "arrow.triangle.branch",      rings: openrouterList, isDevice: false),
+        // 18 家服务统一收在一张表里（顺序即默认展示顺序；以后加一家只加一行）
+        let rows: [ProviderRow] = [
+            row("claude",      "Claude",                       clay,            "asterisk",                    claudeRings,       hasData: claudeRings.contains { $0.hasQuota }),
+            row("geminiapp",   "Gemini App",                   geminiAppOrchid, "text.bubble.fill",            geminiAppRings()),
+            row("gemini",      "AG Gemini",                    geminiBlue,      "sparkle",                     geminiRings,       hasData: geminiRings.contains { $0.pct != nil }),
+            row("ag3p",        "AG Claude/GPT",                ag3pPurple,      "sparkles",                    ag3pRings,         hasData: !ag3pReal.isEmpty),
+            row("codex",       "Codex",                        codexSilver,     codeSymbol,                    codexRings,        hasData: !codexReal.isEmpty),
+            row("muse",        "Muse",                         museTeal,        museSymbol,                    museRingList,      hasData: museHasQuota || (museIns?.installed == true) || ((museIns?.turns7d ?? 0) > 0)),
+            row("cursor",      "Cursor",                       cursorTint,      "cursorarrow.rays",            cursorRings()),
+            row("windsurf",    "Windsurf",                     windsurfAqua,    "wind",                        windsurfRings()),
+            row("trae",        "Trae",                         traeCoral,       "bolt.horizontal.fill",        traeRings()),
+            row("grokbot",     "GrokBot",                      grokGold,        "atom",                        grokbotRings()),
+            row("kimi",        "Kimi",                         kimiCyan,        "moon.stars.fill",             kimiRings()),
+            row("minimax",     "MiniMax",                      minimaxCoral,    "waveform.circle.fill",        minimaxRings()),
+            row("glm",         loc("智谱GLM", "Zhipu GLM"),    glmIndigo,       "cube.fill",                   glmRings()),
+            row("deepseek",    "DeepSeek",                     deepseekBlue,    "magnifyingglass.circle.fill", deepseekRings()),
+            row("siliconflow", loc("硅基流动", "SiliconFlow"), siliconPurple,   "cpu.fill",                    siliconflowRings()),
+            row("workbuddy",   "WorkBuddy",                    workbuddyGreen,  "briefcase.fill",              workbuddyRings()),
+            row("copilot",     "Copilot",                      copilotMint,     "cpu",                         copilotRings()),
+            row("openrouter",  "OpenRouter",                   openrouterAmber, "arrow.triangle.branch",       openrouterRings()),
         ]
-        var has: [String: Bool] = [
-            "claude":     claudeRings.contains { $0.hasQuota },
-            "gemini":     geminiRings.contains { $0.pct != nil },
-            "ag3p":       !ag3pReal.isEmpty,
-            "codex":      !codexReal.isEmpty,
-            "muse":       museHasQuota || (museIns?.installed == true) || ((museIns?.turns7d ?? 0) > 0),
-            "cursor":      !cursorList.isEmpty,
-            "windsurf":    !windsurfList.isEmpty,
-            "trae":        !traeList.isEmpty,
-            "grokbot":     !grokbotList.isEmpty,
-            "geminiapp":   !geminiAppList.isEmpty,
-            "kimi":        !kimiList.isEmpty,
-            "minimax":     !minimaxList.isEmpty,
-            "glm":         !glmList.isEmpty,
-            "deepseek":    !deepseekList.isEmpty,
-            "siliconflow": !siliconflowList.isEmpty,
-            "workbuddy":   !workbuddyList.isEmpty,
-            "copilot":    !copilotList.isEmpty,
-            "openrouter": !openrouterList.isEmpty,
-        ]
+        var providerGroups: [String: ProviderGroup] = [:]
+        var has: [String: Bool] = [:]
+        for item in rows {
+            providerGroups[item.id] = ProviderGroup(id: item.id, name: item.name, color: item.color,
+                                                    symbol: item.symbol, rings: item.rings, isDevice: false)
+            has[item.id] = item.hasData
+        }
         // 多账号汇总：角标显示 ×N，桌面主环自动展示「余量最足」的那个账号
         for (pid, ins) in loadedInsights {
             guard var g = providerGroups[pid], !ins.accounts.isEmpty else { continue }
@@ -634,7 +638,7 @@ final class WidgetModel: ObservableObject {
             }
             providerGroups[pid] = g
         }
-        let all = ["claude", "geminiapp", "gemini", "ag3p", "codex", "muse", "cursor", "windsurf", "trae", "grokbot", "kimi", "minimax", "glm", "deepseek", "siliconflow", "workbuddy", "copilot", "openrouter"]
+        let all = rows.map { $0.id }
         let rawWant = ((readJSON("config.json")?["show"] as? [String]) ?? []).map { $0.lowercased() }
         // 兼容把 "3p" 写成 "ag3p"
         let want = rawWant.map { $0 == "3p" ? "ag3p" : $0 }
@@ -643,7 +647,7 @@ final class WidgetModel: ObservableObject {
         if order.isEmpty && !showMac {
             showMac = true
             order = all.filter { has[$0] == true }
-            if order.isEmpty { order = ["claude", "gemini", "codex"] }
+            if order.isEmpty { order = Self.fallbackProviderIds }
         }
         if bat == nil { showMac = false }
 
