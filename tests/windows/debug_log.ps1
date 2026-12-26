@@ -7,9 +7,9 @@ $ErrorActionPreference = 'Stop'
 # 这个测试会在用户文件夹里放假的 Antigravity 文件，还会重写额度数据，不能在真的在用的电脑上跑
 if (-not $env:CI) { Write-Output '只能在 CI 上跑，会动到真实数据'; exit 1 }
 
-# 故意挑这个词当假令牌：自带的 curl 报错时正好会提到它，这样才测得出有没有换掉。
+# 故意挑这个词当假令牌：连接被拒绝时，系统的报错里正好有它，这样才测得出有没有换掉。
 # 随便编一个的话，报错里本来就不会出现，测试永远是绿的
-$FakeToken = 'http2-prior-knowledge'
+$FakeToken = 'refused'
 $HubPort = 50998          # 没有程序在听，http 和 https 都会失败
 $TimeoutMs = 60000
 
@@ -34,7 +34,7 @@ if ($attempts.Count -lt 2) { $problems += "http 和 https 应该各试一次，�
 foreach ($line in $attempts) {
     if ($line -notmatch '(failed: |不行：)\S') { $problems += "没写原因：$line" }
 }
-if (-not ($attempts -match 'libcurl')) { $problems += '没有写出 curl 自己的报错' }
+if (-not ($attempts -match '\*\*\*')) { $problems += "报错里没有出现过 '$FakeToken'，这次测不出令牌有没有换掉" }
 if ($lines -match [regex]::Escape($FakeToken)) { $problems += '令牌漏进日志了' }
 
 if ($problems) { Write-Output '' '没通过：' $problems; exit 1 }

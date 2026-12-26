@@ -4,7 +4,7 @@ $AwZh = (Get-UICulture).TwoLetterISOLanguageName -eq 'zh'
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}
 
-$src = Join-Path $PSScriptRoot 'AgentWidget.cs'
+$src = Join-Path $PSScriptRoot '*.cs'   # 这个文件夹里的 .cs 一起编译，以后再拆文件不用改这里
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319'
 if (-not (Test-Path (Join-Path $fw 'csc.exe'))) { $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319' }
 $csc = Join-Path $fw 'csc.exe'

@@ -8,12 +8,12 @@
 ### #2 Windows 读不到 Antigravity 额度
 - 现象：一直停在旧数据，右键刷新没用。日志里找到 2 个 hub 文件，http 和 https 都"不行"，进程 0 个
 - 原因：Windows 自带的 curl 不支持 HTTP/2，而 Antigravity 的明文端口只收 HTTP/2，所以一定连不上。CI 上用假服务实测过（curl 8.21.0），真的 Antigravity 还没试过
-- 状态：待修，要换掉 curl。修好后请报告者试
+- 状态：已改，等报告者用真的 Antigravity 试过才算修好。不再用 curl，换成自己写的 `windows/LocalHttp2.cs`；`tests/windows/local_http2.ps1` 有测
 
 ### #3 Windows 读不到 Antigravity 额度（2.42）
 - 现象：Codex 正常，Antigravity 显示"—"。日志里找到 3 个 hub 文件，http 和 https 都"不行"，进程 0 个
 - 原因：同 #2。日志里"进程 0 个"的原因未查明
-- 状态：待修，和 #2 一起。修好后请报告者在 2.42 上试
+- 状态：同 #2，等报告者在 2.42 上试
 
 ### PR #1 同心圆，以及 Claude 没有 5 小时数据时的修复
 - 现象：有的账号 Claude 不返回 5 小时额度，圆环、菜单栏和灵动岛一直显示"—"

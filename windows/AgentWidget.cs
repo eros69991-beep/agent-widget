@@ -1,7 +1,7 @@
 // Agent 额度小组件 · Windows 版
 // 把 Claude / Gemini（Antigravity）/ ChatGPT（Codex）的剩余额度画成苹果电量风格的圆环，贴在桌面上。
 //
-// 单文件，用 Windows 自带的 .NET Framework 4 编译器（csc.exe）编译，不需要装 Visual Studio 或 Python。
+// 和同一个文件夹里的 LocalHttp2.cs 一起，用 Windows 自带的 .NET Framework 4 编译器（csc.exe）编译，不需要装 Visual Studio 或 Python。
 // 只用 C# 5 语法，因为系统自带的 csc 只支持到 C# 5。
 //
 // 三个查询接口都是非官方的（没有公开文档），随时可能失效，失效时圆环显示“—”，程序不会崩。
@@ -287,7 +287,7 @@ namespace AgentWidget
         }
 
         // error 是程序自己的报错原文，要写日志的话先过一遍 Fetcher.Reason
-        public static string RunProcess(string exe, string args, string stdin, int timeoutMs, out int exitCode, out string error)
+        public static string RunProcess(string exe, string args, int timeoutMs, out int exitCode, out string error)
         {
             exitCode = -1;
             error = "";
@@ -296,19 +296,9 @@ namespace AgentWidget
             psi.CreateNoWindow = true;
             psi.RedirectStandardOutput = true;
             psi.RedirectStandardError = true;
-            psi.RedirectStandardInput = stdin != null;
             psi.StandardOutputEncoding = Encoding.UTF8;
             using (var p = Process.Start(psi))
             {
-                if (stdin != null)
-                {
-                    try
-                    {
-                        p.StandardInput.Write(stdin);
-                        p.StandardInput.Close();
-                    }
-                    catch (IOException) { }   // 参数不认识时程序会马上退出，不等输入；原因在它的报错里
-                }
                 var outTask = p.StandardOutput.ReadToEndAsync();
                 var errTask = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(timeoutMs))
@@ -835,7 +825,7 @@ namespace AgentWidget
             var res = new Dictionary<int, List<int>>();
             int code;
             string error;
-            string outp = Util.RunProcess("netstat.exe", "-ano -p TCP", null, 5000, out code, out error);
+            string outp = Util.RunProcess("netstat.exe", "-ano -p TCP", 5000, out code, out error);
             if (outp == null) { Log("gemini: netstat " + Reason(error, null)); return res; }
             foreach (string line in outp.Split('\n'))
             {
@@ -854,6 +844,7 @@ namespace AgentWidget
         }
 
         const int MaxReasonLength = 200;
+        const int LocalTimeoutMs = 5000;
 
         // 把报错整理成能写进日志的一行。用户会把日志贴到网上，所以令牌要先换掉再截短：
         // 反过来的话，令牌可能被截成半个，就认不出来了
@@ -872,29 +863,20 @@ namespace AgentWidget
             string url = (c.Tls ? "https" : "http") + "://127.0.0.1:" + c.Port + Svc + method;
             if (!c.Tls)
             {
-                // 明文端口只接受 HTTP/2，.NET Framework 不支持，交给 Windows 自带的 curl
-                string curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
-                if (!File.Exists(curl)) { reason = I18n.L("系统里没有 curl.exe", "curl.exe not found"); return null; }
-                string headers = "Content-Type: application/json\nConnect-Protocol-Version: 1\nX-Codeium-Csrf-Token: " + c.Token + "\n";
-                string args = "-sS --http2-prior-knowledge --max-time 5 -X POST -H @- --data-binary \"" + Meta.Replace("\"", "\\\"") + "\" -w \"\\n%{http_code}\" " + url;
-                int exit;
-                string error;
-                string outp = Util.RunProcess(curl, args, headers, 8000, out exit, out error);
-                if (outp == null || exit != 0)
-                {
-                    reason = I18n.L("curl 退出码 ", "curl exit code ") + exit + I18n.L("，", ", ") + Reason(error, c.Token);
-                    return null;
-                }
-                int nl = outp.LastIndexOf('\n');
-                string status = outp.Substring(nl + 1).Trim();
-                if (nl < 0 || status != "200") { reason = "HTTP " + Reason(status, c.Token); return null; }
-                return outp.Substring(0, nl);
+                // 明文端口只收 HTTP/2，.NET Framework 和 Windows 自带的 curl 都不支持，用自己写的
+                var headers = new Dictionary<string, string>();
+                headers["Content-Type"] = "application/json";
+                headers["Connect-Protocol-Version"] = "1";
+                headers["X-Codeium-Csrf-Token"] = c.Token;
+                string reply = LocalHttp2.Post(c.Port, Svc + method, headers, Meta, LocalTimeoutMs, out reason);
+                if (reply == null) reason = Reason(reason, c.Token);
+                return reply;
             }
             var req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "POST";
             req.Proxy = null;
-            req.Timeout = 5000;
-            req.ReadWriteTimeout = 5000;
+            req.Timeout = LocalTimeoutMs;
+            req.ReadWriteTimeout = LocalTimeoutMs;
             req.ContentType = "application/json";
             req.Headers["Connect-Protocol-Version"] = "1";
             req.Headers["X-Codeium-Csrf-Token"] = c.Token;
@@ -947,7 +929,10 @@ namespace AgentWidget
         {
             string body = PostLocal(c, "RetrieveUserQuotaSummary", out reason);
             if (body == null) return null;
-            var q = ParseSummary(Json.Parse(body));
+            object data;
+            try { data = Json.Parse(body); }
+            catch (FormatException) { reason = I18n.L("连上了，但看不懂返回的内容", "connected, but could not read the response"); return null; }
+            var q = ParseSummary(data);
             if (q.Count > 0) return q;
             reason = I18n.L("连上了，但返回里没有额度", "connected, but no quota in the response");
             return null;
