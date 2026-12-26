@@ -1,0 +1,1105 @@
+{
+  "updated": 1800000000,
+  "providers": {
+    "claude": {
+      "active_model": "claude-opus-4-6",
+      "drop_1h": 30.0,
+      "drop_24h": 77.0,
+      "turns_7d": 3,
+      "breakdown": [
+        {
+          "label": "Context / cache writes",
+          "pct": 64,
+          "detail": "39K"
+        },
+        {
+          "label": "Output & thinking",
+          "pct": 29,
+          "detail": "4K"
+        },
+        {
+          "label": "Cache reads",
+          "pct": 6,
+          "detail": "45K"
+        }
+      ],
+      "models": [
+        {
+          "label": "opus-4-6",
+          "pct": 90
+        },
+        {
+          "label": "sonnet-4-5",
+          "pct": 10
+        }
+      ],
+      "projects": [
+        {
+          "label": "proj-alpha",
+          "pct": 90
+        },
+        {
+          "label": "proj-beta",
+          "pct": 10
+        }
+      ],
+      "tips": [
+        "Only 15% of your 5-hour limit is left. Switch to Codex (100% left) for now, and come back after it resets.",
+        "68% of your Claude usage in the last 7 days came from chat / Claude Duet (22% of your weekly limit). Duet shares one limit with Claude Code, so start fresh chats now and then instead of one long one.",
+        "Opus made up about 90% of your usage in the last 7 days. Use Sonnet for reading code, writing tests and styling; save Opus for architecture and tough bugs."
+      ],
+      "surfaces": [
+        {
+          "label": "Chat / Duet",
+          "pct": 68,
+          "detail": "22% of weekly"
+        },
+        {
+          "label": "Claude Code",
+          "pct": 24,
+          "detail": "8% of weekly"
+        },
+        {
+          "label": "Cowork",
+          "pct": 8,
+          "detail": "3% of weekly"
+        }
+      ],
+      "duet": {
+        "installed": true,
+        "state": "active",
+        "headline": "Duet active today",
+        "turns_7d": 4,
+        "turns_24h": 2,
+        "threads_7d": 2
+      },
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 15.0,
+          "secondary_pct": 28.0,
+          "primary_label": "5h",
+          "secondary_label": "7d",
+          "value_text": "",
+          "reset_at": 1800003600.0,
+          "plan": "claude-opus-4-6",
+          "is_best": false
+        },
+        {
+          "id": "claude_work",
+          "label": "Work Claude",
+          "primary_pct": 79.0,
+          "secondary_pct": 70.0,
+          "primary_label": "5h",
+          "secondary_label": "7d",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "claude-sonnet-4-5",
+          "is_best": true
+        },
+        {
+          "id": "claude_empty",
+          "label": "Pending Claude",
+          "primary_pct": null,
+          "secondary_pct": null,
+          "primary_label": "Not signed in",
+          "secondary_label": "",
+          "value_text": "Syncing",
+          "reset_at": null,
+          "plan": "",
+          "is_best": false
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "claude_work",
+        "label": "Work Claude",
+        "primary_pct": 79.0,
+        "secondary_pct": 70.0,
+        "primary_label": "5h",
+        "secondary_label": "7d",
+        "value_text": "",
+        "reset_at": 1800010800.0,
+        "plan": "claude-sonnet-4-5",
+        "is_best": true
+      }
+    },
+    "gemini": {
+      "active_model": "gemini-2.5-pro-high",
+      "drop_1h": 10.0,
+      "drop_24h": 24.0,
+      "turns_7d": 3,
+      "breakdown": [
+        {
+          "label": "New input",
+          "pct": 64,
+          "detail": "28K"
+        },
+        {
+          "label": "Thinking & output",
+          "pct": 32,
+          "detail": "4K"
+        },
+        {
+          "label": "Cache reads",
+          "pct": 3,
+          "detail": "10K"
+        }
+      ],
+      "models": [
+        {
+          "label": "gemini-2.5-pro-high",
+          "pct": 88
+        },
+        {
+          "label": "gemini-2.5-flash",
+          "pct": 12
+        }
+      ],
+      "projects": [
+        {
+          "label": "Heaviest session (of 2)",
+          "pct": 88
+        }
+      ],
+      "tips": [
+        "High / Pro levels made up about 67% of your turns. Switch to Medium / Flash for routine changes and your limit can last twice as long.",
+        "One very long session used about 88% of your quota. Start a new session after each feature so the model doesn't re-read old context every turn.",
+        "A lot of your usage is new input. Avoid loading many unrelated large files at once; pointing to specific file paths uses less."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 64.0,
+          "secondary_pct": 77.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800007200.0,
+          "plan": "Antigravity",
+          "is_best": false
+        },
+        {
+          "id": "agy_alt",
+          "label": "Alt AGY",
+          "primary_pct": 91.0,
+          "secondary_pct": 88.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "Antigravity",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "agy_alt",
+        "label": "Alt AGY",
+        "primary_pct": 91.0,
+        "secondary_pct": 88.0,
+        "primary_label": "5h",
+        "secondary_label": "Week",
+        "value_text": "",
+        "reset_at": 1800010800.0,
+        "plan": "Antigravity",
+        "is_best": true
+      }
+    },
+    "ag3p": {
+      "active_model": "",
+      "drop_1h": 33.0,
+      "drop_24h": 59.0,
+      "turns_7d": 3,
+      "breakdown": [
+        {
+          "label": "Thinking & output",
+          "pct": 55,
+          "detail": "5K"
+        },
+        {
+          "label": "New input",
+          "pct": 44,
+          "detail": "18K"
+        },
+        {
+          "label": "Cache reads",
+          "pct": 1,
+          "detail": "4K"
+        }
+      ],
+      "models": [
+        {
+          "label": "opus-4-6-high",
+          "pct": 89
+        },
+        {
+          "label": "gpt-5-mini",
+          "pct": 11
+        }
+      ],
+      "projects": [
+        {
+          "label": "Heaviest session (of 2)",
+          "pct": 89
+        }
+      ],
+      "tips": [
+        "Only 17% of your 5-hour limit is left. Switch to Codex (100% left) for now, and come back after it resets.",
+        "Antigravity's third-party models (3P) have their own limit and run out faster. Use Gemini 4 for everyday lookups and small edits; save Claude Opus for hard coding.",
+        "One very long session used about 89% of your quota. Start a new session after each feature so the model doesn't re-read old context every turn."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 17.0,
+          "secondary_pct": 31.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800005400.0,
+          "plan": "AG Claude/GPT",
+          "is_best": false
+        },
+        {
+          "id": "agy_alt",
+          "label": "Alt AGY",
+          "primary_pct": 83.0,
+          "secondary_pct": 79.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "AG Claude/GPT",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "agy_alt",
+        "label": "Alt AGY",
+        "primary_pct": 83.0,
+        "secondary_pct": 79.0,
+        "primary_label": "5h",
+        "secondary_label": "Week",
+        "value_text": "",
+        "reset_at": 1800010800.0,
+        "plan": "AG Claude/GPT",
+        "is_best": true
+      }
+    },
+    "codex": {
+      "active_model": "Plus",
+      "drop_1h": 30.0,
+      "drop_24h": 42.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "You used about 30% in the last hour, which is fast. Narrow the scope before running long automated tasks."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 100.0,
+          "secondary_pct": 78.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1799999400.0,
+          "plan": "Plus",
+          "is_best": true
+        },
+        {
+          "id": "codex_alt",
+          "label": "Work Codex",
+          "primary_pct": 73.0,
+          "secondary_pct": 82.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800007200.0,
+          "plan": "Pro",
+          "is_best": false
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "default",
+        "label": "Main account",
+        "primary_pct": 100.0,
+        "secondary_pct": 78.0,
+        "primary_label": "5h",
+        "secondary_label": "Week",
+        "value_text": "",
+        "reset_at": 1799999400.0,
+        "plan": "Plus",
+        "is_best": true
+      }
+    },
+    "muse": {
+      "active_model": "Muse Pro",
+      "drop_1h": 6.0,
+      "drop_24h": 24.0,
+      "turns_7d": 4,
+      "breakdown": [
+        {
+          "label": "Replies, last 24h",
+          "pct": 75,
+          "detail": "3"
+        },
+        {
+          "label": "Replies, 6 days before",
+          "pct": 25,
+          "detail": "1"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "You have plenty of Muse quota. Break long tasks into clear steps to avoid repeating cloud browser and VM actions."
+      ],
+      "installed": true,
+      "turns_24h": 3,
+      "user_msgs_7d": 2,
+      "auth_configured": true,
+      "usage_state": "ACTIVE",
+      "quota_status": "normal",
+      "usage_footer": "Monthly pool",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 66.0,
+          "secondary_pct": null,
+          "primary_label": "Quota",
+          "secondary_label": "",
+          "value_text": "",
+          "reset_at": 1800432000.0,
+          "plan": "Muse Pro",
+          "is_best": false
+        },
+        {
+          "id": "muse_unlim",
+          "label": "Muse Unlimited",
+          "primary_pct": 100.0,
+          "secondary_pct": null,
+          "primary_label": "Quota",
+          "secondary_label": "",
+          "value_text": "∞",
+          "reset_at": null,
+          "plan": "Enterprise",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "muse_unlim",
+        "label": "Muse Unlimited",
+        "primary_pct": 100.0,
+        "secondary_pct": null,
+        "primary_label": "Quota",
+        "secondary_label": "",
+        "value_text": "∞",
+        "reset_at": null,
+        "plan": "Enterprise",
+        "is_best": true
+      }
+    },
+    "kimi": {
+      "active_model": "Kimi API",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [
+        {
+          "label": "Cash balance",
+          "pct": 82,
+          "detail": "¥82.50"
+        },
+        {
+          "label": "Voucher balance",
+          "pct": 18,
+          "detail": "¥17.50"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Kimi handles long context well. Keep long-document lookups in one session to hit the cache, and use a lighter model for everyday completions."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 73.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥100",
+          "reset_at": null,
+          "plan": "Kimi API",
+          "is_best": false
+        },
+        {
+          "id": "kimi_alt",
+          "label": "Kimi Code",
+          "primary_pct": 84.0,
+          "secondary_pct": 78.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "Kimi Code",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "kimi_alt",
+        "label": "Kimi Code",
+        "primary_pct": 84.0,
+        "secondary_pct": 78.0,
+        "primary_label": "5h",
+        "secondary_label": "Week",
+        "value_text": "",
+        "reset_at": 1800010800.0,
+        "plan": "Kimi Code",
+        "is_best": true
+      }
+    },
+    "minimax": {
+      "active_model": "MiniMax-M1",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "MiniMax Coding Plan counts requests per 5-hour window. Turn big refactors into clear single requests instead of many back-and-forth turns."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 71.0,
+          "secondary_pct": 85.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "MiniMax-M1",
+          "is_best": false
+        },
+        {
+          "id": "minimax_alt",
+          "label": "MiniMax Balance",
+          "primary_pct": 93.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥88.50",
+          "reset_at": null,
+          "plan": "MiniMax-Pro",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "minimax_alt",
+        "label": "MiniMax Balance",
+        "primary_pct": 93.0,
+        "secondary_pct": null,
+        "primary_label": "Balance",
+        "secondary_label": "",
+        "value_text": "¥88.50",
+        "reset_at": null,
+        "plan": "MiniMax-Pro",
+        "is_best": true
+      }
+    },
+    "glm": {
+      "active_model": "GLM Coding",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Your Zhipu GLM Coding Plan has plenty of 5-hour tokens. It's a good place for everyday code questions, unit tests and docs."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 89.0,
+          "secondary_pct": 81.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1800010800.0,
+          "plan": "GLM Coding",
+          "is_best": false
+        },
+        {
+          "id": "glm_alt",
+          "label": "GLM Reset",
+          "primary_pct": 100.0,
+          "secondary_pct": 75.0,
+          "primary_label": "5h",
+          "secondary_label": "Week",
+          "value_text": "",
+          "reset_at": 1799999700.0,
+          "plan": "GLM Pro",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "glm_alt",
+        "label": "GLM Reset",
+        "primary_pct": 100.0,
+        "secondary_pct": 75.0,
+        "primary_label": "5h",
+        "secondary_label": "Week",
+        "value_text": "",
+        "reset_at": 1799999700.0,
+        "plan": "GLM Pro",
+        "is_best": true
+      }
+    },
+    "deepseek": {
+      "active_model": "DeepSeek API",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [
+        {
+          "label": "Paid balance",
+          "pct": 70,
+          "detail": "¥63.00"
+        },
+        {
+          "label": "Granted balance",
+          "pct": 30,
+          "detail": "¥27.00"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "DeepSeek charges much less for cached input. Keep your system prompt and prefix the same to save balance."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 68.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥90.00",
+          "reset_at": null,
+          "plan": "deepseek",
+          "is_best": false
+        },
+        {
+          "id": "deepseek_alt",
+          "label": "DS Alt",
+          "primary_pct": 100.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥150",
+          "reset_at": null,
+          "plan": "DeepSeek",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "deepseek_alt",
+        "label": "DS Alt",
+        "primary_pct": 100.0,
+        "secondary_pct": null,
+        "primary_label": "Balance",
+        "secondary_label": "",
+        "value_text": "¥150",
+        "reset_at": null,
+        "plan": "DeepSeek",
+        "is_best": true
+      }
+    },
+    "siliconflow": {
+      "active_model": "SiliconFlow",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [
+        {
+          "label": "Paid balance",
+          "pct": 70,
+          "detail": "¥42.00"
+        },
+        {
+          "label": "Granted balance",
+          "pct": 30,
+          "detail": "¥18.00"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "SiliconFlow uses your granted balance first. Light Qwen / DeepSeek models are the best value for lookups and simple scripts."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 54.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥60.00",
+          "reset_at": null,
+          "plan": "siliconflow",
+          "is_best": false
+        },
+        {
+          "id": "siliconflow_alt",
+          "label": "SF Alt",
+          "primary_pct": 84.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "¥35.50",
+          "reset_at": null,
+          "plan": "SiliconFlow Pro",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "siliconflow_alt",
+        "label": "SF Alt",
+        "primary_pct": 84.0,
+        "secondary_pct": null,
+        "primary_label": "Balance",
+        "secondary_label": "",
+        "value_text": "¥35.50",
+        "reset_at": null,
+        "plan": "SiliconFlow Pro",
+        "is_best": true
+      }
+    },
+    "workbuddy": {
+      "active_model": "WorkBuddy Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "WorkBuddy bills in credits. Reasoning models and multi-step agent tasks use credits faster; pick a light model for simple questions."
+      ],
+      "auth_configured": true,
+      "usage_footer": "470 credits left",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 47.0,
+          "secondary_pct": null,
+          "primary_label": "Credits",
+          "secondary_label": "",
+          "value_text": "470 cr",
+          "reset_at": 1800518400.0,
+          "plan": "WorkBuddy Pro",
+          "is_best": false
+        },
+        {
+          "id": "workbuddy_alt",
+          "label": "WB Alt",
+          "primary_pct": 100.0,
+          "secondary_pct": null,
+          "primary_label": "Credits",
+          "secondary_label": "",
+          "value_text": "95 cr",
+          "reset_at": null,
+          "plan": "WB",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "workbuddy_alt",
+        "label": "WB Alt",
+        "primary_pct": 100.0,
+        "secondary_pct": null,
+        "primary_label": "Credits",
+        "secondary_label": "",
+        "value_text": "95 cr",
+        "reset_at": null,
+        "plan": "WB",
+        "is_best": true
+      }
+    },
+    "grokbot": {
+      "active_model": "SuperGrok",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "GrokBot shares one weekly pool with the Grok apps and plugins. Background tasks and very long coding sessions use it faster; you can set a monthly spending cap at grok.com/dashboard."
+      ],
+      "auth_configured": true,
+      "usage_footer": "Weekly pool",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 61.0,
+          "secondary_pct": null,
+          "primary_label": "Weekly",
+          "secondary_label": "",
+          "value_text": "$19.50",
+          "reset_at": 1800259200.0,
+          "plan": "SuperGrok",
+          "is_best": false
+        },
+        {
+          "id": "grokbot_alt",
+          "label": "Grok Team",
+          "primary_pct": 85.0,
+          "secondary_pct": null,
+          "primary_label": "Weekly",
+          "secondary_label": "",
+          "value_text": "$25.00",
+          "reset_at": 1800432000.0,
+          "plan": "Grok Team",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "grokbot_alt",
+        "label": "Grok Team",
+        "primary_pct": 85.0,
+        "secondary_pct": null,
+        "primary_label": "Weekly",
+        "secondary_label": "",
+        "value_text": "$25.00",
+        "reset_at": 1800432000.0,
+        "plan": "Grok Team",
+        "is_best": true
+      }
+    },
+    "geminiapp": {
+      "active_model": "AI Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Gemini App limits (web, desktop and phone) are separate from Antigravity. Video, images and Deep Research use the most; the default model is cheapest for everyday questions."
+      ],
+      "auth_configured": false
+    },
+    "cursor": {
+      "active_model": "Cursor Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [
+        {
+          "label": "Auto models",
+          "pct": 65,
+          "detail": "65% used"
+        },
+        {
+          "label": "Named API models",
+          "pct": 35,
+          "detail": "35% used"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Cursor draws from your monthly plan. Use the Auto model for everyday edits and a specific top model only for complex refactors. You can cap On-Demand spending in the Dashboard."
+      ],
+      "auth_configured": true,
+      "usage_footer": "On-Demand: $4.25 used / $20",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 44.0,
+          "secondary_pct": null,
+          "primary_label": "Monthly",
+          "secondary_label": "",
+          "value_text": "",
+          "reset_at": 1800864000.0,
+          "plan": "Cursor Pro",
+          "is_best": false
+        },
+        {
+          "id": "cursor_alt",
+          "label": "Team Cursor",
+          "primary_pct": 100.0,
+          "secondary_pct": null,
+          "primary_label": "Monthly",
+          "secondary_label": "",
+          "value_text": "∞",
+          "reset_at": null,
+          "plan": "Team",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "cursor_alt",
+        "label": "Team Cursor",
+        "primary_pct": 100.0,
+        "secondary_pct": null,
+        "primary_label": "Monthly",
+        "secondary_label": "",
+        "value_text": "∞",
+        "reset_at": null,
+        "plan": "Team",
+        "is_best": true
+      }
+    },
+    "windsurf": {
+      "active_model": "Windsurf Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Windsurf Tab completions are unlimited; your daily/weekly limits go to Cascade. Explain multi-step refactors clearly up front to avoid repeated context."
+      ],
+      "auth_configured": true,
+      "usage_footer": "Cascade pool",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 67.0,
+          "secondary_pct": 75.0,
+          "primary_label": "Daily",
+          "secondary_label": "Weekly",
+          "value_text": "",
+          "reset_at": 1800043200.0,
+          "plan": "Windsurf Pro",
+          "is_best": false
+        },
+        {
+          "id": "windsurf_alt",
+          "label": "Windsurf Team",
+          "primary_pct": 81.0,
+          "secondary_pct": 86.0,
+          "primary_label": "Daily",
+          "secondary_label": "Weekly",
+          "value_text": "",
+          "reset_at": 1800021600.0,
+          "plan": "Windsurf Team",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "windsurf_alt",
+        "label": "Windsurf Team",
+        "primary_pct": 81.0,
+        "secondary_pct": 86.0,
+        "primary_label": "Daily",
+        "secondary_label": "Weekly",
+        "value_text": "",
+        "reset_at": 1800021600.0,
+        "plan": "Windsurf Team",
+        "is_best": true
+      }
+    },
+    "trae": {
+      "active_model": "Trae Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "31% of your cycle limit is left (resets in about 8.0 days). Try to stay under 4% a day."
+      ],
+      "auth_configured": true,
+      "usage_footer": "155 requests left",
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 31.0,
+          "secondary_pct": null,
+          "primary_label": "Monthly",
+          "secondary_label": "",
+          "value_text": "155 req",
+          "reset_at": 1800691200.0,
+          "plan": "Trae Pro",
+          "is_best": false
+        },
+        {
+          "id": "trae_alt",
+          "label": "Backup Trae",
+          "primary_pct": 82.0,
+          "secondary_pct": null,
+          "primary_label": "Monthly",
+          "secondary_label": "",
+          "value_text": "$12.50",
+          "reset_at": 1800777600.0,
+          "plan": "Trae Plus",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "trae_alt",
+        "label": "Backup Trae",
+        "primary_pct": 82.0,
+        "secondary_pct": null,
+        "primary_label": "Monthly",
+        "secondary_label": "",
+        "value_text": "$12.50",
+        "reset_at": 1800777600.0,
+        "plan": "Trae Plus",
+        "is_best": true
+      }
+    },
+    "copilot": {
+      "active_model": "Copilot Pro",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "Copilot completions are usually unlimited; watch your premium requests instead. The default model is fine for simple edits."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 52.0,
+          "secondary_pct": null,
+          "primary_label": "Premium",
+          "secondary_label": "",
+          "value_text": "",
+          "reset_at": 1800172800.0,
+          "plan": "Copilot Pro",
+          "is_best": false
+        },
+        {
+          "id": "copilot_alt",
+          "label": "Copilot Alt",
+          "primary_pct": 86.0,
+          "secondary_pct": null,
+          "primary_label": "Premium",
+          "secondary_label": "",
+          "value_text": "",
+          "reset_at": 1800172800.0,
+          "plan": "Copilot Alt",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "copilot_alt",
+        "label": "Copilot Alt",
+        "primary_pct": 86.0,
+        "secondary_pct": null,
+        "primary_label": "Premium",
+        "secondary_label": "",
+        "value_text": "",
+        "reset_at": 1800172800.0,
+        "plan": "Copilot Alt",
+        "is_best": true
+      }
+    },
+    "openrouter": {
+      "active_model": "OpenRouter",
+      "drop_1h": 0.0,
+      "drop_24h": 0.0,
+      "turns_7d": 0,
+      "breakdown": [
+        {
+          "label": "Remaining",
+          "pct": 74,
+          "detail": "$37.00"
+        },
+        {
+          "label": "Used so far",
+          "pct": 26,
+          "detail": "$13.00"
+        }
+      ],
+      "models": [],
+      "projects": [],
+      "tips": [
+        "OpenRouter gives you many models. Use good-value ones (like DeepSeek or Gemini Flash) for routine work and top models for hard problems."
+      ],
+      "accounts": [
+        {
+          "id": "default",
+          "label": "Main account",
+          "primary_pct": 74.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "$37.00",
+          "reset_at": null,
+          "plan": "openrouter",
+          "is_best": false
+        },
+        {
+          "id": "openrouter_alt",
+          "label": "OR Alt",
+          "primary_pct": 91.0,
+          "secondary_pct": null,
+          "primary_label": "Balance",
+          "secondary_label": "",
+          "value_text": "$18.25",
+          "reset_at": null,
+          "plan": "OpenRouter Team",
+          "is_best": true
+        }
+      ],
+      "account_count": 2,
+      "best_account": {
+        "id": "openrouter_alt",
+        "label": "OR Alt",
+        "primary_pct": 91.0,
+        "secondary_pct": null,
+        "primary_label": "Balance",
+        "secondary_label": "",
+        "value_text": "$18.25",
+        "reset_at": null,
+        "plan": "OpenRouter Team",
+        "is_best": true
+      }
+    }
+  }
+}
