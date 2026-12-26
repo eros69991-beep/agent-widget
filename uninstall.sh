@@ -11,6 +11,7 @@ for P in "$HOME/Library/LaunchAgents/$LABEL.plist" "$HOME/Library/LaunchAgents/c
   rm -f "$P"
 done
 pkill -x AgentWidget 2>/dev/null || true
+pkill -x MuseLogin 2>/dev/null || true   # 登录窗口还开着的话，会把刚删的网页数据又写回来
 rm -rf "$HOME/Applications/AgentWidget.app"
 # 只改回状态栏，其他设置不动。要在删 .agent-widget 之前做，原来的命令存在里面
 restore() {
@@ -19,6 +20,9 @@ restore() {
 }
 restore "$HOME/.claude/settings.json" prev_claude.txt
 restore "$HOME/.gemini/antigravity-cli/settings.json" prev_gemini.txt
+# 也要在删 .agent-widget 之前做，附加账号的清单存在里面
+python3 scripts/forget_logins.py ||
+  t "没能删掉小组件存的登录。请打开“钥匙串访问”，搜 AgentWidget，自己删掉。" "Couldn't remove the sign-ins the widget saved. Open Keychain Access, search for AgentWidget and delete them."
 rm -rf "$HOME/.claude/skills/agent-widget-quota"
 rm -rf "$HOME/.agent-widget"
 t "已卸载。" "Uninstalled."

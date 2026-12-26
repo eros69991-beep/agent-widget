@@ -14,7 +14,7 @@ import unittest
 import parser_case  # noqa: F401  先换好临时文件夹，再加载脚本
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-NOT_INSTALLED = {"configure.py"}   # 只在安装和卸载时用，直接在仓库里运行
+NOT_INSTALLED = {"configure.py", "forget_logins.py"}   # 只在安装和卸载时用，直接在仓库里运行
 
 
 class InstallScriptsTest(unittest.TestCase):

@@ -48,6 +48,26 @@ enum KeychainStoreTest {
         for secret in ["a\nb", "a\r\nb", "end\n"] {
             check("带换行，用老办法", call(secret) == oldWay(secret))
         }
+
+        // 删附加账号。这几个名字和 tests/test_forget_logins.py 里的一样
+        let dir = URL(fileURLWithPath: "/Users/someone/.agent-widget/accounts/claude_ab12cd34", isDirectory: true)
+        check("Claude 附加账号", keychainItem(provider: "claude", accountId: "claude_ab12cd34", cliDir: dir)
+              == KeychainItem(service: "Claude Code-credentials-bf7237df", account: nil))
+        check("Claude 文件夹没通过检查就不删", keychainItem(provider: "claude", accountId: "claude_ab12cd34", cliDir: nil) == nil)
+        check("Muse 附加账号", keychainItem(provider: "muse", accountId: "muse_1", cliDir: nil)
+              == KeychainItem(service: "AgentWidget-Muse-muse_1", account: "access_token"))
+        check("Cursor 附加账号", keychainItem(provider: "cursor", accountId: "cursor_1", cliDir: nil)
+              == KeychainItem(service: "AgentWidget-Cursor-cursor_1", account: "session_token"))
+        for provider in ["codex", "gemini", "agy", "kimi", ""] {
+            check("\(provider) 没有自己的条目", keychainItem(provider: provider, accountId: "x", cliDir: dir) == nil)
+        }
+        for provider in ["claude", "muse", "cursor"] {
+            check("\(provider) 没有编号就不删，免得碰到主账号", keychainItem(provider: provider, accountId: "", cliDir: dir) == nil)
+        }
+        check("不限账户名时不带 -a", keychainDeleteCall(KeychainItem(service: "s", account: nil)).arguments
+              == ["delete-generic-password", "-s", "s"])
+        check("限定账户名", keychainDeleteCall(KeychainItem(service: "s", account: "a")).arguments
+              == ["delete-generic-password", "-s", "s", "-a", "a"])
         exit(failures == 0 ? 0 : 1)
     }
 }

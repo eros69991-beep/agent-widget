@@ -315,7 +315,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - **Windows:** double-click `Uninstall.bat` in the `windows` folder
 - **iPhone:** if you used phone-only mode, run AgentUsage and choose **Disconnect** first (this deletes the saved sign-in). Then remove the widget and the AgentUsage script.
 
-Uninstalling on a computer removes the widget, its login item, the Claude Code plugin and the `.agent-widget` folder. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
+Uninstalling on a computer removes the widget, its login item, the Claude Code plugin and the `.agent-widget` folder. On a Mac it also removes accounts you signed in to inside the widget (Keychain items starting with `AgentWidget-`, browser sign-ins and extra Claude accounts), so you'll need to sign in again if you reinstall. Your own Claude Code, Codex and Antigravity sign-ins stay. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
 
 ---
 

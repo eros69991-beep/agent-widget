@@ -277,8 +277,14 @@ final class ProvidersSettingsModel: ObservableObject {
             }
         }
 
+        // 先算好再移走文件夹：钥匙串的条目名是按文件夹的位置算的
+        let cliDir = acc.kind == "cli" ? safeCLIAccountDir(configDir: acc.configDir, accountId: acc.id, dataDir: dataDir) : nil
+        if let item = keychainItem(provider: acc.provider, accountId: acc.id, cliDir: cliDir) {
+            deleteFromKeychain(item)
+        }
+
         if acc.kind == "cli" {
-            if let dirURL = safeCLIAccountDir(configDir: acc.configDir, accountId: acc.id, dataDir: dataDir) {
+            if let dirURL = cliDir {
                 if fm.fileExists(atPath: dirURL.path) {
                     do {
                         try fm.trashItem(at: dirURL, resultingItemURL: nil)
@@ -291,11 +297,6 @@ final class ProvidersSettingsModel: ObservableObject {
             }
         }
 
-        if acc.provider == "muse" || acc.provider == "cursor" {
-            let svc = acc.provider == "muse" ? "AgentWidget-Muse-\(acc.id)" : "AgentWidget-Cursor-\(acc.id)"
-            let keyA = acc.provider == "muse" ? "access_token" : "session_token"
-            deleteFromKeychain(service: svc, account: keyA)
-        }
         rebuildInsights()
         statusMsg = loc("已移除账号「\(acc.label)」", "Removed account \"\(acc.label)\"")
     }

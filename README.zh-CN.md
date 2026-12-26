@@ -402,7 +402,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 - **Windows**：双击 `windows` 文件夹里的 `卸载.bat`
 - **iPhone**：开过手机直连的，先运行 AgentUsage 选“关闭手机直连”（会删掉手机上存的登录令牌），再删掉主屏幕上的小组件和 Scriptable 里的 AgentUsage 脚本
 
-电脑上卸载会删掉小组件、开机启动、Claude Code 里的插件和 `.agent-widget` 数据文件夹。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
+电脑上卸载会删掉小组件、开机启动、Claude Code 里的插件和 `.agent-widget` 数据文件夹。Mac 上还会删掉在小组件里登录过的账号（钥匙串里 `AgentWidget-` 开头的令牌、网页登录状态、附加的 Claude 账号），重装后要重新登录；Claude Code、Codex、Antigravity 自己的登录不动。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
 
 ---
 
@@ -436,6 +436,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `scripts/fetch_local.py`、`fetch_keys.py`、`fetch_web.py`、`fetch_accounts.py` | 各家怎么查：读电脑上的登录、填 API Key、登录网页、附加账号 |
 | `scripts/fetch_common.py` | 几家共用的小函数 |
 | `scripts/configure.py` | 安装时接上 Claude Code 和 Antigravity 的状态栏，卸载时改回原来的 |
+| `scripts/forget_logins.py` | 卸载时删掉小组件自己存的登录 |
 | `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |
 | `scripts/analyzer.py` | 汇总各家额度和本地消耗，生成 `insights.json` |
 | `scripts/analyzer_metrics.py` | 算还剩多少、近期消耗速度 |

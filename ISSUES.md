@@ -62,7 +62,7 @@
 - 现象：各家状态直接显示旧的百分比，过了重置时间也不变（和 L20 一样）；附加账号的下拉框里没有 Gemini App；删掉附加账号后，它的网页登录数据和命令行账号的文件夹还留在电脑上
 - 原因：`Sources/ProvidersSettingsModel.swift` 里没有用 L16 的规则，删除时也没清这两样（看代码得出，还没复现）
 - 状态：前后两样已修。过期的显示"已登录，等待更新"，算法在 `Sources/SettingsStatus.swift`，`tests/test_settings_status.py` 有测。删账号时，网页登录数据一起删；命令行账号的文件夹放进废纸篓，只认 `~/.agent-widget/accounts/` 里这个账号自己的文件夹，别的一律不动。真的删一次账号还没试过
-- 还剩：下拉框加 Gemini App 要先让查询那边支持它的附加账号，算新功能。Claude Code 自己存在钥匙串里的登录令牌也没删，那是 Claude Code 的东西
+- 还剩：下拉框加 Gemini App 要先让查询那边支持它的附加账号，算新功能。Claude 附加账号在钥匙串里的令牌，后来在 L29 里一起删了
 
 ### L23 菜单栏图标的提示有时读不通
 - 现象：鼠标停在菜单栏图标上，数字过期时提示会变成"2小时前更新重置"，刚到重置时间时变成"已重置重置"，英文一样
@@ -184,3 +184,9 @@
 - 现象：用假令牌和本机的假服务器试出来的，跳转后的网址收到了令牌和 Cookie。要官方接口自己出问题才会碰到，没有真的发生过
 - 原因：Mac 的查询脚本用 Python 的 `urllib` 发请求，它跟着跳转走时会带上全部请求头
 - 状态：已修。只跟同一家的跳转，跳到别家就停下，`errors.log` 里记 `http 302`。规则装在 `scripts/fetch_common.py` 里，所有脚本的请求都会用上，`tests/test_redirect.py` 有测。Mac 登录窗口、Windows 和 Android 的请求遇到跳转会怎样，还没试过
+
+### L29 卸载或删掉附加账号后，登录信息还留在电脑上
+- 现象：卸载后，钥匙串里的 Muse、Cursor 令牌和网页登录窗口的浏览器数据还在；删掉附加的 Claude 账号后，它在钥匙串里的令牌还在。README 没提
+- 原因：`uninstall.sh` 没有清这些；`Sources/ProvidersSettingsModel.swift` 的 `deleteExtraAccount` 只删 Muse 和 Cursor 的（看代码得出）
+- 状态：已修。卸载用 `scripts/forget_logins.py`，删账号用 `Sources/KeychainStore.swift` 的 `keychainItem`，只删小组件自己建的，主账号的登录不碰。`tests/test_forget_logins.py`、`tests/test_keychain_store.py` 有测，都用假的 `security` 命令。真的卸载、真的删账号还没试过
+- 还剩：附加的 Codex、Antigravity 账号有没有另外在钥匙串里存东西，未查明，没有删。修好之前删掉的 Claude 附加账号，令牌可能还在，可以在“钥匙串访问”里搜 `Claude Code-credentials-` 自己删，后面不带 8 位字母数字的那条是主账号，不要删
