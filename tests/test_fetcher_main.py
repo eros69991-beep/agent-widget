@@ -10,6 +10,7 @@ from unittest import mock
 from parser_case import NOW, TEST_HOME
 
 import common
+import fetch_local
 import fetcher
 
 MINUTE = 60
@@ -152,11 +153,11 @@ class OddReplyTest(unittest.TestCase):
         self.addCleanup(self.clean)
         self.reply = None
         for target, options in (
-            ("fetcher.urllib.request.urlopen", {"side_effect": lambda *a, **k: io.StringIO(json.dumps(self.reply))}),
-            ("fetcher.subprocess.run", {"side_effect": OSError("测试不能运行外部命令")}),
-            ("fetcher.claude_token", {"return_value": "fake"}),
-            ("fetcher.codex_auth", {"return_value": ("fake", None)}),
-            ("fetcher.post_local", {"side_effect": lambda *a: self.reply}),
+            ("urllib.request.urlopen", {"side_effect": lambda *a, **k: io.StringIO(json.dumps(self.reply))}),
+            ("subprocess.run", {"side_effect": OSError("测试不能运行外部命令")}),
+            ("fetch_local.claude_token", {"return_value": "fake"}),
+            ("fetch_local.codex_auth", {"return_value": ("fake", None)}),
+            ("fetch_local.post_local", {"side_effect": lambda *a: self.reply}),
             ("fetcher.sync_icloud", {}),
         ):
             p = mock.patch(target, **options)
@@ -194,7 +195,7 @@ class OddReplyTest(unittest.TestCase):
         for port, content in ((1111, [1]), (2222, {"csrfToken": "fake"})):
             with open(os.path.join(folder, f"hub_{port}.json"), "w") as f:
                 json.dump(content, f)
-        self.assertEqual([c["ext_port"] for c in fetcher.hub_candidates()], [2222])
+        self.assertEqual([c["ext_port"] for c in fetch_local.hub_candidates()], [2222])
 
 
 class AccountTest(unittest.TestCase):
@@ -206,7 +207,7 @@ class AccountTest(unittest.TestCase):
         for acc, expected in cases:
             with self.subTest(acc):
                 fakes = {f"_fetch_{w}_acc": mock.Mock() for w in ways}
-                with mock.patch.multiple("fetcher", **fakes):
+                with mock.patch.multiple("fetch_accounts", **fakes):
                     fetcher._fetch_account(acc, {})
                 self.assertEqual([w for w in ways if fakes[f"_fetch_{w}_acc"].called], [expected])
 
@@ -216,11 +217,11 @@ class LogErrorTest(unittest.TestCase):
         self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
         path = os.path.join(common.DATA_DIR, "errors.log")
         reply = {"response": {"groups": [{"buckets": [{"bucketId": "x", "remainingFraction": "abc"}]}]}}
-        patcher = mock.patch("fetcher.post_local", return_value=reply)
+        patcher = mock.patch("fetch_local.post_local", return_value=reply)
         patcher.start()
         self.addCleanup(patcher.stop)
         try:   # try_conn 调 parse_summary 时出错，要记里面那一行
-            fetcher.try_conn({"port": 1, "tls": False, "token": "fake"})
+            fetch_local.try_conn({"port": 1, "tls": False, "token": "fake"})
         except ValueError as e:
             common.log_error("gemini", e)
         with open(path, encoding="utf-8") as f:

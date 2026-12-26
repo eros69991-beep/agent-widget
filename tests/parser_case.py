@@ -14,7 +14,6 @@ TEST_HOME = _HOME.name
 os.environ["HOME"] = TEST_HOME
 os.environ["AGENT_WIDGET_LANG"] = "zh"
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
-import fetcher  # noqa: E402
 
 NOW = 1_800_000_000                    # 2027-01-15 08:00:00 UTC
 RESET_ISO = "2027-01-15T10:00:00Z"     # NOW 之后两小时
@@ -25,9 +24,9 @@ NOT_A_DICT = (None, [], [1], "x", 5)
 class ParserTest(unittest.TestCase):
     def setUp(self):
         for target, options in (
-            ("fetcher.time.time", {"return_value": NOW}),
-            ("fetcher.urllib.request.urlopen", {"side_effect": AssertionError("测试不能联网")}),
-            ("fetcher.subprocess.run", {"side_effect": AssertionError("测试不能运行外部命令")}),
+            ("time.time", {"return_value": NOW}),
+            ("urllib.request.urlopen", {"side_effect": AssertionError("测试不能联网")}),
+            ("subprocess.run", {"side_effect": AssertionError("测试不能运行外部命令")}),
         ):
             patcher = mock.patch(target, **options)
             patcher.start()

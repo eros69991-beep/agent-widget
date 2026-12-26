@@ -18,7 +18,7 @@ bash build.sh
 
 t "2/5 安装查询脚本…" "2/5 Installing the scripts…"
 mkdir -p "$HOME/.agent-widget"
-cp scripts/common.py scripts/collector.py scripts/fetcher.py scripts/claude_schedule.py scripts/analyzer.py scripts/analyzer_metrics.py scripts/analyzer_logs.py scripts/analyzer_tips.py scripts/analyzer_accounts.py scripts/orchestrator.py "$HOME/.agent-widget/"
+cp scripts/common.py scripts/collector.py scripts/fetcher.py scripts/fetch_common.py scripts/fetch_local.py scripts/fetch_keys.py scripts/fetch_web.py scripts/fetch_accounts.py scripts/claude_schedule.py scripts/analyzer.py scripts/analyzer_metrics.py scripts/analyzer_logs.py scripts/analyzer_tips.py scripts/analyzer_accounts.py scripts/orchestrator.py "$HOME/.agent-widget/"
 chmod +x "$HOME/.agent-widget/collector.py" "$HOME/.agent-widget/fetcher.py" "$HOME/.agent-widget/analyzer.py" "$HOME/.agent-widget/orchestrator.py"
 
 t "3/5 配置状态栏（备用数据来源）…" "3/5 Setting up the status line (backup data source)…"
