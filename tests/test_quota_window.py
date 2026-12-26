@@ -28,7 +28,7 @@ class MacTest(SwiftTest):
         self.run_swift("QuotaWindow.swift", "quota_window.swift", CASES, LEFT_CASES)
 
     def test_mac_services_that_only_give_what_is_left(self):
-        self.run_swift(["AppLang.swift", "QuotaWindow.swift", "RingPick.swift", "WidgetTypes.swift", "WidgetModel.swift"],
+        self.run_swift(["AppLang.swift", "ErrorLog.swift", "QuotaWindow.swift", "RingPick.swift", "WidgetTypes.swift", "WidgetModel.swift"],
                        "widget_left.swift", LEFT_CASES)
 
 

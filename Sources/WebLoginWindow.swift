@@ -59,11 +59,14 @@ final class WebLoginApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func writeJSONAtomic(_ obj: [String: Any], to url: URL, ensureDir: Bool = true) -> Bool {
-        if ensureDir {
-            try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let logName = (activeAccountId != nil || url.deletingLastPathComponent().lastPathComponent == "acc_data")
+            ? "acc_data"
+            : url.lastPathComponent
+        guard JSONSerialization.isValidJSONObject(obj) else {
+            logProblem("save", "\(logName) invalid_json", in: dataDir)
+            return false
         }
-        guard let d = try? JSONSerialization.data(withJSONObject: obj, options: [.sortedKeys]) else { return false }
-        try? d.write(to: url, options: .atomic)
+        _ = saveJSON(obj, to: url, name: logName, options: [.sortedKeys], logIn: dataDir)
         return true
     }
 

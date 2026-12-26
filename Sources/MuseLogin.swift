@@ -81,8 +81,7 @@ func rebuildInsights() {
         p.arguments = ["-c", code]
         p.standardOutput = FileHandle.nullDevice
         p.standardError = FileHandle.nullDevice
-        try? p.run()
-        p.waitUntilExit()
+        runAndWait(p, name: "analyzer.py", logIn: dataDir)
     }
 }
 
@@ -96,8 +95,7 @@ func runFetcherForce(completion: @escaping () -> Void) {
             p.arguments = [script, "--force"]
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
-            try? p.run()
-            p.waitUntilExit()
+            runAndWait(p, name: "fetcher.py", logIn: dataDir)
         }
         DispatchQueue.main.async { completion() }
     }
