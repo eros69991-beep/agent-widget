@@ -32,8 +32,17 @@ JAVAC="${JAVA_HOME:+$JAVA_HOME/bin/}javac"
 KEYTOOL="${JAVA_HOME:+$JAVA_HOME/bin/}keytool"
 export JAVA_HOME
 
-BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools"/* 2>/dev/null | sort -V | tail -n 1)
-PLATFORM=$(ls -d "$ANDROID_HOME/platforms"/android-* 2>/dev/null | sort -V | tail -n 1)
+# 不指定就用装好的最新版。CI 上用 ANDROID_BUILD_TOOLS 和 ANDROID_PLATFORM 写死，免得哪天装了测试版突然编译不过
+if [ -n "$ANDROID_BUILD_TOOLS" ]; then
+  BUILD_TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+else
+  BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools"/* 2>/dev/null | sort -V | tail -n 1)
+fi
+if [ -n "$ANDROID_PLATFORM" ]; then
+  PLATFORM="$ANDROID_HOME/platforms/$ANDROID_PLATFORM"
+else
+  PLATFORM=$(ls -d "$ANDROID_HOME/platforms"/android-* 2>/dev/null | sort -V | tail -n 1)
+fi
 ANDROID_JAR="$PLATFORM/android.jar"
 
 if [ ! -x "$BUILD_TOOLS/aapt2" ] || [ ! -f "$ANDROID_JAR" ]; then

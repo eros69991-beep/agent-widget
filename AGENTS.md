@@ -87,6 +87,7 @@
 | iPhone 脚本语法 | `node --check ios/AgentUsage.js` | 要装 Node。没有输出就是通过 |
 | 自动测试 | `python3 -m unittest discover -s tests -v` | 用编的假数据，不联网，不碰真实的 `~/.agent-widget`。最后一行是 `OK` 就是通过。Claude Code 插件和 iPhone 的测试要装 Node，Android 的要装 Java，没装会跳过，CI 上不会；Swift 的测试只在 Mac 上跑 |
 | Windows 能不能编译 | 推送后看仓库的 Actions 页 | CI 用 `windows/install.ps1` 同样的参数编译。改了那边的参数，`.github/workflows/ci.yml` 也要改 |
+| Android 能不能编译、额度对不对 | 推送后看仓库的 Actions 页 | 编译用 `android/build.sh`，测试用 `tests/android/run.sh` |
 
 不要把安装脚本当测试跑：
 
