@@ -25,6 +25,11 @@ t "3/5 配置状态栏（备用数据来源）…" "3/5 Setting up the status li
 if [ -d "$HOME/.claude" ]; then
   python3 scripts/configure.py "$HOME/.claude/settings.json" \
     "python3 $HOME/.agent-widget/collector.py claude" "$HOME/.agent-widget/prev_claude.txt"
+  # 放在这个文件夹里，Claude Code 会自动加载，不用改它的设置
+  MOD_DIR="$HOME/.claude/skills/agent-widget-quota"
+  mkdir -p "$MOD_DIR"
+  cp -R claude-mod/. "$MOD_DIR/"
+  t "  已给 Claude Code 装上额度插件，新开的会话会自动用上" "  Added a quota plugin to Claude Code; new sessions pick it up automatically"
 else
   t "  没有检测到 Claude Code，跳过" "  Claude Code not found, skipping"
 fi

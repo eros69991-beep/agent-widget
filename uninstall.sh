@@ -14,5 +14,6 @@ rm -rf "$HOME/Applications/AgentWidget.app"
 for f in "$HOME/.claude/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"; do
   [ -f "$f.bak-agent-widget" ] && mv "$f.bak-agent-widget" "$f" && t "已还原 $f" "Restored $f"
 done
+rm -rf "$HOME/.claude/skills/agent-widget-quota"
 rm -rf "$HOME/.agent-widget"
 t "已卸载。" "Uninstalled."

@@ -32,6 +32,21 @@
 - 原因：`main()` 没有把每一家分开保护；`parse_codex`、`parse_kimi_coding`、`parse_summary` 遇到意外格式会报错
 - 状态：待修
 
+### L15 重装过再卸载，Claude Code 的状态栏会坏
+- 现象：装过两次以上再卸载，`~/.claude/settings.json` 里还留着本工具的状态栏命令，但脚本已经删了。Antigravity 命令行版同样
+- 原因：`scripts/configure.py` 每次安装都重新备份，第二次就把用户原来的设置盖成了我们改过的（用假文件夹试出来的）
+- 状态：待修
+
+### L16 查不到额度时显示假的 100%
+- 现象：Claude 一直查不到，过了重置时间，圆环和菜单栏显示 100%，看着像额度是满的
+- 原因：`Sources/main.swift` 的 `claudeRing` 认为过了重置时间就是满的，不管数据有多旧。`windows/AgentWidget.cs` 写法相同
+- 状态：待修
+
+### L17 Claude 额度经常查不到
+- 现象：接口一直返回 429，数字停在几天前
+- 原因：接口每小时大约只让查 28 到 30 次，我们每 2 分钟查一次，刚好顶满；点"立即刷新"还会跳过等待
+- 状态：进行中。Mac 已加 Claude Code 插件（`claude-mod/`），用 Claude Code 时不靠接口也能更新，`tests/test_claude_mod.py` 有测。还差：接口少查，Windows 跟上
+
 ## 灵动岛
 
 ### L3 鼠标路过就展开

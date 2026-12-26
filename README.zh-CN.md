@@ -384,6 +384,7 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigr
   - **Claude**：不保存任何登录凭证，只在已经登录的网页里查一次额度。
   - 手机查到的额度存在 Scriptable 的 iCloud 文件夹里（`agent-usage-phone.json`）。
 - Mac 版安装时还会把 Claude Code 和 Antigravity 命令行版（`agy`）的状态栏接到本工具上，作为备用数据来源。如果你原来设置过状态栏，原来的显示会保留；配置文件会先备份，卸载时自动还原。
+- 装了 Claude Code 的话，Mac 版安装时还会给它加一个小插件（`~/.claude/skills/agent-widget-quota`）。Claude 每回复完一轮，插件就把 Claude Code 已经知道的额度和重置时间交给小组件，终端和 Claude 应用的 Code 页都能用，需要 Claude Code 2.1.287 或更新的版本。它不联网，不读你的对话，也不读登录信息；卸载时一起删掉。
 
 ⚠️ Claude、Codex、Antigravity、Gemini App 和网页登录的几家，查额度用的都是**非公开接口**（没有官方文档），官方一改就可能失效；按 API Key 查余额的几家，大多是官方公开的接口。失效时小组件不会崩，只是对应的圆环显示“—”，等本项目更新即可。
 
@@ -395,7 +396,7 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigr
 - **Windows**：双击 `windows` 文件夹里的 `卸载.bat`
 - **iPhone**：开过手机直连的，先运行 AgentUsage 选“关闭手机直连”（会删掉手机上存的登录令牌），再删掉主屏幕上的小组件和 Scriptable 里的 AgentUsage 脚本
 
-电脑上卸载会删掉小组件、开机启动和 `.agent-widget` 数据文件夹。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
+电脑上卸载会删掉小组件、开机启动、Claude Code 里的插件（Mac）和 `.agent-widget` 数据文件夹。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
 
 ---
 
@@ -409,7 +410,8 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigr
 | `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
 | `scripts/analyzer.py` | 本地消耗剖析、多账号最优汇总与省额建议 |
 | `scripts/orchestrator.py` | 任务助手的后台：判断难度、选档位、失败升档、额度用完换备用号 |
-| `scripts/collector.py` | Mac 状态栏采集（备用数据来源） |
+| `scripts/collector.py` | 保存状态栏和 Claude Code 插件送来的额度 |
+| `claude-mod/` | Claude Code 插件，每轮回复后把额度交给小组件（Mac） |
 | `windows/AgentWidget.cs` | Windows 版（单文件 C# 5，支持全部平台与多账号显示） |
 | `ios/AgentUsage.js` | iPhone 小组件（Scriptable 脚本，支持全部平台与多账号显示） |
 | `android/` | Android 原生小组件项目（`bash android/build.sh` 直出 APK） |

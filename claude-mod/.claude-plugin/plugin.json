@@ -1,0 +1,5 @@
+{
+  "name": "agent-widget-quota",
+  "description": "把 Claude Code 自己知道的额度交给本机的 Agent 小组件 / Hands your Claude quota to the Agent widget on this computer",
+  "author": { "name": "Kai" }
+}

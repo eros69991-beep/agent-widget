@@ -297,6 +297,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - Usage numbers are saved in `~/.agent-widget` (Windows: `%USERPROFILE%\.agent-widget`) and copied to the `AgentWidget` folder in iCloud Drive for your phone. **Only the numbers are synced, never any sign-in.**
 - **iPhone, phone-only mode:** you sign in on the official ChatGPT or Claude website inside Scriptable, and the script never sees your password. For Codex, a ChatGPT access token is saved in **this iPhone's Keychain** only, so it can refresh in the background. **Disconnect** in the menu deletes it. Claude saves nothing.
 - On install, the Mac app also hooks into the Claude Code and Antigravity CLI status lines as a backup data source. Your existing status line is kept, your settings are backed up first, and everything is restored when you uninstall.
+- If you have Claude Code, the Mac installer also adds a small plugin to it (`~/.claude/skills/agent-widget-quota`). After each reply, the plugin hands the widget the two quota numbers and reset times Claude Code already has. It works in the terminal and in the Claude app's Code tab, needs Claude Code 2.1.287 or later, doesn't go online, and doesn't read your conversations or sign-in. Uninstalling removes it.
 
 ⚠️ Claude, Codex, Antigravity, the Gemini App and the browser-sign-in services are checked through **unofficial, undocumented endpoints**, so a service update can break them. Most key-based balance checks use official public APIs. If something breaks, the widget won't crash; that ring just shows "—" until the project is updated.
 
@@ -308,7 +309,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - **Windows:** double-click `Uninstall.bat` in the `windows` folder
 - **iPhone:** if you used phone-only mode, run AgentUsage and choose **Disconnect** first (this deletes the saved sign-in). Then remove the widget and the AgentUsage script.
 
-Uninstalling on a computer removes the widget, its login item and the `.agent-widget` folder. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
+Uninstalling on a computer removes the widget, its login item, the Claude Code plugin (Mac) and the `.agent-widget` folder. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
 
 ---
 
