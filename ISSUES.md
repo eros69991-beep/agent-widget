@@ -18,7 +18,7 @@
 ### PR #1 同心圆，以及 Claude 没有 5 小时数据时的修复
 - 现象：有的账号 Claude 不返回 5 小时额度，圆环、菜单栏和灵动岛一直显示"—"
 - 原因：程序固定显示第一个圆环，没数据也照画
-- 状态：两个修复（`1fc2b2d`、`ceb0ff6`）已收进 Mac 版，保留 LinShanify 的署名。没有的额度不画，菜单栏和灵动岛显示第一个有额度的；太久没更新的照样显示"—"（L16），不会被藏掉或换成别的数字。规则在 `Sources/RingPick.swift`，`tests/test_ring_pick.py` 有测。另外三个端还没改，和 L1 一起做。同心圆待定：现在已有"紧凑嵌套双环"样式，区别是外圈画 5 小时还是每周
+- 状态：两个修复（`1fc2b2d`、`ceb0ff6`）已收进 Mac 版，保留 LinShanify 的署名。没有的额度不画，菜单栏和灵动岛显示第一个有额度的；太久没更新的照样显示"—"（L16），不会被藏掉或换成别的数字。规则在 `Sources/RingPick.swift`，`tests/test_ring_pick.py` 有测。另外三个端还没改，和 L1 一起做。同心圆不收，已有"紧凑嵌套双环"样式
 
 ## 额度不准或读不到
 
@@ -109,17 +109,17 @@
 - 状态：进行中。`scripts/common.py` 的 `log_error` 会写 `errors.log`，先用在 `scripts/fetcher.py` 没料到的错误上，其余的待处理
 
 ### L10 文件太大
-- 现象：7 个代码文件超过 800 行
+- 现象：7 个代码文件超过 800 行，其中任务助手的两个先不动，iPhone 的一个例外
 - 原因：功能一直往同一个文件里加
-- 状态：进行中，任务助手的两个先不动。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试，下一步把 7 个窗口合成一套
+- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测。剩下的主要是设置窗口，下一步单独搬出去
 
 | 文件 | 行数 | |
 | --- | --- | --- |
-| `Sources/MuseLogin.swift` | 2572 | 有 7 个重复的登录窗口 |
-| `Sources/main.swift` | 2460 | |
+| `Sources/main.swift` | 2463 | |
 | `windows/AgentWidget.cs` | 2276 | |
 | `scripts/fetcher.py` | 1878 | |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
+| `Sources/MuseLogin.swift` | 1031 | 主要是设置窗口 |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
 | `ios/AgentUsage.js` | 1018 | 例外，不拆 |
 
