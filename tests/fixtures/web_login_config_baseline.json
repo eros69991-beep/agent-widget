@@ -1,0 +1,834 @@
+{
+  "en": {
+    "cursor": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "cursor.com",
+        "cursor.sh",
+        "workos"
+      ],
+      "clear_empty_behavior": "updateAndReloadDirectly",
+      "cleared_status": "Signed out of Cursor. Please sign in again.",
+      "default_data_file": "cursor.json",
+      "default_state_file": "cursor_web_state.json",
+      "default_url": "https://cursor.com/dashboard?tab=billing",
+      "did_finish_delays": [
+        1.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in to cursor.com below to read your monthly plan and On-Demand usage.",
+      "launch_flag": "--cursor",
+      "menu_title": "Cursor Sign-in",
+      "message_handler": "agentWidgetCursor",
+      "other_host_template": "Finishing sign-in ({host})…",
+      "popup_title": "Cursor Sign-in",
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "cursor.com",
+          "www.cursor.com"
+        ],
+        "kind": "exact"
+      },
+      "status_label_width": 640,
+      "success_template": "✓ Cursor quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Quota",
+        "width": 82
+      },
+      "syncing_status": "Reading Cursor quota…",
+      "unauth_status": "Sign in to Cursor below (email, GitHub or Google)",
+      "window_size": [
+        940,
+        720
+      ],
+      "window_title": "Sign In to Cursor · syncs monthly plan and On-Demand"
+    },
+    "geminiapp": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "google"
+      ],
+      "clear_empty_behavior": "callRemoveData",
+      "cleared_status": "Signed out",
+      "default_data_file": "geminiapp.json",
+      "default_state_file": "geminiapp_web_state.json",
+      "default_url": "https://gemini.google.com/usage?hl=en",
+      "did_finish_delays": [
+        2.5,
+        5.0,
+        8.0,
+        12.0
+      ],
+      "foreground_close_delay": 1.8,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        1000,
+        760
+      ],
+      "headless_timeout": 22.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in with the Google account you use for Gemini. It syncs automatically once the Usage limits page shows.",
+      "launch_flag": "--geminiapp",
+      "menu_title": "Gemini App Sign-in",
+      "message_handler": "agentWidgetGA",
+      "popup_title": "Google Sign-in",
+      "redirect_delay": 1.5,
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "gemini.google.com"
+        ],
+        "kind": "contains"
+      },
+      "signed_out_close_delay": 0.3,
+      "status_label_width": 660,
+      "success_template": "✓ Gemini App quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Quota",
+        "width": 82
+      },
+      "syncing_status": "Reading Gemini App quota…",
+      "window_size": [
+        960,
+        740
+      ],
+      "window_title": "Sign In to Gemini App (gemini.google.com)"
+    },
+    "grokbot": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "grok.com",
+        "x.ai",
+        "x.com",
+        "twitter.com"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "Signed out",
+      "default_data_file": "grokbot.json",
+      "default_state_file": "grokbot_web_state.json",
+      "default_url": "https://grok.com/dashboard",
+      "did_finish_delays": [
+        2.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in to grok.com and open the Usage tab to sync your GrokBot weekly pool and balance.",
+      "launch_flag": "--grokbot",
+      "menu_title": "GrokBot Sign-in",
+      "message_handler": "agentWidgetGB",
+      "popup_title": "GrokBot Sign-in",
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "grok.com"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 620,
+      "success_template": "✓ GrokBot quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Quota",
+        "width": 82
+      },
+      "syncing_status": "Reading GrokBot quota from this page…",
+      "window_size": [
+        920,
+        720
+      ],
+      "window_title": "Sign In to GrokBot (xAI · grok.com/dashboard)"
+    },
+    "muse": {
+      "clear_button": {
+        "right_offset": 86,
+        "title": "Sign Out",
+        "width": 74
+      },
+      "clear_domains": [
+        "muse.ai",
+        "meta.ai",
+        "meta.com",
+        "facebook.com"
+      ],
+      "clear_empty_behavior": "updateAndReloadDirectly",
+      "cleared_status": "Signed out. Please sign in again.",
+      "default_data_file": "muse.json",
+      "default_state_file": "muse_web_state.json",
+      "default_url": "https://muse.ai/?aymh_complete=1",
+      "did_finish_delays": [
+        0.0,
+        2.0
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.5,
+      "headless_size": [
+        800,
+        600
+      ],
+      "headless_timeout": 20.0,
+      "headless_timeout_log": true,
+      "initial_status": "Sign in to Muse below with your phone number or email (syncs automatically after)",
+      "launch_flag": "",
+      "menu_title": "Muse Sign-in",
+      "message_handler": "agentWidgetMuse",
+      "muse_statuses": {
+        "authed_reading_sub": "Signed in. Reading your subscription quota…",
+        "fetching_api": "Signed in. Getting your Muse quota…",
+        "load_failed_template": "Page failed to load ({error})",
+        "on_sub_page": "On the subscription page. Reading your quota…",
+        "opening_sub_page": "Opening the subscription page to read your quota…",
+        "other_host_template": "Signing in ({host})…"
+      },
+      "popup_title": "Muse Sign-in",
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "muse.ai"
+        ],
+        "kind": "exact"
+      },
+      "status_label_width": 320,
+      "sub_api_url": "https://hatch-api.meta.ai/hatch/subscription",
+      "sub_url": "https://muse.ai/subscriptions",
+      "success_template": "✓ Muse quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 172,
+        "title": "Sync Quota",
+        "width": 80
+      },
+      "syncing_status": "Checking sign-in and reading quota…",
+      "window_size": [
+        520,
+        700
+      ],
+      "window_title": "Sign In to Muse · syncs your quota"
+    },
+    "trae": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "trae.ai",
+        "trae.cn",
+        "bytedance",
+        "byteoversea"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "Signed out",
+      "default_data_file": "trae.json",
+      "default_state_file": "trae_web_state.json",
+      "default_url": "https://www.trae.ai/account-setting#usage",
+      "did_finish_delays": [
+        2.2
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in to Trae and open the Usage page to sync (switch between global and China at the top right).",
+      "launch_flag": "--trae",
+      "menu_title": "Trae Sign-in",
+      "message_handler": "agentWidgetTrae",
+      "popup_title": "Trae Sign-in",
+      "region": {
+        "button_right_offset": 286,
+        "button_width": 102,
+        "detect_secondary_substring": "trae.cn",
+        "primary_url": "https://www.trae.ai/account-setting#usage",
+        "reload_uses_current_region": true,
+        "secondary_url": "https://www.trae.cn/account-setting#usage",
+        "switch_to_primary_title": "Switch to Global (.ai)",
+        "switch_to_secondary_title": "Switch to China (.cn)",
+        "switched_to_primary_status": "Switched to Trae Global (trae.ai)…",
+        "switched_to_secondary_status": "Switched to Trae China (trae.cn)…"
+      },
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "trae.ai",
+          "trae.cn"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 540,
+      "success_template": "✓ Trae quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Quota",
+        "width": 82
+      },
+      "syncing_status": "Reading Trae quota from this page…",
+      "window_size": [
+        960,
+        720
+      ],
+      "window_title": "Sign In to Trae (ByteDance · syncs monthly quota)"
+    },
+    "windsurf": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "windsurf.com",
+        "codeium.com"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "Signed out",
+      "default_data_file": "windsurf.json",
+      "default_state_file": "windsurf_web_state.json",
+      "default_url": "https://windsurf.com/subscription/usage",
+      "did_finish_delays": [
+        2.2
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in to windsurf.com below and open the Usage page to sync your daily/weekly limits.",
+      "launch_flag": "--windsurf",
+      "menu_title": "Windsurf Sign-in",
+      "message_handler": "agentWidgetWS",
+      "popup_title": "Windsurf Sign-in",
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "windsurf.com",
+          "codeium.com"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 640,
+      "success_template": "✓ Windsurf quota synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Quota",
+        "width": 82
+      },
+      "syncing_status": "Reading Windsurf quota from this page…",
+      "window_size": [
+        940,
+        720
+      ],
+      "window_title": "Sign In to Windsurf · syncs daily/weekly limits"
+    },
+    "workbuddy": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "Sign Out",
+        "width": 78
+      },
+      "clear_domains": [
+        "codebuddy",
+        "workbuddy",
+        "tencent"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "Signed out",
+      "default_data_file": "workbuddy.json",
+      "default_state_file": "workbuddy_web_state.json",
+      "default_url": "https://www.codebuddy.cn/",
+      "did_finish_delays": [
+        2.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "Sign in, click your avatar at the top right and open the usage page, then click \"Sync Credits\" on the right.",
+      "launch_flag": "--workbuddy",
+      "menu_title": "WorkBuddy Sign-in",
+      "message_handler": "agentWidgetWB",
+      "popup_title": "WorkBuddy Sign-in",
+      "region": {
+        "button_right_offset": 266,
+        "button_width": 82,
+        "detect_secondary_substring": "",
+        "primary_url": "https://www.codebuddy.cn/",
+        "reload_uses_current_region": false,
+        "secondary_url": "https://www.codebuddy.ai/",
+        "switch_to_primary_title": "Switch to China",
+        "switch_to_secondary_title": "Switch to Global",
+        "switched_to_primary_status": "",
+        "switched_to_secondary_status": ""
+      },
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [],
+        "kind": "any"
+      },
+      "status_label_width": 580,
+      "success_template": "✓ WorkBuddy credits synced ({summary}). It will keep updating in the background.",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "Sync Credits",
+        "width": 82
+      },
+      "syncing_status": "Reading credits from this page…",
+      "window_size": [
+        920,
+        720
+      ],
+      "window_title": "Sign In to WorkBuddy (syncs CodeBuddy credits)"
+    }
+  },
+  "zh": {
+    "cursor": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "cursor.com",
+        "cursor.sh",
+        "workos"
+      ],
+      "clear_empty_behavior": "updateAndReloadDirectly",
+      "cleared_status": "已清除 Cursor 登录态，请重新登录",
+      "default_data_file": "cursor.json",
+      "default_state_file": "cursor_web_state.json",
+      "default_url": "https://cursor.com/dashboard?tab=billing",
+      "did_finish_delays": [
+        1.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "在下方登录 cursor.com 后将自动读取套餐月额与 On-Demand 用量",
+      "launch_flag": "--cursor",
+      "menu_title": "Cursor 登录",
+      "message_handler": "agentWidgetCursor",
+      "other_host_template": "正在完成登录（{host}）…",
+      "popup_title": "Cursor 授权登录",
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "cursor.com",
+          "www.cursor.com"
+        ],
+        "kind": "exact"
+      },
+      "status_label_width": 640,
+      "success_template": "✓ 已同步 Cursor 额度（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步额度",
+        "width": 82
+      },
+      "syncing_status": "正在读取 Cursor 额度…",
+      "unauth_status": "请在下方登录 Cursor 账号（支持邮箱 / GitHub / Google）",
+      "window_size": [
+        940,
+        720
+      ],
+      "window_title": "登录 Cursor · 自动同步月度额度与 On-Demand"
+    },
+    "geminiapp": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "google"
+      ],
+      "clear_empty_behavior": "callRemoveData",
+      "cleared_status": "已清除登录态",
+      "default_data_file": "geminiapp.json",
+      "default_state_file": "geminiapp_web_state.json",
+      "default_url": "https://gemini.google.com/usage?hl=en",
+      "did_finish_delays": [
+        2.5,
+        5.0,
+        8.0,
+        12.0
+      ],
+      "foreground_close_delay": 1.8,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        1000,
+        760
+      ],
+      "headless_timeout": 22.0,
+      "headless_timeout_log": false,
+      "initial_status": "用你平时用 Gemini 的 Google 账号登录，看到「Usage limits」页面就会自动同步。",
+      "launch_flag": "--geminiapp",
+      "menu_title": "Gemini App 登录",
+      "message_handler": "agentWidgetGA",
+      "popup_title": "Google 登录",
+      "redirect_delay": 1.5,
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "gemini.google.com"
+        ],
+        "kind": "contains"
+      },
+      "signed_out_close_delay": 0.3,
+      "status_label_width": 660,
+      "success_template": "✓ 已同步 Gemini App 额度（{summary}），之后会在后台自动刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步额度",
+        "width": 82
+      },
+      "syncing_status": "正在读取 Gemini App 额度…",
+      "window_size": [
+        960,
+        740
+      ],
+      "window_title": "登录 Gemini App（gemini.google.com）"
+    },
+    "grokbot": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "grok.com",
+        "x.ai",
+        "x.com",
+        "twitter.com"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "已清除登录态",
+      "default_data_file": "grokbot.json",
+      "default_state_file": "grokbot_web_state.json",
+      "default_url": "https://grok.com/dashboard",
+      "did_finish_delays": [
+        2.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "登录 grok.com 并打开 Usage 标签页后，自动同步 GrokBot 周额度池与余额",
+      "launch_flag": "--grokbot",
+      "menu_title": "GrokBot 登录",
+      "message_handler": "agentWidgetGB",
+      "popup_title": "GrokBot 授权登录",
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "grok.com"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 620,
+      "success_template": "✓ 已同步 GrokBot 额度（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步额度",
+        "width": 82
+      },
+      "syncing_status": "正在扫描当前页面的 GrokBot 额度…",
+      "window_size": [
+        920,
+        720
+      ],
+      "window_title": "登录 GrokBot（xAI · grok.com/dashboard）"
+    },
+    "muse": {
+      "clear_button": {
+        "right_offset": 86,
+        "title": "清除登录",
+        "width": 74
+      },
+      "clear_domains": [
+        "muse.ai",
+        "meta.ai",
+        "meta.com",
+        "facebook.com"
+      ],
+      "clear_empty_behavior": "updateAndReloadDirectly",
+      "cleared_status": "已清除登录态，请重新登录",
+      "default_data_file": "muse.json",
+      "default_state_file": "muse_web_state.json",
+      "default_url": "https://muse.ai/?aymh_complete=1",
+      "did_finish_delays": [
+        0.0,
+        2.0
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.5,
+      "headless_size": [
+        800,
+        600
+      ],
+      "headless_timeout": 20.0,
+      "headless_timeout_log": true,
+      "initial_status": "请在下方输入手机号或邮箱登录 Muse（登录后自动同步）",
+      "launch_flag": "",
+      "menu_title": "Muse 登录",
+      "message_handler": "agentWidgetMuse",
+      "muse_statuses": {
+        "authed_reading_sub": "登录成功，正在读取订阅额度…",
+        "fetching_api": "登录成功，正在拉取 Muse 实时额度…",
+        "load_failed_template": "页面加载失败（{error}）",
+        "on_sub_page": "已进入订阅页，正在读取额度…",
+        "opening_sub_page": "正在打开订阅页读取额度…",
+        "other_host_template": "正在登录（{host}）…"
+      },
+      "popup_title": "Muse 授权登录",
+      "remembers_usage_url": false,
+      "scan_host_rule": {
+        "hosts": [
+          "muse.ai"
+        ],
+        "kind": "exact"
+      },
+      "status_label_width": 320,
+      "sub_api_url": "https://hatch-api.meta.ai/hatch/subscription",
+      "sub_url": "https://muse.ai/subscriptions",
+      "success_template": "✓ 已同步 Muse 额度（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 172,
+        "title": "同步额度",
+        "width": 80
+      },
+      "syncing_status": "正在检测登录态并读取额度…",
+      "window_size": [
+        520,
+        700
+      ],
+      "window_title": "登录 Muse · 自动同步额度"
+    },
+    "trae": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "trae.ai",
+        "trae.cn",
+        "bytedance",
+        "byteoversea"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "已清除登录态",
+      "default_data_file": "trae.json",
+      "default_state_file": "trae_web_state.json",
+      "default_url": "https://www.trae.ai/account-setting#usage",
+      "did_finish_delays": [
+        2.2
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "登录 Trae 并打开 Usage 页面后自动同步（右上角可切换国际版 / 国内版）",
+      "launch_flag": "--trae",
+      "menu_title": "Trae 登录",
+      "message_handler": "agentWidgetTrae",
+      "popup_title": "Trae 授权登录",
+      "region": {
+        "button_right_offset": 286,
+        "button_width": 102,
+        "detect_secondary_substring": "trae.cn",
+        "primary_url": "https://www.trae.ai/account-setting#usage",
+        "reload_uses_current_region": true,
+        "secondary_url": "https://www.trae.cn/account-setting#usage",
+        "switch_to_primary_title": "切国际版(.ai)",
+        "switch_to_secondary_title": "切国内版(.cn)",
+        "switched_to_primary_status": "已切换到 Trae 国际版（trae.ai）…",
+        "switched_to_secondary_status": "已切换到 Trae 国内版（trae.cn）…"
+      },
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "trae.ai",
+          "trae.cn"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 540,
+      "success_template": "✓ 已同步 Trae 额度（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步额度",
+        "width": 82
+      },
+      "syncing_status": "正在扫描当前页面的 Trae 额度…",
+      "window_size": [
+        960,
+        720
+      ],
+      "window_title": "登录 Trae（字节跳动 · 自动同步月度额度）"
+    },
+    "windsurf": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "windsurf.com",
+        "codeium.com"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "已清除登录态",
+      "default_data_file": "windsurf.json",
+      "default_state_file": "windsurf_web_state.json",
+      "default_url": "https://windsurf.com/subscription/usage",
+      "did_finish_delays": [
+        2.2
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "在下方登录 windsurf.com 并进入 Usage 页面后，自动同步日/周额度",
+      "launch_flag": "--windsurf",
+      "menu_title": "Windsurf 登录",
+      "message_handler": "agentWidgetWS",
+      "popup_title": "Windsurf 授权登录",
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [
+          "windsurf.com",
+          "codeium.com"
+        ],
+        "kind": "contains"
+      },
+      "status_label_width": 640,
+      "success_template": "✓ 已同步 Windsurf 额度（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步额度",
+        "width": 82
+      },
+      "syncing_status": "正在扫描当前页面的 Windsurf 额度…",
+      "window_size": [
+        940,
+        720
+      ],
+      "window_title": "登录 Windsurf · 自动同步日/周额度"
+    },
+    "workbuddy": {
+      "clear_button": {
+        "right_offset": 90,
+        "title": "清除登录",
+        "width": 78
+      },
+      "clear_domains": [
+        "codebuddy",
+        "workbuddy",
+        "tencent"
+      ],
+      "clear_empty_behavior": "ignore",
+      "cleared_status": "已清除登录态",
+      "default_data_file": "workbuddy.json",
+      "default_state_file": "workbuddy_web_state.json",
+      "default_url": "https://www.codebuddy.cn/",
+      "did_finish_delays": [
+        2.5
+      ],
+      "foreground_close_delay": 1.5,
+      "headless_close_delay": 0.4,
+      "headless_size": [
+        960,
+        700
+      ],
+      "headless_timeout": 18.0,
+      "headless_timeout_log": false,
+      "initial_status": "登录并点右上角头像进入「用量管理」页面后，点右侧「同步积分」即可自动记录",
+      "launch_flag": "--workbuddy",
+      "menu_title": "WorkBuddy 登录",
+      "message_handler": "agentWidgetWB",
+      "popup_title": "WorkBuddy 授权登录",
+      "region": {
+        "button_right_offset": 266,
+        "button_width": 82,
+        "detect_secondary_substring": "",
+        "primary_url": "https://www.codebuddy.cn/",
+        "reload_uses_current_region": false,
+        "secondary_url": "https://www.codebuddy.ai/",
+        "switch_to_primary_title": "切国内版",
+        "switch_to_secondary_title": "切国际版",
+        "switched_to_primary_status": "",
+        "switched_to_secondary_status": ""
+      },
+      "remembers_usage_url": true,
+      "scan_host_rule": {
+        "hosts": [],
+        "kind": "any"
+      },
+      "status_label_width": 580,
+      "success_template": "✓ 已同步 WorkBuddy 积分（{summary}），后续将自动后台刷新",
+      "sync_button": {
+        "right_offset": 178,
+        "title": "同步积分",
+        "width": 82
+      },
+      "syncing_status": "正在扫描当前页面的积分信息…",
+      "window_size": [
+        920,
+        720
+      ],
+      "window_title": "登录 WorkBuddy（腾讯 · CodeBuddy 积分同步）"
+    }
+  }
+}
