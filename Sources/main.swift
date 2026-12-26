@@ -475,7 +475,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let t = r?.pct.map { " \(Int($0.rounded()))%" } ?? " —"
         b.attributedTitle = NSAttributedString(string: t, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)])
-        b.toolTip = r.map { loc("\($0.fullLabel) 剩余", "\($0.fullLabel) left") + ($0.sub.isEmpty ? "" : loc("，\($0.sub)重置", ", resets in \($0.sub)")) }
+        b.toolTip = r.map {
+            menuBarToolTip(
+                fullLabel: $0.fullLabel,
+                pct: $0.pct,
+                sub: $0.sub,
+                resetAt: $0.resetAt,
+                now: Date().timeIntervalSince1970,
+                isChinese: AppLang.isChinese
+            )
+        }
     }
 
     func statusMenu() -> NSMenu {
