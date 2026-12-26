@@ -475,7 +475,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let t = r?.pct.map { " \(Int($0.rounded()))%" } ?? " —"
         b.attributedTitle = NSAttributedString(string: t, attributes: [
             .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)])
-        b.toolTip = r.map { loc("\($0.fullLabel) 剩余", "\($0.fullLabel) left") + ($0.sub.isEmpty ? "" : loc("，\($0.sub)重置", ", resets in \($0.sub)")) }
+        b.toolTip = r.map {
+            menuBarToolTip(
+                fullLabel: $0.fullLabel,
+                pct: $0.pct,
+                sub: $0.sub,
+                resetAt: $0.resetAt,
+                now: Date().timeIntervalSince1970,
+                isChinese: AppLang.isChinese
+            )
+        }
     }
 
     func statusMenu() -> NSMenu {
@@ -610,7 +619,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.setFrame(clampDesk(window.frame), display: false)
         switch prefs?.mode ?? .desktop {
         case .desktop: model.mode = .desktop; window.orderFront(nil)
-        case .island: enterIsland(on: islandScreen() ?? NSScreen.main!, animated: false)
+        case .island:
+            switch islandScreenAction(hasScreen: islandScreen() != nil, isShown: islandTimer != nil) {
+            case .show:
+                if let s = islandScreen() { enterIsland(on: s, animated: false) }
+            case .relayout:
+                layoutIsland()
+            case .wait:
+                // 启动时没有可用屏幕：保留灵动岛模式、不显示桌面窗口、不改写设置，等屏幕回来再显示
+                model.mode = .island
+            }
         case .menubar: model.mode = .menubar
         }
 
@@ -636,7 +654,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            if self.model.mode == .island { self.layoutIsland() }
+            if self.model.mode == .island {
+                switch islandScreenAction(hasScreen: self.islandScreen() != nil, isShown: self.islandTimer != nil) {
+                case .show: self.showIsland()
+                case .relayout: self.layoutIsland()
+                case .wait: break
+                }
+            }
             if self.model.mode == .desktop { self.window.setFrame(self.clampDesk(self.window.frame), display: true) }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification,
