@@ -50,7 +50,8 @@
 ### L20 有几处过了重置时间，还显示重置前的数字
 - 现象：Antigravity 没开着、查不到新数字时，过了重置时间，圆环还是重置前的百分比，看不出是旧的。只返回一个总剩余的几家（WorkBuddy、GrokBot，Cursor、Windsurf、Trae 的部分情况）和多账号里"剩得最多的那个"也一样
 - 原因：这些数字没走 L16 的规则，四个端写法相同（看代码得出，还没复现）
-- 状态：待定。改不改、显示成什么，等维护者定
+- 状态：已修，四个端和 `scripts/analyzer*.py` 都改了。重置后超过 30 分钟一直没查到，就显示"—"和多久前更新的；重置后查到过，就照原样显示。积分和次数一起变，钱不变。测试都读 `tests/quota_left_cases.tsv`。没在真机上看过
+- 还剩：多账号里，第二个圆环没有自己的重置时间，带文字的（钱、不限、积分、次数）分不出会不会重置，这两种照旧显示。电脑开着时每分钟会重新算，只有电脑关着、手机看旧数据时才会碰到
 
 ### L21 有些网页写法会读错或读不到额度
 - 现象：用编的网页文字试出来的：GrokBot 写 "Weekly usage limit: 42% remaining"，会当成已用 42%；Trae 写"剩余 120 / 600 快速请求"，会当成已用 120 次；Trae 用人民币、Windsurf 用中文时，读不到数字
@@ -127,7 +128,7 @@
 ### L10 文件太大
 - 现象：3 个代码文件超过 800 行，任务助手的两个先不动，iPhone 的一个例外
 - 原因：功能一直往同一个文件里加
-- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`scripts/fetcher.py` 原来 1878 行，查询部分按类别搬到了 `scripts/fetch_*.py`，自己只剩先查谁、多久查一次。`Sources/main.swift` 原来 2480 行，已拆成 7 个文件，`reload()` 里的各家还没收成一张表。`windows/AgentWidget.cs` 原来 2276 行，已拆成 7 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
+- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`scripts/fetcher.py` 原来 1878 行，查询部分按类别搬到了 `scripts/fetch_*.py`，自己只剩先查谁、多久查一次。`Sources/main.swift` 原来 2480 行，已拆成 7 个文件，`reload()` 里的 18 家收成了一张表，`tests/test_widget_reload.py` 有一份完整的基准。`windows/AgentWidget.cs` 原来 2276 行，已拆成 7 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
 
 | 文件 | 行数 | |
 | --- | --- | --- |

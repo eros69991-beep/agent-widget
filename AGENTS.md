@@ -57,7 +57,7 @@
 ## 代码风格
 
 - 一个文件只管一件事，文件开头用一两句说清它管什么。超过 800 行，新代码另开文件
-- 同类的东西收进一张表，要改只改一处。`Sources/main.swift` 的 `reload()` 里那些服务也要收成一张表
+- 同类的东西收进一张表，要改只改一处。Mac 上的 18 家在 `Sources/WidgetModel.swift` 的 `reload()` 里，加一家只加一行
 - 注释写为什么这样做，不重复代码在做什么
 - 会用到的固定数字起个名字，放在文件开头
 - 出错不能悄悄忽略，至少写日志，日志里不带令牌
@@ -99,5 +99,5 @@
 - `ios/AgentUsage.js` 必须是一个文件，用户要整段复制
 - 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改，`tests/test_install_scripts.py` 会检查
 - Claude 什么时候查接口，Mac 在 `scripts/claude_schedule.py`，Windows 在 `windows/ClaudeSchedule.cs`，改一边要改另一边
-- 额度窗口还剩多少，一共写了五份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`、`scripts/analyzer_metrics.py` 的 `remaining_percent`。改规则时先改 `tests/quota_window_cases.tsv`，五份一起改
+- 额度窗口还剩多少，一共写了五份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`、`scripts/analyzer_metrics.py` 的 `remaining_percent`。改规则时先改 `tests/quota_window_cases.tsv`，五份一起改。直接给"还剩多少"的几家（Antigravity、WorkBuddy 等）用同一批文件里的另一个函数，情况表是 `tests/quota_left_cases.tsv`
 - 拆分 Swift 文件时，`build.sh` 里的编译清单也要改
