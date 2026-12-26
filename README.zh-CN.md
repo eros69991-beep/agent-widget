@@ -435,6 +435,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `scripts/fetcher.py` | Mac 查额度：先查谁、多久查一次、出错怎么办 |
 | `scripts/fetch_local.py`、`fetch_keys.py`、`fetch_web.py`、`fetch_accounts.py` | 各家怎么查：读电脑上的登录、填 API Key、登录网页、附加账号 |
 | `scripts/fetch_common.py` | 几家共用的小函数 |
+| `scripts/configure.py` | 安装时接上 Claude Code 和 Antigravity 的状态栏，卸载时改回原来的 |
 | `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |
 | `scripts/analyzer.py` | 汇总各家额度和本地消耗，生成 `insights.json` |
 | `scripts/analyzer_metrics.py` | 算还剩多少、近期消耗速度 |
@@ -447,6 +448,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `windows/ClaudeSchedule.cs` | Windows 版：决定什么时候该查 Claude 的接口 |
 | `windows/QuotaWindow.cs` | Windows 版：算额度窗口还剩多少，太久没查到就算不知道 |
 | `windows/ClaudeQuota.cs` | Windows 版：保存 Claude 额度，接收插件送来的数字 |
+| `windows/LocalHttp2.cs` | Windows 版：连 Antigravity 的本地服务读额度 |
 | `windows/ErrorLog.cs` | Windows 版：出错时往 `errors.log` 记一行 |
 | `windows/AgentWidget.cs` | Windows 版（C# 5）的启动入口，和下面几个文件一起编译 |
 | `windows/WidgetForm.cs`、`Renderer.cs` | Windows 版：桌面窗口、画图 |
