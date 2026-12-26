@@ -308,6 +308,12 @@ final class WebLoginApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard message.name == spec.messageHandler,
               let body = message.body as? [String: Any],
               let type = body["type"] as? String else { return }
+        let origin = message.frameInfo.securityOrigin
+        guard webLoginAcceptsMessage(scheme: origin.protocol, host: origin.host, isMainFrame: message.frameInfo.isMainFrame, spec: spec) else {
+            // 还在登录页就点了"同步额度"，提醒先登录
+            if !headless && !captured { setStatus(spec.initialStatus()) }
+            return
+        }
         let payload = (body["payload"] as? [String: Any]) ?? [:]
         if hook?.handleMessage(in: self, type: type, payload: payload) == true { return }
 

@@ -7,7 +7,7 @@ import WebKit
 final class GeminiAppLoginHook: WebLoginHook {
     func handleSyncClicked(in app: WebLoginApp) -> Bool {
         app.setStatus(app.spec.syncingStatus())
-        if let host = app.webView.url?.host?.lowercased(), host.contains("gemini.google.com"), app.webView.url?.path == "/usage" {
+        if let host = app.webView.url?.host?.lowercased(), webLoginMatchesScanHost(host, rule: app.spec.scanHostRule), app.webView.url?.path == "/usage" {
             app.webView.evaluateJavaScript(WebQuotaScripts.geminiAppScanJS, completionHandler: nil)
         } else if let u = URL(string: app.spec.defaultURL) {
             app.webView.load(URLRequest(url: u))

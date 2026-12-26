@@ -190,3 +190,9 @@
 - 原因：`uninstall.sh` 没有清这些；`Sources/ProvidersSettingsModel.swift` 的 `deleteExtraAccount` 只删 Muse 和 Cursor 的（看代码得出）
 - 状态：已修。卸载用 `scripts/forget_logins.py`，删账号用 `Sources/KeychainStore.swift` 的 `keychainItem`，只删小组件自己建的，主账号的登录不碰。`tests/test_forget_logins.py`、`tests/test_keychain_store.py` 有测，都用假的 `security` 命令。真的卸载、真的删账号还没试过
 - 还剩：附加的 Codex、Antigravity 账号有没有另外在钥匙串里存东西，未查明，没有删。修好之前删掉的 Claude 附加账号，令牌可能还在，可以在“钥匙串访问”里搜 `Claude Code-credentials-` 自己删，后面不带 8 位字母数字的那条是主账号，不要删
+
+### L30 登录窗口会把长得像的网址当成官方的
+- 现象：`grok.com.` 后面接别的域名也会被当成 grok.com，WorkBuddy 什么网址都认。假网页最多能让圆环显示假数字，或者让小组件记住一个坏网址、以后在后台打开，拿不到登录令牌。没有真的发生过
+- 原因：`Sources/WebLoginConfig.swift` 只看网址里有没有这几个字；网页发来的消息和记住的网址都没有检查来源（看代码得出）
+- 状态：已修。只认各家自己的域名和子域名，只收它们自己的 https 页面发来的消息，记住的网址不对就换回默认的。`tests/test_web_login_config.py` 有测
+- 还剩：WorkBuddy 只写了 `codebuddy.cn` 和 `codebuddy.ai`，没用真账号对过。用量页面要是搬到别的域名，会读不到积分，把新域名加进表里就行

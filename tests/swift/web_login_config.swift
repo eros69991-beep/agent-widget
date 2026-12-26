@@ -189,15 +189,58 @@ private func testStartURLAndRegions() {
     }
 }
 
+/// 每一家：自己的网址要认，长得像的不能认。
+private let ownSites: [(WebLoginProvider, yes: [String], no: [String])] = [
+    (.workbuddy, ["www.codebuddy.cn", "codebuddy.cn", "www.codebuddy.ai", "WWW.CodeBuddy.CN"],
+     ["codebuddy.cn.evil.com", "evil-codebuddy.cn", "anything.example.com", "codebuddy.com", ""]),
+    (.grokbot, ["grok.com", "www.grok.com"], ["grok.com.evil.com", "notgrok.com", "grok.com.", "evil.com", ""]),
+    (.geminiapp, ["gemini.google.com"], ["gemini.google.com.evil.com", "accounts.google.com", "google.com", "xgemini.google.com"]),
+    (.cursor, ["cursor.com", "www.cursor.com"], ["cursor.com.evil.com", "cursor.sh"]),
+    (.windsurf, ["windsurf.com", "www.windsurf.com", "codeium.com"], ["windsurf.com.evil.com", "mywindsurf.com"]),
+    (.trae, ["www.trae.ai", "www.trae.cn"], ["trae.ai.evil.com", "trae.cn.evil.com", "xtrae.ai"]),
+    (.muse, ["muse.ai"], ["muse.ai.evil.com", "evilmuse.ai"]),
+]
+
+private func testOnlyOwnSites() {
+    check(Set(ownSites.map { $0.0 }) == Set(WebLoginProvider.allCases), "有一家没写进 ownSites")
+    for (p, yes, no) in ownSites {
+        let s = webLoginSpec(for: p)
+        for host in yes {
+            check(webLoginAcceptsMessage(scheme: "https", host: host, isMainFrame: true, spec: s), "\(p) 应该收 \(host) 的消息")
+            check(!webLoginAcceptsMessage(scheme: "http", host: host, isMainFrame: true, spec: s), "\(p) 不能收 http 页面的消息")
+            check(!webLoginAcceptsMessage(scheme: "https", host: host, isMainFrame: false, spec: s), "\(p) 不能收内嵌页面的消息")
+        }
+        for host in no {
+            check(!webLoginAcceptsMessage(scheme: "https", host: host, isMainFrame: true, spec: s), "\(p) 不能收 \(host) 的消息")
+        }
+        // 默认打开的网址自己得能通过
+        check(webLoginMatchesScanHost(URL(string: s.defaultURL)?.host ?? "", rule: s.scanHostRule), "\(p) 不认自己的默认网址")
+        if let r = s.region {
+            check(webLoginMatchesScanHost(URL(string: r.secondaryURL)?.host ?? "", rule: s.scanHostRule), "\(p) 不认另一个地区的网址")
+        }
+        // 以前记住的坏网址，打开时要换回默认的
+        for saved in ["https://\(no[0])/usage", "http://\(yes[0])/usage", "https://\(yes[0])@evil.com/", "https://evil.com/?\(yes[0])",
+                      "javascript:alert(1)", "file:///etc/passwd", "//\(yes[0])/usage", "", "不是网址"] {
+            let r = webLoginResolveStartURL(spec: s, savedUsageURL: saved)
+            check(r.url == (s.region?.primaryURL ?? s.defaultURL) && !r.isSecondaryRegion, "\(p) 不能打开记住的 \(saved)，实际 \(r.url)")
+        }
+        if s.remembersUsageURL {
+            let good = "https://\(yes[0])/some/usage?tab=1#x"
+            check(webLoginResolveStartURL(spec: s, savedUsageURL: good).url == good, "\(p) 应该照旧打开记住的 \(good)")
+        }
+    }
+}
+
 private func testHostRulesAndClearActions() {
     // 扫描域名规则
-    check(webLoginMatchesScanHost("anything.example.com", rule: webLoginSpec(for: .workbuddy).scanHostRule), "WorkBuddy 应不限域名")
-    check(webLoginMatchesScanHost("sub.grok.com", rule: webLoginSpec(for: .grokbot).scanHostRule), "GrokBot 应包含匹配 grok.com")
+    check(webLoginMatchesScanHost("sub.grok.com", rule: webLoginSpec(for: .grokbot).scanHostRule), "GrokBot 应匹配 grok.com 的子域名")
     check(!webLoginMatchesScanHost("example.com", rule: webLoginSpec(for: .grokbot).scanHostRule), "GrokBot 不应匹配无关域名")
     check(webLoginMatchesScanHost("www.cursor.com", rule: webLoginSpec(for: .cursor).scanHostRule), "Cursor 应精确匹配 www.cursor.com")
     check(!webLoginMatchesScanHost("auth.cursor.com", rule: webLoginSpec(for: .cursor).scanHostRule), "Cursor 不应匹配子域名 auth.cursor.com")
     check(webLoginMatchesScanHost("muse.ai", rule: webLoginSpec(for: .muse).scanHostRule), "Muse 应精确匹配 muse.ai")
     check(!webLoginMatchesScanHost("app.muse.ai", rule: webLoginSpec(for: .muse).scanHostRule), "Muse 不应匹配子域名")
+
+    testOnlyOwnSites()
 
     // 清除登录域名筛选
     let sampleRecords = ["CodeBuddy.cn", "accounts.google.com", "cursor.sh", "WorkOS.com", "codeium.com", "byteoversea.com", "facebook.com", "unrelated.org"]

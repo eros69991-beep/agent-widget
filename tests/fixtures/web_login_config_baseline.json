@@ -95,7 +95,7 @@
         "hosts": [
           "gemini.google.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "signed_out_close_delay": 0.3,
       "status_label_width": 660,
@@ -150,7 +150,7 @@
         "hosts": [
           "grok.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 620,
       "success_template": "✓ GrokBot quota synced ({summary}). It will keep updating in the background.",
@@ -282,7 +282,7 @@
           "trae.ai",
           "trae.cn"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 540,
       "success_template": "✓ Trae quota synced ({summary}). It will keep updating in the background.",
@@ -335,7 +335,7 @@
           "windsurf.com",
           "codeium.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 640,
       "success_template": "✓ Windsurf quota synced ({summary}). It will keep updating in the background.",
@@ -397,8 +397,11 @@
       },
       "remembers_usage_url": true,
       "scan_host_rule": {
-        "hosts": [],
-        "kind": "any"
+        "hosts": [
+          "codebuddy.cn",
+          "codebuddy.ai"
+        ],
+        "kind": "domains"
       },
       "status_label_width": 580,
       "success_template": "✓ WorkBuddy credits synced ({summary}). It will keep updating in the background.",
@@ -511,7 +514,7 @@
         "hosts": [
           "gemini.google.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "signed_out_close_delay": 0.3,
       "status_label_width": 660,
@@ -566,7 +569,7 @@
         "hosts": [
           "grok.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 620,
       "success_template": "✓ 已同步 GrokBot 额度（{summary}），后续将自动后台刷新",
@@ -698,7 +701,7 @@
           "trae.ai",
           "trae.cn"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 540,
       "success_template": "✓ 已同步 Trae 额度（{summary}），后续将自动后台刷新",
@@ -751,7 +754,7 @@
           "windsurf.com",
           "codeium.com"
         ],
-        "kind": "contains"
+        "kind": "domains"
       },
       "status_label_width": 640,
       "success_template": "✓ 已同步 Windsurf 额度（{summary}），后续将自动后台刷新",
@@ -813,8 +816,11 @@
       },
       "remembers_usage_url": true,
       "scan_host_rule": {
-        "hosts": [],
-        "kind": "any"
+        "hosts": [
+          "codebuddy.cn",
+          "codebuddy.ai"
+        ],
+        "kind": "domains"
       },
       "status_label_width": 580,
       "success_template": "✓ 已同步 WorkBuddy 积分（{summary}），后续将自动后台刷新",

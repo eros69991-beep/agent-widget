@@ -23,22 +23,20 @@ struct WebLoginButtonSpec {
 }
 
 enum WebLoginScanHostRule: Equatable {
-    case any
-    case contains([String])
+    /// 这几个域名和它们下面的子域名
+    case domains([String])
     case exact([String])
 
     var kindName: String {
         switch self {
-        case .any: return "any"
-        case .contains: return "contains"
+        case .domains: return "domains"
         case .exact: return "exact"
         }
     }
 
     var hosts: [String] {
         switch self {
-        case .any: return []
-        case .contains(let list), .exact(let list): return list
+        case .domains(let list), .exact(let list): return list
         }
     }
 }
@@ -135,7 +133,7 @@ func webLoginSpec(for provider: WebLoginProvider) -> WebLoginSpec {
             foregroundCloseDelay: 1.5,
             defaultURL: "https://www.codebuddy.cn/",
             remembersUsageURL: true,
-            scanHostRule: .any,
+            scanHostRule: .domains(["codebuddy.cn", "codebuddy.ai"]),
             didFinishDelays: [2.5],
             clearDomains: ["codebuddy", "workbuddy", "tencent"],
             clearEmptyBehavior: .ignore,
@@ -184,7 +182,7 @@ func webLoginSpec(for provider: WebLoginProvider) -> WebLoginSpec {
             foregroundCloseDelay: 1.5,
             defaultURL: "https://grok.com/dashboard",
             remembersUsageURL: true,
-            scanHostRule: .contains(["grok.com"]),
+            scanHostRule: .domains(["grok.com"]),
             didFinishDelays: [2.5],
             clearDomains: ["grok.com", "x.ai", "x.com", "twitter.com"],
             clearEmptyBehavior: .ignore,
@@ -222,7 +220,7 @@ func webLoginSpec(for provider: WebLoginProvider) -> WebLoginSpec {
             foregroundCloseDelay: 1.8,
             defaultURL: "https://gemini.google.com/usage?hl=en",
             remembersUsageURL: false,
-            scanHostRule: .contains(["gemini.google.com"]),
+            scanHostRule: .domains(["gemini.google.com"]),
             didFinishDelays: [2.5, 5.0, 8.0, 12.0],
             clearDomains: ["google"],
             clearEmptyBehavior: .callRemoveData,
@@ -298,7 +296,7 @@ func webLoginSpec(for provider: WebLoginProvider) -> WebLoginSpec {
             foregroundCloseDelay: 1.5,
             defaultURL: "https://windsurf.com/subscription/usage",
             remembersUsageURL: true,
-            scanHostRule: .contains(["windsurf.com", "codeium.com"]),
+            scanHostRule: .domains(["windsurf.com", "codeium.com"]),
             didFinishDelays: [2.2],
             clearDomains: ["windsurf.com", "codeium.com"],
             clearEmptyBehavior: .ignore,
@@ -336,7 +334,7 @@ func webLoginSpec(for provider: WebLoginProvider) -> WebLoginSpec {
             foregroundCloseDelay: 1.5,
             defaultURL: "https://www.trae.ai/account-setting#usage",
             remembersUsageURL: true,
-            scanHostRule: .contains(["trae.ai", "trae.cn"]),
+            scanHostRule: .domains(["trae.ai", "trae.cn"]),
             didFinishDelays: [2.2],
             clearDomains: ["trae.ai", "trae.cn", "bytedance", "byteoversea"],
             clearEmptyBehavior: .ignore,
@@ -435,7 +433,20 @@ func webLoginFiles(for provider: WebLoginProvider, dataDir: URL, accDataDir: URL
     )
 }
 
+/// 上次记住的网址会在后台自动打开，所以不是这一家的就不用，当成没记过
+private func webLoginTrusted(_ savedURL: String?, spec: WebLoginSpec) -> String? {
+    guard let savedURL, let url = URL(string: savedURL), url.scheme?.lowercased() == "https", url.user == nil,
+          let host = url.host, webLoginMatchesScanHost(host, rule: spec.scanHostRule) else { return nil }
+    return savedURL
+}
+
+/// 登录时会经过别的网站，它们也能给小组件发消息，只收这一家自己页面发来的
+func webLoginAcceptsMessage(scheme: String, host: String, isMainFrame: Bool, spec: WebLoginSpec) -> Bool {
+    isMainFrame && scheme.lowercased() == "https" && webLoginMatchesScanHost(host, rule: spec.scanHostRule)
+}
+
 func webLoginResolveStartURL(spec: WebLoginSpec, savedUsageURL: String?) -> (url: String, isSecondaryRegion: Bool) {
+    let savedUsageURL = webLoginTrusted(savedUsageURL, spec: spec)
     var isSecondary = false
     if let r = spec.region, !r.detectSecondarySubstring.isEmpty,
        let saved = savedUsageURL, saved.contains(r.detectSecondarySubstring) {
@@ -447,7 +458,7 @@ func webLoginResolveStartURL(spec: WebLoginSpec, savedUsageURL: String?) -> (url
     } else {
         fallback = spec.defaultURL
     }
-    if spec.remembersUsageURL, let saved = savedUsageURL, URL(string: saved) != nil {
+    if spec.remembersUsageURL, let saved = savedUsageURL {
         return (saved, isSecondary)
     }
     return (fallback, isSecondary)
@@ -463,10 +474,8 @@ func webLoginReloadURLAfterClear(spec: WebLoginSpec, isSecondaryRegion: Bool) ->
 func webLoginMatchesScanHost(_ host: String, rule: WebLoginScanHostRule) -> Bool {
     let h = host.lowercased()
     switch rule {
-    case .any:
-        return true
-    case .contains(let list):
-        return list.contains { h.contains($0) }
+    case .domains(let list):
+        return list.contains { h == $0 || h.hasSuffix("." + $0) }
     case .exact(let list):
         return list.contains(h)
     }
