@@ -1,4 +1,4 @@
-"""测登录后查询的几家：Antigravity、Codex、Muse、Copilot、Cursor。
+"""测登录后查询的几家：Claude、Antigravity、Codex、Muse、Copilot、Cursor。
 
 数据全是编的，预期数字是手算的。
 """
@@ -10,6 +10,56 @@ from parser_case import NOT_A_DICT, NOW, RESET, RESET_ISO, TEST_HOME, ParserTest
 class SafetyTest(ParserTest):
     def test_real_data_folder_is_not_used(self):
         self.assertEqual(fetcher.DATA_DIR, os.path.join(TEST_HOME, ".agent-widget"))
+
+
+class ClaudeTest(ParserTest):
+    WEEK = {"utilization": 75, "resets_at": RESET_ISO}
+    WEEK_PARSED = {"used_percentage": 75.0, "resets_at": RESET}
+
+    def test_normal(self):
+        got = fetcher.parse_claude({
+            "five_hour": {"utilization": 12.5, "resets_at": "2027-01-15T10:00:00.123456789+00:00"},
+            "seven_day": self.WEEK,
+            "seven_day_breakdown": {"web": 30},
+            "extra_usage": {"is_enabled": True, "utilization": 10, "used_credits": 500, "monthly_limit": 5000,
+                            "currency": "USD", "unknown": 1}})
+        self.assertEqual(got, {
+            "five_hour": {"used_percentage": 12.5, "resets_at": RESET + 0.123456},
+            "seven_day": self.WEEK_PARSED,
+            "seven_day_breakdown": {"web": 30},
+            "extra_usage": {"is_enabled": True, "utilization": 10, "used_credits": 500, "monthly_limit": 5000,
+                            "currency": "USD"}})
+
+    def test_one_window_is_null(self):
+        # 真实情况：有的账号 five_hour 是 null（见 PR #1）
+        nothing_else = {"seven_day_breakdown": None, "extra_usage": None}
+        self.assertEqual(fetcher.parse_claude({"five_hour": None, "seven_day": self.WEEK}),
+                         {"five_hour": None, "seven_day": self.WEEK_PARSED, **nothing_else})
+        self.assertEqual(fetcher.parse_claude({"five_hour": self.WEEK, "seven_day": None}),
+                         {"five_hour": self.WEEK_PARSED, "seven_day": None, **nothing_else})
+
+    def test_zero_used_is_not_missing(self):
+        got = fetcher.parse_claude({"five_hour": {"utilization": 0}})
+        self.assertEqual(got["five_hour"], {"used_percentage": 0.0, "resets_at": None})
+
+    def test_unreadable_reset_time_keeps_the_percent(self):
+        for resets_at in (None, "soon", 123):
+            with self.subTest(resets_at=resets_at):
+                got = fetcher.parse_claude({"seven_day": {"utilization": 75, "resets_at": resets_at}})
+                self.assertEqual(got["seven_day"], {"used_percentage": 75.0, "resets_at": None})
+
+    def test_extra_parts_in_wrong_shape_are_dropped(self):
+        for breakdown, extra in (("x", "x"), ([1], [1]), (None, {"is_enabled": False, "utilization": 10})):
+            with self.subTest(breakdown=breakdown, extra=extra):
+                got = fetcher.parse_claude({"seven_day": self.WEEK, "seven_day_breakdown": breakdown,
+                                            "extra_usage": extra})
+                self.assertIsNone(got["seven_day_breakdown"])
+                self.assertIsNone(got["extra_usage"])
+
+    def test_no_data(self):
+        self.assert_no_data(fetcher.parse_claude, {}, {"five_hour": None, "seven_day": None},
+                            {"five_hour": "x", "seven_day": [1]}, {"five_hour": {}, "seven_day": {"utilization": None}},
+                            {"extra_usage": {"is_enabled": True}})
 
 
 class AntigravitySummaryTest(ParserTest):

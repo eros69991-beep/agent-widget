@@ -99,6 +99,36 @@ def _fetch_duet_usage(token):
         return None
 
 
+def _claude_window(w):
+    if not isinstance(w, dict) or w.get("utilization") is None:
+        return None
+    return {"used_percentage": float(w["utilization"]), "resets_at": iso_to_epoch(w.get("resets_at"))}
+
+
+def parse_claude(data):
+    """解析 api.anthropic.com/api/oauth/usage 返回。有的账号 five_hour 是 null，那一项就是 None；两个窗口都没有才算没数据。"""
+    five, seven = _claude_window(data.get("five_hour")), _claude_window(data.get("seven_day"))
+    if five is None and seven is None:
+        return None
+    breakdown = data.get("seven_day_breakdown")
+    extra = data.get("extra_usage")
+    extra_clean = None
+    if isinstance(extra, dict) and extra.get("is_enabled"):
+        extra_clean = {
+            "is_enabled": True,
+            "utilization": extra.get("utilization"),
+            "used_credits": extra.get("used_credits"),
+            "monthly_limit": extra.get("monthly_limit"),
+            "currency": extra.get("currency"),
+        }
+    return {
+        "five_hour": five,
+        "seven_day": seven,
+        "seven_day_breakdown": breakdown if isinstance(breakdown, dict) else None,
+        "extra_usage": extra_clean,
+    }
+
+
 def fetch_claude(state):
     token = claude_token()
     if not token:
@@ -125,37 +155,17 @@ def fetch_claude(state):
     duet_data = _fetch_duet_usage(token)
     del token
 
-    def win(w):
-        if not isinstance(w, dict) or w.get("utilization") is None:
-            return None
-        return {"used_percentage": float(w["utilization"]), "resets_at": iso_to_epoch(w.get("resets_at"))}
-
-    old = load("claude.json")
-    five, seven = win(data.get("five_hour")), win(data.get("seven_day"))
-    if five is None and seven is None:
+    parsed = parse_claude(data)
+    if parsed is None:
         return
-
-    breakdown = data.get("seven_day_breakdown")
-    if not isinstance(breakdown, dict):
-        breakdown = old.get("seven_day_breakdown")
-
-    extra = data.get("extra_usage")
-    extra_clean = None
-    if isinstance(extra, dict) and extra.get("is_enabled"):
-        extra_clean = {
-            "is_enabled": True,
-            "utilization": extra.get("utilization"),
-            "used_credits": extra.get("used_credits"),
-            "monthly_limit": extra.get("monthly_limit"),
-            "currency": extra.get("currency"),
-        }
-
+    five, seven, breakdown = parsed["five_hour"], parsed["seven_day"], parsed["seven_day_breakdown"]
+    old = load("claude.json")
     save("claude.json", {
         "updated": time.time(), "source": "api", "model": old.get("model"),
         "five_hour": five or old.get("five_hour"),
         "seven_day": seven or old.get("seven_day"),
-        "seven_day_breakdown": breakdown,
-        "extra_usage": extra_clean,
+        "seven_day_breakdown": breakdown if breakdown is not None else old.get("seven_day_breakdown"),
+        "extra_usage": parsed["extra_usage"],
         "duet": duet_data if duet_data is not None else old.get("duet"),
     })
     log("claude: ok", five, seven, "duet:", (duet_data or {}).get("state"))
