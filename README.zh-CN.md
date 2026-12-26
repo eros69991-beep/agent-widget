@@ -410,11 +410,14 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/WidgetTypes.swift` | 数据类型、颜色、文字格式、记住的位置 |
 | `Sources/OpenWindows.swift` | 打开登录、设置和任务助手窗口 |
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛、停得够不够久 |
+| `Sources/IslandScreenPlan.swift` | 没有屏幕时灵动岛先等着，屏幕回来再显示 |
+| `Sources/MenuBarTip.swift` | 拼菜单栏图标的提示文字 |
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
 | `Sources/RingPick.swift` | 挑出要画的圆环，和菜单栏、灵动岛收起时显示的那一个 |
 | `Sources/MuseLogin.swift` | Mac 前台助手的启动入口和公共函数，下面几个文件和它一起编译 |
 | `Sources/KeychainStore.swift` | 把 Muse、Cursor 的登录令牌存进钥匙串 |
 | `Sources/ProvidersSettingsModel.swift`、`ProvidersSettingsView.swift` | "管理更多模型"窗口：数据和保存、界面 |
+| `Sources/SettingsStatus.swift` | 设置窗口里每家的状态文字；删账号前检查能不能删 |
 | `Sources/WebLoginConfig.swift` | 7 家网页登录窗口不同的地方，都在这张表里 |
 | `Sources/WebLoginWindow.swift` | 7 家共用的登录窗口 |
 | `Sources/GeminiAppLoginHook.swift`、`CursorLoginHook.swift`、`MuseLoginHook.swift` | 这三家登录时的特殊流程 |

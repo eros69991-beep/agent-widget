@@ -1,6 +1,7 @@
-// 设置窗口的数据模型与配置/多账号读写逻辑（从 MuseLogin.swift 原样搬出，一字未改）。
+// 设置窗口的数据模型与配置/多账号读写逻辑。
 import Combine
 import Foundation
+import WebKit
 
 struct ExtraAccountItem: Identifiable {
     let id: String
@@ -103,97 +104,14 @@ final class ProvidersSettingsModel: ObservableObject {
     }
 
     func refreshStatuses() {
-        let m = readJSONFile(museFile)
-        if let u = m["usage"] as? [String: Any], let used = (u["used_percentage"] as? NSNumber)?.doubleValue {
-            museStatus = loc("已同步（剩 \(Int((100 - used).rounded()))%）", "Synced (\(Int((100 - used).rounded()))% left)")
-        } else if (readJSONFile(stateFile)["logged_in"] as? Bool) == true {
-            museStatus = loc("已登录", "Signed in")
-        } else {
-            museStatus = loc("未登录", "Not signed in")
-        }
-
-        let wb = readJSONFile(wbFile)
-        if let rem = (wb["remaining_credits"] as? NSNumber)?.doubleValue {
-            if let tot = (wb["total_credits"] as? NSNumber)?.doubleValue, tot > 0 {
-                wbStatus = loc("已同步（剩 \(Int(rem))/\(Int(tot)) 积分）", "Synced (\(Int(rem))/\(Int(tot)) credits left)")
-            } else {
-                wbStatus = loc("已同步（剩 \(Int(rem)) 积分）", "Synced (\(Int(rem)) credits left)")
-            }
-        } else if (readJSONFile(wbStateFile)["logged_in"] as? Bool) == true {
-            wbStatus = loc("已登录", "Signed in")
-        } else {
-            wbStatus = loc("未登录", "Not signed in")
-        }
-
-        let gb = readJSONFile(gbFile)
-        if let w = gb["weekly"] as? [String: Any], let used = (w["used_percentage"] as? NSNumber)?.doubleValue {
-            gbStatus = loc("已同步（周池剩 \(Int((100 - used).rounded()))%）", "Synced (weekly: \(Int((100 - used).rounded()))% left)")
-        } else if let pct = (gb["remaining_pct"] as? NSNumber)?.doubleValue {
-            gbStatus = loc("已同步（剩 \(Int(pct.rounded()))%）", "Synced (\(Int(pct.rounded()))% left)")
-        } else if let bal = (gb["balance"] as? NSNumber)?.doubleValue {
-            gbStatus = String(format: loc("已同步（$%.2f）", "Synced ($%.2f)"), bal)
-        } else if (readJSONFile(gbStateFile)["logged_in"] as? Bool) == true {
-            gbStatus = loc("已登录", "Signed in")
-        } else {
-            gbStatus = loc("未登录", "Not signed in")
-        }
-
-        let ga = readJSONFile(gaFile)
-        let gaLeft5 = ((ga["five_hour"] as? [String: Any])?["used_percentage"] as? NSNumber).map { Int((100 - $0.doubleValue).rounded()) }
-        let gaLeftW = ((ga["weekly"] as? [String: Any])?["used_percentage"] as? NSNumber).map { Int((100 - $0.doubleValue).rounded()) }
-        if gaLeft5 != nil || gaLeftW != nil {
-            let parts = [gaLeft5.map { loc("5 小时剩 \($0)%", "5h: \($0)% left") }, gaLeftW.map { loc("本周剩 \($0)%", "week: \($0)% left") }].compactMap { $0 }
-            gaStatus = loc("已同步（", "Synced (") + parts.joined(separator: loc("，", ", ")) + loc("）", ")")
-        } else if (readJSONFile(gaStateFile)["logged_in"] as? Bool) == true {
-            gaStatus = loc("已登录", "Signed in")
-        } else {
-            gaStatus = loc("未登录", "Not signed in")
-        }
-
-        let cur = readJSONFile(cursorFile)
-        if (cur["is_unlimited"] as? Bool) == true {
-            cursorStatus = loc("已同步（不限额）", "Synced (unlimited)")
-        } else if let m = cur["monthly"] as? [String: Any], let used = (m["used_percentage"] as? NSNumber)?.doubleValue {
-            cursorStatus = loc("已同步（套餐剩 \(Int((100 - used).rounded()))%）", "Synced (plan: \(Int((100 - used).rounded()))% left)")
-        } else if let pct = (cur["remaining_pct"] as? NSNumber)?.doubleValue {
-            cursorStatus = loc("已同步（剩 \(Int(pct.rounded()))%）", "Synced (\(Int(pct.rounded()))% left)")
-        } else if (readJSONFile(cursorStateFile)["logged_in"] as? Bool) == true {
-            cursorStatus = loc("已登录", "Signed in")
-        } else {
-            cursorStatus = loc("未登录", "Not signed in")
-        }
-
-        let ws = readJSONFile(wsFile)
-        if let day = ws["daily"] as? [String: Any], let u = (day["used_percentage"] as? NSNumber)?.doubleValue {
-            wsStatus = loc("已同步（日额剩 \(Int((100 - u).rounded()))%）", "Synced (daily: \(Int((100 - u).rounded()))% left)")
-        } else if let wk = ws["weekly"] as? [String: Any], let u = (wk["used_percentage"] as? NSNumber)?.doubleValue {
-            wsStatus = loc("已同步（周额剩 \(Int((100 - u).rounded()))%）", "Synced (weekly: \(Int((100 - u).rounded()))% left)")
-        } else if let pct = (ws["remaining_pct"] as? NSNumber)?.doubleValue {
-            wsStatus = loc("已同步（剩 \(Int(pct.rounded()))%）", "Synced (\(Int(pct.rounded()))% left)")
-        } else if (readJSONFile(wsStateFile)["logged_in"] as? Bool) == true {
-            wsStatus = loc("已登录", "Signed in")
-        } else {
-            wsStatus = loc("未登录", "Not signed in")
-        }
-
-        let tr = readJSONFile(traeFile)
-        if let rem = (tr["remaining_requests"] as? NSNumber)?.doubleValue {
-            if let tot = (tr["total_requests"] as? NSNumber)?.doubleValue, tot > 0 {
-                traeStatus = loc("已同步（剩 \(Int(rem))/\(Int(tot)) 次）", "Synced (\(Int(rem))/\(Int(tot)) requests left)")
-            } else {
-                traeStatus = loc("已同步（剩 \(Int(rem)) 次）", "Synced (\(Int(rem)) requests left)")
-            }
-        } else if let m = tr["monthly"] as? [String: Any], let u = (m["used_percentage"] as? NSNumber)?.doubleValue {
-            traeStatus = loc("已同步（月额剩 \(Int((100 - u).rounded()))%）", "Synced (monthly: \(Int((100 - u).rounded()))% left)")
-        } else if let pct = (tr["remaining_pct"] as? NSNumber)?.doubleValue {
-            traeStatus = loc("已同步（剩 \(Int(pct.rounded()))%）", "Synced (\(Int(pct.rounded()))% left)")
-        } else if let bal = (tr["balance"] as? NSNumber)?.doubleValue {
-            traeStatus = String(format: loc("已同步（$%.2f）", "Synced ($%.2f)"), bal)
-        } else if (readJSONFile(traeStateFile)["logged_in"] as? Bool) == true {
-            traeStatus = loc("已登录", "Signed in")
-        } else {
-            traeStatus = loc("未登录", "Not signed in")
-        }
+        let now = Date().timeIntervalSince1970
+        museStatus = museSettingsStatus(data: readJSONFile(museFile), state: readJSONFile(stateFile), now: now)
+        wbStatus = workbuddySettingsStatus(data: readJSONFile(wbFile), state: readJSONFile(wbStateFile), now: now)
+        gbStatus = grokbotSettingsStatus(data: readJSONFile(gbFile), state: readJSONFile(gbStateFile), now: now)
+        gaStatus = geminiAppSettingsStatus(data: readJSONFile(gaFile), state: readJSONFile(gaStateFile), now: now)
+        cursorStatus = cursorSettingsStatus(data: readJSONFile(cursorFile), state: readJSONFile(cursorStateFile), now: now)
+        wsStatus = windsurfSettingsStatus(data: readJSONFile(wsFile), state: readJSONFile(wsStateFile), now: now)
+        traeStatus = traeSettingsStatus(data: readJSONFile(traeFile), state: readJSONFile(traeStateFile), now: now)
 
         var c: Set<String> = []
         for id in ["kimi", "minimax", "glm", "deepseek", "siliconflow", "copilot", "openrouter"] {
@@ -206,6 +124,7 @@ final class ProvidersSettingsModel: ObservableObject {
     }
 
     func loadExtraAccounts() {
+        let now = Date().timeIntervalSince1970
         let root = readJSONFile(accountsFile)
         let raw = (root["accounts"] as? [[String: Any]]) ?? []
         extraAccounts = raw.compactMap { d in
@@ -218,27 +137,8 @@ final class ProvidersSettingsModel: ObservableObject {
             let reg = (d["region"] as? String) ?? "cn"
             let bud = (d["budget"] as? NSNumber)?.doubleValue ?? 50.0
             let dataObj = readJSONFile(accDataDir.appendingPathComponent("\(id).json"))
-            var st = loc("待登录 / 待同步", "Not signed in / not synced")
-            if let fh = dataObj["five_hour"] as? [String: Any], let u = (fh["used_percentage"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（5h 剩 \(Int((100 - u).rounded()))%）", "Synced (5h: \(Int((100 - u).rounded()))% left)")
-            } else if let q = dataObj["quota"] as? [String: Any],
-                      let g5 = q["gemini-5h"] as? [String: Any],
-                      let rf = (g5["remaining_fraction"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（5h 剩 \(Int((rf * 100).rounded()))%）", "Synced (5h: \(Int((rf * 100).rounded()))% left)")
-            } else if let m = dataObj["monthly"] as? [String: Any], let u = (m["used_percentage"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（月额剩 \(Int((100 - u).rounded()))%）", "Synced (monthly: \(Int((100 - u).rounded()))% left)")
-            } else if let w = dataObj["weekly"] as? [String: Any], let u = (w["used_percentage"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（周额剩 \(Int((100 - u).rounded()))%）", "Synced (weekly: \(Int((100 - u).rounded()))% left)")
-            } else if let uo = dataObj["usage"] as? [String: Any], let u = (uo["used_percentage"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（剩 \(Int((100 - u).rounded()))%）", "Synced (\(Int((100 - u).rounded()))% left)")
-            } else if let bal = (dataObj["balance"] as? NSNumber)?.doubleValue {
-                let cur = ((dataObj["currency"] as? String) ?? "CNY") == "CNY" ? "¥" : "$"
-                st = String(format: loc("已同步（%@%.2f）", "Synced (%@%.2f)"), cur, bal)
-            } else if let pct = (dataObj["remaining_pct"] as? NSNumber)?.doubleValue {
-                st = loc("已同步（剩 \(Int(pct.rounded()))%）", "Synced (\(Int(pct.rounded()))% left)")
-            } else if kind == "web" && (readJSONFile(accDataDir.appendingPathComponent("\(id)_web_state.json"))["logged_in"] as? Bool) == true {
-                st = loc("已登录", "Signed in")
-            }
+            let stateObj = kind == "web" ? readJSONFile(accDataDir.appendingPathComponent("\(id)_web_state.json")) : [:]
+            let st = extraAccountStatus(data: dataObj, state: stateObj, kind: kind, now: now)
             return ExtraAccountItem(id: id, provider: prov, label: lbl, kind: kind,
                                     configDir: cdir, storeUUID: su, apiKey: ak,
                                     region: reg, budget: bud, statusText: st)
@@ -340,16 +240,53 @@ final class ProvidersSettingsModel: ObservableObject {
         let list = extraAccounts.filter { $0.id != acc.id }
         writeExtraAccounts(list)
         extraAccounts = list
-        try? FileManager.default.removeItem(at: accDataDir.appendingPathComponent("\(acc.id).json"))
-        try? FileManager.default.removeItem(at: accDataDir.appendingPathComponent("\(acc.id)_web_state.json"))
+
+        let fm = FileManager.default
+        let dataURL = accDataDir.appendingPathComponent("\(acc.id).json")
+        if fm.fileExists(atPath: dataURL.path) {
+            do {
+                try fm.removeItem(at: dataURL)
+            } catch {
+                debugLog("deleteExtraAccount removeData failed: \(type(of: error))")
+            }
+        }
+        let stateURL = accDataDir.appendingPathComponent("\(acc.id)_web_state.json")
+        if fm.fileExists(atPath: stateURL.path) {
+            do {
+                try fm.removeItem(at: stateURL)
+            } catch {
+                debugLog("deleteExtraAccount removeWebState failed: \(type(of: error))")
+            }
+        }
+
+        if acc.kind == "web", let uuid = validWebStoreUUID(acc.storeUUID) {
+            if #available(macOS 14.0, *) {
+                WKWebsiteDataStore.remove(forIdentifier: uuid) { error in
+                    if let error {
+                        debugLog("deleteExtraAccount removeWebDataStore failed: \(type(of: error))")
+                    }
+                }
+            }
+        }
+
+        if acc.kind == "cli" {
+            if let dirURL = safeCLIAccountDir(configDir: acc.configDir, accountId: acc.id, dataDir: dataDir) {
+                if fm.fileExists(atPath: dirURL.path) {
+                    do {
+                        try fm.trashItem(at: dirURL, resultingItemURL: nil)
+                    } catch {
+                        debugLog("deleteExtraAccount trashCLIDir failed: \(type(of: error))")
+                    }
+                }
+            } else if !acc.configDir.isEmpty {
+                debugLog("deleteExtraAccount skipped unsafe cliDir")
+            }
+        }
+
         if acc.provider == "muse" || acc.provider == "cursor" {
             let svc = acc.provider == "muse" ? "AgentWidget-Muse-\(acc.id)" : "AgentWidget-Cursor-\(acc.id)"
             let keyA = acc.provider == "muse" ? "access_token" : "session_token"
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-            p.arguments = ["delete-generic-password", "-s", svc, "-a", keyA]
-            p.standardOutput = FileHandle.nullDevice; p.standardError = FileHandle.nullDevice
-            try? p.run()
+            deleteFromKeychain(service: svc, account: keyA)
         }
         rebuildInsights()
         statusMsg = loc("已移除账号「\(acc.label)」", "Removed account \"\(acc.label)\"")

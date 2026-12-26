@@ -61,12 +61,13 @@
 ### L22 设置窗口里的几处小问题
 - 现象：各家状态直接显示旧的百分比，过了重置时间也不变（和 L20 一样）；附加账号的下拉框里没有 Gemini App；删掉附加账号后，它的网页登录数据和命令行账号的文件夹还留在电脑上
 - 原因：`Sources/ProvidersSettingsModel.swift` 里没有用 L16 的规则，删除时也没清这两样（看代码得出，还没复现）
-- 状态：待修
+- 状态：前后两样已修。过期的显示"已登录，等待更新"，算法在 `Sources/SettingsStatus.swift`，`tests/test_settings_status.py` 有测。删账号时，网页登录数据一起删；命令行账号的文件夹放进废纸篓，只认 `~/.agent-widget/accounts/` 里这个账号自己的文件夹，别的一律不动。真的删一次账号还没试过
+- 还剩：下拉框加 Gemini App 要先让查询那边支持它的附加账号，算新功能。Claude Code 自己存在钥匙串里的登录令牌也没删，那是 Claude Code 的东西
 
 ### L23 菜单栏图标的提示有时读不通
 - 现象：鼠标停在菜单栏图标上，数字过期时提示会变成"2小时前更新重置"，刚到重置时间时变成"已重置重置"，英文一样
 - 原因：`Sources/main.swift` 的 `updateStatus()` 不管后面是什么，都接上"重置"两个字（看代码得出，还没复现）
-- 状态：待修
+- 状态：已修。提示的文字在 `Sources/MenuBarTip.swift` 里拼，`tests/test_menu_bar_tip.py` 有测
 
 ## 灵动岛
 
@@ -83,7 +84,7 @@
 ### L24 没有屏幕时启动可能会闪退
 - 现象：上次用的是灵动岛，合着盖子又刚拔掉外接屏时启动，可能会闪退
 - 原因：`Sources/main.swift` 启动时认定一定有主屏幕，没有判断（看代码得出，还没复现）
-- 状态：待修
+- 状态：已修。没有屏幕就先等着，屏幕回来再显示灵动岛，不改用户选的显示方式。判断在 `Sources/IslandScreenPlan.swift`，`tests/test_island_screen_plan.py` 有测。真的不接屏幕启动还没试过
 
 ## Windows 和 Android
 
