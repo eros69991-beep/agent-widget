@@ -111,7 +111,7 @@ class RedirectTest(unittest.TestCase):
 
 class EveryRequestTest(unittest.TestCase):
     def test_scripts_that_send_requests_load_the_rule(self):
-        for name in sorted(os.listdir(SCRIPTS)):
+        for name in sorted(n for n in os.listdir(SCRIPTS) if n.endswith(".py")):
             with open(os.path.join(SCRIPTS, name), encoding="utf-8") as f:
                 code = f.read()
             if "urlopen(" in code and name != "fetch_common.py":
