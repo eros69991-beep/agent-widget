@@ -97,7 +97,7 @@
 
 - `windows/` 里的文件不要改换行和编码：换行是 CRLF，两个 `.ps1` 带 UTF-8 BOM，去掉后 PowerShell 读中文会乱码
 - `ios/AgentUsage.js` 必须是一个文件，用户要整段复制
-- 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改
+- 新增或拆分 Python 文件时，`install.sh` 里的复制清单也要改，`tests/test_install_scripts.py` 会检查
 - Claude 什么时候查接口，Mac 在 `scripts/claude_schedule.py`，Windows 在 `windows/ClaudeSchedule.cs`，改一边要改另一边
 - 额度窗口还剩多少，一共写了五份：`Sources/QuotaWindow.swift`、`windows/QuotaWindow.cs`、`QuotaWindow.java`、`ios/AgentUsage.js` 的 `remainingPercent`、`scripts/analyzer_metrics.py` 的 `remaining_percent`。改规则时先改 `tests/quota_window_cases.tsv`，五份一起改
 - 拆分 Swift 文件时，`build.sh` 里的编译清单也要改

@@ -24,7 +24,7 @@
 
 ### L1 Claude 的 5 小时额度没有了，圆环还显示旧数字
 - 现象：以前有过 5 小时数据的账号，圆环不会消失；过了重置时间显示 100%
-- 原因：Claude 返回 null 时，`scripts/fetcher.py` 留着上一次的值。`windows/AgentWidget.cs` 写法相同。只收 `ceb0ff6` 修不好
+- 原因：Claude 返回 null 时，`scripts/fetch_local.py` 留着上一次的值。`windows/ClaudeQuota.cs` 写法相同。只收 `ceb0ff6` 修不好
 - 状态：待修，和 PR #1 的修复分开提交
 
 ### L2 一家返回异常，后面几家都不查了
@@ -48,7 +48,7 @@
 - 状态：进行中。Mac 已加 Claude Code 插件（`claude-mod/`），用 Claude Code 时不靠接口也能更新，`tests/test_claude_mod.py` 有测。接口改成点开时才查，平时 15 分钟一次，一小时最多 20 次，规则在 `scripts/claude_schedule.py`，`tests/test_claude_schedule.py` 有测。Windows 用同样的规则和插件，`tests/windows/claude.ps1`、`claude_mod.ps1` 有测，但真机上开着 Claude Code 还没试过。还差：在 Mac 上再看一天还会不会 429
 
 ### L20 有几处过了重置时间，还显示重置前的数字
-- 现象：Antigravity 没开着、查不到新数字时，过了重置时间，圆环还是重置前的百分比，看不出是旧的。只返回一个总剩余的几家（例如 WorkBuddy）也一样
+- 现象：Antigravity 没开着、查不到新数字时，过了重置时间，圆环还是重置前的百分比，看不出是旧的。只返回一个总剩余的几家（WorkBuddy、GrokBot，Cursor、Windsurf、Trae 的部分情况）和多账号里"剩得最多的那个"也一样
 - 原因：这些数字没走 L16 的规则，四个端写法相同（看代码得出，还没复现）
 - 状态：待定。改不改、显示成什么，等维护者定
 
@@ -62,6 +62,11 @@
 - 原因：`Sources/ProvidersSettingsModel.swift` 里没有用 L16 的规则，删除时也没清这两样（看代码得出，还没复现）
 - 状态：待修
 
+### L23 菜单栏图标的提示有时读不通
+- 现象：鼠标停在菜单栏图标上，数字过期时提示会变成"2小时前更新重置"，刚到重置时间时变成"已重置重置"，英文一样
+- 原因：`Sources/main.swift` 的 `updateStatus()` 不管后面是什么，都接上"重置"两个字（看代码得出，还没复现）
+- 状态：待修
+
 ## 灵动岛
 
 ### L3 鼠标路过就展开
@@ -73,6 +78,11 @@
 - 现象：刚收起，马上又展开
 - 原因：收起时窗口还保持展开的大小约 0.45 秒，鼠标碰到那片看不见的区域就又展开了（2026-12-26 复现）
 - 状态：已修。收起后只认小岛那一块，判断在 `Sources/IslandHover.swift`，`tests/test_island_hover.py` 有测
+
+### L24 没有屏幕时启动可能会闪退
+- 现象：上次用的是灵动岛，合着盖子又刚拔掉外接屏时启动，可能会闪退
+- 原因：`Sources/main.swift` 启动时认定一定有主屏幕，没有判断（看代码得出，还没复现）
+- 状态：待修
 
 ## Windows 和 Android
 
@@ -115,15 +125,12 @@
 - 状态：进行中。`scripts/common.py` 的 `log_error` 会写 `errors.log`，先用在 `scripts/fetcher.py` 没料到的错误上，其余的待处理
 
 ### L10 文件太大
-- 现象：6 个代码文件超过 800 行，其中任务助手的两个先不动，iPhone 的一个例外
+- 现象：3 个代码文件超过 800 行，任务助手的两个先不动，iPhone 的一个例外
 - 原因：功能一直往同一个文件里加
-- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
+- 状态：进行中。`scripts/analyzer.py` 原来 1066 行，已拆成 5 个文件。`scripts/fetcher.py` 原来 1878 行，查询部分按类别搬到了 `scripts/fetch_*.py`，自己只剩先查谁、多久查一次。`Sources/main.swift` 原来 2480 行，已拆成 7 个文件，`reload()` 里的各家还没收成一张表。`windows/AgentWidget.cs` 原来 2276 行，已拆成 7 个文件。`Sources/MuseLogin.swift` 原来 3224 行，读网页和算额度的部分已搬到 `Sources/WebQuotaScripts.swift`、`WebQuotaParsers.swift` 并补了测试；7 个登录窗口也合成了一套，各家不同的地方在 `Sources/WebLoginConfig.swift` 的表里，Gemini App、Cursor、Muse 的特殊流程在各自的 `*LoginHook.swift`，`tests/test_web_login_config.py` 有测；设置窗口搬到了 `Sources/ProvidersSettingsModel.swift` 和 `ProvidersSettingsView.swift`，这个文件只剩 205 行
 
 | 文件 | 行数 | |
 | --- | --- | --- |
-| `Sources/main.swift` | 2480 | |
-| `windows/AgentWidget.cs` | 2276 | |
-| `scripts/fetcher.py` | 1878 | |
 | `Sources/Orchestrator.swift` | 1436 | 任务助手，先不动 |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
 | `ios/AgentUsage.js` | 1018 | 例外，不拆 |
