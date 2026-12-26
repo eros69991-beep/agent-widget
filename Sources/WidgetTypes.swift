@@ -164,9 +164,6 @@ struct Prefs {
         var o: [String: Any] = ["mode": mode.rawValue, "layout": layout.rawValue]
         if let x, let y { o["x"] = (x * 10).rounded() / 10; o["y"] = (y * 10).rounded() / 10 }
         if let screen { o["screen"] = screen }
-        try? FileManager.default.createDirectory(at: dataDir, withIntermediateDirectories: true)
-        if let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) {
-            try? d.write(to: Prefs.url, options: .atomic)
-        }
+        saveJSON(o, to: Prefs.url, name: "mac_position.json", options: [.prettyPrinted, .sortedKeys], logIn: dataDir)
     }
 }

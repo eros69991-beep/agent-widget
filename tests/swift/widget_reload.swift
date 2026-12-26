@@ -438,6 +438,26 @@ private func runAllScenariosForCurrentLang() throws -> [String: Any] {
     return out
 }
 
+/// config.json 写错时，圆环照常显示，errors.log 里留一行；写对了什么都不记
+private func checkBrokenConfig() throws {
+    _ = try withTempDir { dir in
+        let log = dir.appendingPathComponent("errors.log")
+        let m = WidgetModel(storageDir: dir, nowProvider: { FIXED_NOW }, batteryProvider: { (nil, false) }, startTimers: false)
+        try writeJSON(["show": ["mac"]], to: dir, name: "config.json")
+        try Data("{".utf8).write(to: dir.appendingPathComponent("kimi.json"))
+        m.reload()
+        let before = FileManager.default.fileExists(atPath: log.path)
+        try Data("{\"show\": [\"mac\"".utf8).write(to: dir.appendingPathComponent("config.json"))
+        m.reload()
+        m.reload()
+        let lines = try String(contentsOf: log, encoding: .utf8).split(separator: "\n")
+        guard !before, lines.count == 1, lines[0].hasSuffix(" config.json unreadable file"), !m.groups.isEmpty else {
+            throw NSError(domain: "WidgetReloadTest", code: 3, userInfo: [NSLocalizedDescriptionKey: "broken config.json: \(before) \(lines)"])
+        }
+        return [:]
+    }
+}
+
 @main
 enum WidgetReloadTestMain {
     static func main() {
@@ -489,6 +509,7 @@ enum WidgetReloadTestMain {
                 }
                 exit(1)
             }
+            try checkBrokenConfig()
             print("PASS: all 11 reload() scenarios (zh + en) matched baseline byte-for-byte.")
         } catch {
             fputs("ERROR: \(error)\n", stderr)
