@@ -58,6 +58,8 @@ No more getting cut off with "You've reached your usage limit" in the middle of 
 
 You don't need all of them. **The widget shows whatever you have.**
 
+> **On Windows, the widget can only check three services for now:** Claude, ChatGPT Codex and Antigravity (AG Gemini / AG Claude/GPT). The rest need the Mac app.
+
 | Service | What you need |
 | --- | --- |
 | **Claude** | A Claude **Pro or Max** plan, signed in to **Claude Code** once (run `claude` in Terminal and follow the prompts). Claude on the web, the desktop app and Claude Code share one limit, so all of it counts. |
@@ -68,7 +70,9 @@ You don't need all of them. **The widget shows whatever you have.**
 | **GitHub Copilot, OpenRouter, DeepSeek** | Mac: paste your key in **Accounts & API Keys…**. Copilot can also pick up your existing `gh` or editor sign-in. |
 | Also supported | Kimi, MiniMax, Zhipu GLM, SiliconFlow |
 
-> **What's been tested:** Claude, AG Gemini, AG Claude/GPT, Codex, Muse and GrokBot have been tested with real accounts. The others are built from each service's public docs and web pages, but haven't been tested with a real account yet. If one looks wrong, please [open an issue](../../issues).
+> **Tested with real accounts:** Claude, AG Gemini, AG Claude/GPT, Codex, Muse and GrokBot.
+>
+> **Experimental:** Gemini App, Cursor, Windsurf, Trae, WorkBuddy, Kimi, MiniMax, Zhipu GLM, DeepSeek, SiliconFlow, GitHub Copilot and OpenRouter. These 12 are built from each service's public docs and web pages, and have only been tested with made-up data. Their numbers may be off or may not show up at all. If one looks wrong, please [open an issue](../../issues).
 
 ---
 
@@ -260,6 +264,8 @@ Still stuck? Grab a log and [open an issue](../../issues). The log only says wha
 
 - **Mac:** `AGENT_WIDGET_DEBUG=1 python3 ~/.agent-widget/fetcher.py --force`
 - **Windows:** double-click `Troubleshoot.bat` in the `windows` folder.
+
+The widget also keeps a short list of recent problems in `errors.log`, in the `.agent-widget` folder. Each problem is listed once, with the last time it happened. For example, `codex http 401` means your Codex sign-in has expired, and opening Codex once fixes it. It only has the time, the service and the type of error, never your tokens, account names or web addresses, so you can include it too.
 
 **The Claude ring hasn't moved in a while**
 

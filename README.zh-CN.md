@@ -4,7 +4,7 @@
 
 > 国内打不开 GitHub？请访问 **AtomGit 国内镜像**：https://atomgit.com/Kai1116ek/agent-widget（内容和 GitHub 完全一样）
 
-把 **Claude（含 Claude Code / Duet）**、**Gemini App**、**Antigravity（Gemini / Claude/GPT 两个额度池）**、**ChatGPT（Codex）**、**Muse**、**Cursor**、**Windsurf**、**Trae**、**GrokBot**、**WorkBuddy**、**Kimi**、**MiniMax**、**智谱 GLM**、**DeepSeek**、**硅基流动**、**GitHub Copilot** 和 **OpenRouter** 共 **17 家 AI 平台**的剩余额度与余额，做成苹果电量风格的圆环，放在 **Mac / Windows 桌面**、**iPhone 主屏幕**和 **Android 桌面**上。
+把 **Claude（含 Claude Code / Duet）**、**Gemini App**、**Antigravity（Gemini / Claude/GPT 两个额度池）**、**ChatGPT（Codex）**、**Muse**、**Cursor**、**Windsurf**、**Trae**、**GrokBot**、**WorkBuddy**、**Kimi**、**MiniMax**、**智谱 GLM**、**DeepSeek**、**硅基流动**、**GitHub Copilot** 和 **OpenRouter** 共 **17 家 AI 平台**的剩余额度与余额，做成苹果电量风格的圆环，放在 **Mac / Windows 桌面**、**iPhone 主屏幕**和 **Android 桌面**上。其中 12 家还没用真实账号测过，标为[实验性](#使用前提先看这里)；**Windows 版目前只能查 Claude、Antigravity 和 Codex 这 3 家**。
 
 Mac 版还能**同一家登录多个账号**（桌面上只占一个圆环，角标显示 `×2`），并且带一个**省额度的任务助手**：用大白话写下要做的事，它按难度自动挑一个够用又最省额度的模型。
 
@@ -37,7 +37,7 @@ iPhone 和 Android 版的 Claude / Codex 也可以**不用电脑，手机直接�
 ## 目录
 
 - [圆环是什么意思](#圆环是什么意思)
-- [使用前提与支持平台（16 家）](#使用前提先看这里)
+- [使用前提与支持平台（17 家）](#使用前提先看这里)
 - [多账号和省额度任务助手（Mac）](#多账号和省额度任务助手mac)
 - [安装：Mac](#安装mac)
 - [Mac 的菜单栏图标和灵动岛](#mac-的菜单栏图标和灵动岛)
@@ -74,6 +74,8 @@ iPhone 和 Android 版的 Claude / Codex 也可以**不用电脑，手机直接�
 
 不用每家都有，**有哪家就显示哪家**。
 
+> **Windows 版目前只能查 3 家**：Claude、Antigravity（AG Gemini / AG Claude/GPT）和 Codex。下面的 Gemini App、网页登录和贴 Key 的几家，要用 Mac 版。
+
 - **Claude**：需要 Claude **Pro 或 Max 订阅**，并且在 **Claude Code** 里登录过一次（在终端里输入 `claude`，按提示登录）。
   Claude 网页版、桌面版和 Claude Code 用的是同一份额度，所以在哪里聊天都会算进去。
 - **Gemini App**（网页版 / 桌面版）：Mac 上右键小组件或菜单栏 → **网页登录接入（免找 Key）** → **登录 Gemini App…**，用你平时用 Gemini 的 Google 账号登录一次，之后大约每 10 分钟自动刷新。它的额度和 Antigravity 是分开算的。
@@ -82,7 +84,9 @@ iPhone 和 Android 版的 Claude / Codex 也可以**不用电脑，手机直接�
 - **网页一键登录接入（免找 Key）**：右键小组件或菜单栏 → **网页登录接入（免找 Key）**，支持 **Muse**、**Cursor**、**Windsurf**、**Trae（支持国际版 `.ai` / 国内版 `.cn` 切换）**、**GrokBot**、**WorkBuddy（腾讯 CodeBuddy）**，登录一次后自动后台同步。
 - **国产与海外 API / Coding Plan**：右键小组件或菜单栏 → **管理更多模型（国产 / 海外）…**，图形化界面直接贴 Key 即可，支持 **Kimi**（Code 会员 / 开放平台余额）、**MiniMax**（Coding Plan）、**智谱 GLM**、**DeepSeek**、**硅基流动（SiliconFlow）**、**GitHub Copilot**（也可自动读取本机 `gh` / VS Code 登录态）、**OpenRouter**。
 
-> 关于实测：**Claude、AG Gemini、AG Claude/GPT、Codex、Muse、GrokBot** 是作者用真实账号实测过的；其他平台是按各家公开资料和网页接口接入的，还没逐个用真实账号测过。哪家显示不对，欢迎到 GitHub Issues 反馈。
+> **实测过的**：Claude、AG Gemini、AG Claude/GPT、Codex、Muse、GrokBot，作者用真实账号测过。
+>
+> **实验性**：Gemini App、Cursor、Windsurf、Trae、WorkBuddy、Kimi、MiniMax、智谱 GLM、DeepSeek、硅基流动、GitHub Copilot、OpenRouter。这 12 家是按公开资料和网页接口接入的，只用编的数据测过，数字可能不准，也可能显示不出来。哪家不对，欢迎到 GitHub Issues 反馈。
 
 ---
 
@@ -340,6 +344,8 @@ echo '{"show": ["mac", "claude", "codex"]}' > ~/.agent-widget/config.json
   ```
 - **Windows**：双击 `windows` 文件夹里的 `排查问题.bat`，会自动弹出日志。
 
+平时出错也会自动记下来，在 `.agent-widget` 文件夹里的 `errors.log`。同一个问题只留最近一次，比如 `codex http 401` 就是 Codex 的登录过期了，打开一次 Codex 就行。里面只有时间、哪一家和错误类型，没有登录令牌、账号和网址，也可以一起发过来。
+
 **Claude 圆环很久不动了**
 
 Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude`，登录会自动续上，发一句话圆环就恢复。Codex 同理，打开一次 Codex 就行。
@@ -440,6 +446,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `windows/ClaudeSchedule.cs` | Windows 版：决定什么时候该查 Claude 的接口 |
 | `windows/QuotaWindow.cs` | Windows 版：算额度窗口还剩多少，太久没查到就算不知道 |
 | `windows/ClaudeQuota.cs` | Windows 版：保存 Claude 额度，接收插件送来的数字 |
+| `windows/ErrorLog.cs` | Windows 版：出错时往 `errors.log` 记一行 |
 | `windows/AgentWidget.cs` | Windows 版（C# 5）的启动入口，和下面几个文件一起编译 |
 | `windows/WidgetForm.cs`、`Renderer.cs` | Windows 版：桌面窗口、画图 |
 | `windows/Fetcher.cs`、`QuotaModel.cs` | Windows 版：查各家额度、决定画哪些圆环 |
