@@ -76,6 +76,11 @@
 - 原因：未查明
 - 状态：待复现
 
+### L18 iPhone 没登录时，提示是一句看不懂的英文
+- 现象：在 Scriptable 里开启手机直连，但网页没登录时，本该提示"没有登录 Claude"或"没有登录 ChatGPT"，实际弹出 `ReferenceError: i18n is not defined`。没有额度、接口出错的提示也一样
+- 原因：`ios/AgentUsage.js` 的 `CLAUDE_JS`、`CODEX_JS` 在网页里运行，用不了脚本里的 `i18n`。取出这两段用假数据跑出来的，还没在真机上看。登录正常时不受影响
+- 状态：待修
+
 ## 代码质量
 
 ### L8 没有自动测试，也没有 CI
