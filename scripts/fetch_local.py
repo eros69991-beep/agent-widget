@@ -12,7 +12,7 @@ import json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 import claude_schedule
 from common import load, save
-from fetch_common import BACKOFF, DEBUG, iso_to_epoch, log
+from fetch_common import BACKOFF, DEBUG, UNREADABLE, failed, iso_to_epoch, log
 
 
 # ---------------- Claude ----------------
@@ -105,7 +105,7 @@ def fetch_claude(state):
             data = json.load(r)
     except urllib.error.HTTPError as e:
         del token
-        log("claude: http", e.code)   # 401 = 令牌过期，打开一次 Claude Code 就会续上
+        failed("claude:", e)   # 401 = 令牌过期，打开一次 Claude Code 就会续上
         if e.code == 429:
             claude_schedule.record_limited(state, "claude", time.time())
         else:
@@ -113,7 +113,7 @@ def fetch_claude(state):
         return
     except Exception as e:
         del token
-        log("claude:", e)
+        failed("claude:", e)
         if isinstance(e, urllib.error.URLError):
             claude_schedule.forget_ask(state)
         return
@@ -124,6 +124,7 @@ def fetch_claude(state):
 
     parsed = parse_claude(data)
     if parsed is None:
+        failed("claude:", UNREADABLE)
         return
     five, seven, breakdown = parsed["five_hour"], parsed["seven_day"], parsed["seven_day_breakdown"]
     old = load("claude.json")
@@ -282,11 +283,12 @@ def try_conn(conn):
 def fetch_gemini(state):
     conn = state.get("ag_conn")
     quota = None
+    problem = None   # 没开 Antigravity 不算出错；找到了服务却都读不出额度才算
     if conn:
         try:
             quota = try_conn(conn)
         except Exception as e:
-            log("gemini: cached conn failed", e)
+            log("gemini: cached conn failed", e)   # 多半是重启过，下面会重新找
             conn = None
     if not quota:
         conn = None
@@ -301,11 +303,13 @@ def fetch_gemini(state):
                         q = try_conn(cand)
                     except Exception as e:
                         log(f"gemini: pid {c['pid']} port {port} {'https' if tls else 'http'} -> {e}")
+                        problem = e
                         continue
                     log(f"gemini: pid {c['pid']} port {port} {'https' if tls else 'http'} -> ok, buckets {list(q)}")
                     if q:
                         conn, quota = cand, q
                         break
+                    problem = UNREADABLE
                 if quota:
                     break
             if quota:
@@ -313,6 +317,8 @@ def fetch_gemini(state):
     state["ag_conn"] = conn
     if not quota:
         log("gemini: no local server / no quota")
+        if problem:
+            failed("gemini:", problem)
         return
     save("gemini.json", {"updated": time.time(), "source": "local", "model": load("gemini.json").get("model"),
                          "quota": quota})
@@ -388,17 +394,18 @@ def fetch_codex(state):
         with urllib.request.urlopen(req, timeout=10) as r:
             data = json.load(r)
     except urllib.error.HTTPError as e:
-        log("codex: http", e.code)    # 401 = 令牌过期，打开一次 Codex 就会续上
+        failed("codex:", e)    # 401 = 令牌过期，打开一次 Codex 就会续上
         state["codex_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("codex:", e)
+        failed("codex:", e)
         return
     if DEBUG:   # 调试用：保存原始返回（不含令牌），方便排查接口变化
         save("codex_last_payload.json", data)
     windows = parse_codex(data)
     if not windows:
         log("codex: no rate_limit in response", list(data) if isinstance(data, dict) else type(data))
+        failed("codex:", UNREADABLE)
         return
     save("codex.json", {"updated": time.time(), "source": "api", "plan": data.get("plan_type"), **windows})
     log("codex: ok", data.get("plan_type"), windows)
