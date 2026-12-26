@@ -1,5 +1,4 @@
-# 每次推送到 main 或有人提 PR，自动跑测试、检查三个端能不能编译。
-# Android 先不在里面，原因见 DECISIONS.md。
+# 每次推送到 main 或有人提 PR，自动跑测试、检查四个端能不能编译。
 name: CI
 
 on:
@@ -72,3 +71,26 @@ jobs:
         run: |
           node --version
           node --check ios/AgentUsage.js
+
+  android:
+    name: Android 编译和测试
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # 和 AndroidManifest.xml 的 targetSdkVersion 一样
+      ANDROID_PLATFORM: android-34
+      ANDROID_BUILD_TOOLS: 34.0.0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 编译
+        # 签名用临时生成的，只为了确认能编出安装包，不拿来发布
+        run: |
+          bash android/build.sh
+          "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" verify --verbose android/build/AgentWidget.apk
+      - name: 测试
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libandroid-json-java
+          tests/android/run.sh
