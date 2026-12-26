@@ -383,7 +383,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
   - **Codex**：为了让小组件在后台刷新，会把 ChatGPT 网页的访问令牌存进**这台 iPhone 的钥匙串**（只在本机，不同步、不发给其他地方），只用来向 `chatgpt.com` 查额度。菜单里选“关闭手机直连”会删除它。
   - **Claude**：不保存任何登录凭证，只在已经登录的网页里查一次额度。
   - 手机查到的额度存在 Scriptable 的 iCloud 文件夹里（`agent-usage-phone.json`）。
-- Mac 版安装时还会把 Claude Code 和 Antigravity 命令行版（`agy`）的状态栏接到本工具上，作为备用数据来源。如果你原来设置过状态栏，原来的显示会保留；配置文件会先备份，卸载时自动还原。
+- Mac 版安装时还会把 Claude Code 和 Antigravity 命令行版（`agy`）的状态栏接到本工具上，作为备用数据来源。如果你原来设置过状态栏，原来的显示会保留；卸载时只把状态栏改回原来的，其他设置不动。
 - 装了 Claude Code 的话，Mac 和 Windows 版安装时还会给它加一个小插件（在 `.claude` 文件夹的 `skills/agent-widget-quota`）。Claude 每回复完一轮，插件就把 Claude Code 已经知道的额度和重置时间交给小组件，终端和 Claude 应用的 Code 页都能用，需要 Claude Code 2.1.287 或更新的版本。它不联网，不读你的对话，也不读登录信息；卸载时一起删掉。
 
 ⚠️ Claude、Codex、Antigravity、Gemini App 和网页登录的几家，查额度用的都是**非公开接口**（没有官方文档），官方一改就可能失效；按 API Key 查余额的几家，大多是官方公开的接口。失效时小组件不会崩，只是对应的圆环显示“—”，等本项目更新即可。

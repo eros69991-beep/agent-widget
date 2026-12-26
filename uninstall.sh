@@ -4,6 +4,7 @@
 _aw_lang=$(defaults read -g AppleLanguages 2>/dev/null | sed -n '2p' | tr -d ' ",')
 case "$_aw_lang" in zh*) AW_ZH=1 ;; *) AW_ZH=0 ;; esac
 t() { if [ "$AW_ZH" = 1 ]; then echo "$1"; else echo "$2"; fi; }
+cd "$(dirname "$0")"
 LABEL=io.github.eros69991-beep.agentwidget
 for P in "$HOME/Library/LaunchAgents/$LABEL.plist" "$HOME/Library/LaunchAgents/com.eros.agentwidget.plist"; do
   launchctl bootout "gui/$(id -u)" "$P" 2>/dev/null || true
@@ -11,9 +12,13 @@ for P in "$HOME/Library/LaunchAgents/$LABEL.plist" "$HOME/Library/LaunchAgents/c
 done
 pkill -x AgentWidget 2>/dev/null || true
 rm -rf "$HOME/Applications/AgentWidget.app"
-for f in "$HOME/.claude/settings.json" "$HOME/.gemini/antigravity-cli/settings.json"; do
-  [ -f "$f.bak-agent-widget" ] && mv "$f.bak-agent-widget" "$f" && t "已还原 $f" "Restored $f"
-done
+# 只改回状态栏，其他设置不动。要在删 .agent-widget 之前做，原来的命令存在里面
+restore() {
+  python3 scripts/configure.py --restore "$1" "$HOME/.agent-widget/$2" ||
+    t "没能改回状态栏。请打开 $1，删掉 statusLine 那一段，不然状态栏会报错。" "Couldn't restore the status line. Open $1 and delete the statusLine section, or the status line will show an error."
+}
+restore "$HOME/.claude/settings.json" prev_claude.txt
+restore "$HOME/.gemini/antigravity-cli/settings.json" prev_gemini.txt
 rm -rf "$HOME/.claude/skills/agent-widget-quota"
 rm -rf "$HOME/.agent-widget"
 t "已卸载。" "Uninstalled."
