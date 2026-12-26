@@ -1,13 +1,13 @@
-// Claude Code 插件：每聊完一轮，把额度交给小组件的 collector.py。
+// Claude Code 插件：每聊完一轮，把额度交给小组件：Mac 上是 collector.py，Windows 上是 AgentWidget.exe。
 // 状态栏只有终端版才有，这个插件让 Claude 应用的 Code 页也能实时更新。
 // 额度是 Claude 回复时自带的，这里不联网，也不读令牌。
 
-// 安装小组件必须先有苹果命令行工具，所以这个 Python 一定在。应用里的 PATH 不一定有 python3，写全路径才稳
+// Mac 安装小组件必须先有苹果命令行工具，所以这个 Python 一定在。应用里的 PATH 不一定有 python3，写全路径才稳
 const PYTHON = '/usr/bin/python3'
 const WINDOWS = ['five_hour', 'seven_day']
 const TIMEOUT_MS = 5000
 
-// 换成和状态栏一样的格式，这样 collector.py 用同一段代码保存。没有可用的数字就返回 null
+// 换成和状态栏一样的格式，这样小组件用同一段代码保存。没有可用的数字就返回 null
 export function toStatusline(rateLimits) {
   const out = {}
   for (const limit of Array.isArray(rateLimits) ? rateLimits : []) {
@@ -21,14 +21,19 @@ export function toStatusline(rateLimits) {
   return Object.keys(out).length ? { rate_limits: out } : null
 }
 
+// 谁来保存额度。Windows 不一定有 Python，所以交给小组件自己
+async function receiver($) {
+  const localAppData = await $.env.get('LOCALAPPDATA')   // 只有 Windows 有。先看它，因为 Git Bash 在 Windows 上也会设 HOME
+  if (localAppData) return [`${localAppData}\\AgentWidget\\AgentWidget.exe`, '--claude-mod']
+  const home = await $.env.get('HOME')
+  return home ? [PYTHON, `${home}/.agent-widget/collector.py`, 'claude-mod'] : null
+}
+
 async function send($, rateLimits) {
   const payload = toStatusline(rateLimits)
-  const home = await $.env.get('HOME')
-  if (!payload || !home) return
-  const result = await $.process.run(
-    [PYTHON, `${home}/.agent-widget/collector.py`, 'claude-mod'],
-    { stdin: JSON.stringify(payload), timeoutMs: TIMEOUT_MS },
-  )
+  const argv = payload && await receiver($)
+  if (!argv) return
+  const result = await $.process.run(argv, { stdin: JSON.stringify(payload), timeoutMs: TIMEOUT_MS })
   if (result.exitCode !== 0) throw new Error(result.stderr.trim() || `exit ${result.exitCode}`)
 }
 

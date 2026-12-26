@@ -340,7 +340,8 @@ namespace AgentWidget
 
         public static void WriteAtomic(string path, string text)
         {
-            string tmp = path + ".tmp";
+            // 插件会另外启动一个 AgentWidget.exe 来存，名字里带上进程编号，两边就不会写到同一个临时文件
+            string tmp = path + "." + Process.GetCurrentProcess().Id + ".tmp";
             File.WriteAllText(tmp, text, new UTF8Encoding(false));
             try
             {
@@ -461,18 +462,22 @@ namespace AgentWidget
     // ===================== 查询额度 =====================
     class Fetcher
     {
-        const double ClaudeInterval = 120;   // Claude 接口每 2 分钟最多查一次（太频繁会被限流）
         const double GeminiInterval = 60;    // 本地服务每分钟最多查一次
         const double CodexInterval = 120;    // ChatGPT 接口每 2 分钟最多查一次
         const double Backoff = 600;          // 出错（如 429 / 401）后等 10 分钟再试
 
+        const int NoConnection = -1;         // HttpGet 的 code：根本没连上，对方一定没收到
+
         public static bool Debug;
+        public static string ClaudeUrl = "https://api.anthropic.com/api/oauth/usage";   // 测试会换成本机的替身
         public static readonly string LogPath = Path.Combine(Store.Dir, "debug.log");
 
         readonly Dictionary<string, double> last = new Dictionary<string, double>();
         readonly Dictionary<string, double> next = new Dictionary<string, double>();
+        readonly ClaudeSchedule claude = new ClaudeSchedule();
         readonly object gate = new object();
         bool running;
+        bool openedWhileRunning;
         LocalConn agConn;
 
         static Fetcher()
@@ -499,17 +504,30 @@ namespace AgentWidget
             catch { }
         }
 
-        public void Run(bool force)
+        // force：点了“立即刷新”，各家都查。opened：用户正在看（点开详情或点了刷新），只影响 Claude，其他家照旧按时间查
+        public void Run(bool force, bool opened)
         {
             lock (gate)
             {
-                if (running) return;
+                if (running)
+                {
+                    if (opened) openedWhileRunning = true;   // 正在查就排队，不然这次点开等于没查
+                    return;
+                }
                 running = true;
             }
+            RunOnce(force, opened);
+            bool again;
+            lock (gate) { again = openedWhileRunning; openedWhileRunning = false; }
+            if (again) Run(false, true);
+        }
+
+        void RunOnce(bool force, bool opened)
+        {
             try
             {
                 if (force) { last.Clear(); next.Clear(); }
-                if (Due("claude", ClaudeInterval)) Safe("claude", FetchClaude);
+                if (ClaudeDue(opened)) Safe("claude", FetchClaude);
                 if (Due("gemini", GeminiInterval)) Safe("gemini", FetchGemini);
                 if (Due("codex", CodexInterval)) Safe("codex", FetchCodex);
                 Store.SyncICloud();
@@ -518,6 +536,15 @@ namespace AgentWidget
             {
                 lock (gate) running = false;
             }
+        }
+
+        bool ClaudeDue(bool opened)
+        {
+            double now = Util.Now(), n;
+            next.TryGetValue("claude", out n);   // 只管 401 这类错误的等待，“立即刷新”可以跳过；429 的等待在 ClaudeSchedule 里，不能跳过
+            if (now < n || !claude.ShouldAsk(ClaudeQuota.Updated(), now, opened)) return false;
+            claude.RecordAsk(now);
+            return true;
         }
 
         bool Due(string key, double interval)
@@ -573,6 +600,8 @@ namespace AgentWidget
                 else
                 {
                     Log("  " + e.Status + " " + e.Message);
+                    if (e.Status == WebExceptionStatus.NameResolutionFailure || e.Status == WebExceptionStatus.ProxyNameResolutionFailure
+                        || e.Status == WebExceptionStatus.ConnectFailure) code = NoConnection;
                 }
                 return null;
             }
@@ -613,25 +642,21 @@ namespace AgentWidget
             h["anthropic-beta"] = "oauth-2025-04-20";
             h["User-Agent"] = "agent-widget";
             int code;
-            string body = HttpGet("https://api.anthropic.com/api/oauth/usage", h, out code);
+            string body = HttpGet(ClaudeUrl, h, out code);
             if (body == null)
             {
                 Log("claude: http " + code + (code == 401 ? I18n.L("（令牌过期：打开一次 Claude Code 就会续上）", " (token expired: open Claude Code once to renew it)") : ""));
-                if (code > 0) next["claude"] = Util.Now() + Backoff;
+                if (code == NoConnection) claude.ForgetAsk();
+                else if (code == 429) claude.RecordLimited(Util.Now());
+                else if (code > 0) next["claude"] = Util.Now() + Backoff;
                 return;
             }
+            claude.RecordAnswered();
             var data = Json.Parse(body);
             object five = ClaudeWindow(Json.Get(data, "five_hour"));
             object seven = ClaudeWindow(Json.Get(data, "seven_day"));
             if (five == null && seven == null) { Log(I18n.L("claude: 返回里没有额度数据", "claude: no quota data in the response")); return; }
-            var old = Store.Load("claude.json");
-            var o = new Dictionary<string, object>();
-            o["updated"] = Util.Now();
-            o["source"] = "api";
-            o["model"] = Json.Get(old, "model");
-            o["five_hour"] = five ?? Json.Get(old, "five_hour");
-            o["seven_day"] = seven ?? Json.Get(old, "seven_day");
-            Store.Save("claude.json", o);
+            ClaudeQuota.Save("api", five, seven);
             Log("claude: ok");
         }
 
@@ -1827,7 +1852,7 @@ namespace AgentWidget
             menuGrouped.Click += delegate { SetCompact(false); };
             menuCompact.Click += delegate { SetCompact(true); };
 
-            menu.Items.Add(I18n.L("立即刷新", "Refresh Now"), null, delegate { ThreadPool.QueueUserWorkItem(delegate { fetcher.Run(true); Redraw(); }); });
+            menu.Items.Add(I18n.L("立即刷新", "Refresh Now"), null, delegate { ThreadPool.QueueUserWorkItem(delegate { fetcher.Run(true, true); Redraw(); }); });
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(menuGrouped);
             menu.Items.Add(menuCompact);
@@ -1885,7 +1910,7 @@ namespace AgentWidget
             uiTimer.Tick += delegate { Redraw(); };
             uiTimer.Start();
             // 每分钟查一次额度（各接口自己还会控制频率），在后台线程里跑，不卡界面
-            fetchTimer = new System.Threading.Timer(delegate { fetcher.Run(false); Redraw(); }, null, 0, 60000);
+            fetchTimer = new System.Threading.Timer(delegate { fetcher.Run(false, false); Redraw(); }, null, 0, 60000);
         }
 
         void Redraw()
@@ -2073,6 +2098,7 @@ namespace AgentWidget
                         if (kv.Key.Contains(clickLocal.X, clickLocal.Y))
                         {
                             ShowDetailPopup(kv.Value, Model.BuildGroups());
+                            ThreadPool.QueueUserWorkItem(delegate { fetcher.Run(false, true); Redraw(); });
                             break;
                         }
                     }
@@ -2193,9 +2219,21 @@ namespace AgentWidget
                 Fetcher.Debug = true;
                 try { File.Delete(Fetcher.LogPath); } catch { }
                 Fetcher.Log(I18n.L("Agent 额度小组件 · 调试日志（不含登录令牌）", "Agent Widget · debug log (no sign-in tokens)"));
-                new Fetcher().Run(true);
+                new Fetcher().Run(true, true);
                 Fetcher.Log(I18n.L("完成。数据文件在 ", "Done. Data files are in ") + Store.Dir);
                 try { Process.Start("notepad.exe", "\"" + Fetcher.LogPath + "\""); } catch { }
+                return;
+            }
+
+            // Claude Code 插件送额度来：AgentWidget.exe --claude-mod，数据从标准输入进来，存好就退出
+            if (args.Length >= 1 && args[0] == "--claude-mod")
+            {
+                try { ClaudeQuota.Receive(new StreamReader(Console.OpenStandardInput(), Encoding.UTF8)); }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine(e.GetType().Name + ": " + e.Message);   // 插件会写进 Claude Code 的调试日志
+                    Environment.ExitCode = 1;
+                }
                 return;
             }
 

@@ -200,7 +200,7 @@ Mac 版有三种显示方式，随时可以换，换了之后会记住，重启�
 
 装好后，桌面右上角会出现小组件。
 
-> 安装时会在你的电脑上现场编译出小组件程序。个别杀毒软件可能会误报（因为程序没有付费签名，又会读取 AI 的登录文件）。代码全部公开在 `windows/AgentWidget.cs`，可以自己检查。
+> 安装时会在你的电脑上现场编译出小组件程序。个别杀毒软件可能会误报（因为程序没有付费签名，又会读取 AI 的登录文件）。代码全部公开在 `windows` 文件夹的 `.cs` 文件里，可以自己检查。
 
 **`windows` 文件夹里的几个文件**
 
@@ -346,7 +346,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 
 **多久更新一次？**
 
-用 Claude Code 的时候，Claude 圆环在每轮回复后更新（Mac）。其他时候，Mac 版在你点开灵动岛或菜单栏时查一次，平时大约每 15 分钟自动查一次，一小时最多 20 次，因为再多会被限制。如果还是被 Claude 拒绝，会等 10 分钟到 1 小时再试。Windows 版的 Claude 最多每 2 分钟查一次。Codex 最多每 2 分钟查一次，Antigravity 大约每分钟一次，Gemini App 大约每 10 分钟一次。电脑睡眠时不查。
+用 Claude Code 的时候，Claude 圆环在每轮回复后更新。其他时候，在你点开灵动岛或菜单栏时查一次（Windows 是点圆环时），平时大约每 15 分钟自动查一次，一小时最多 20 次，因为再多会被限制。如果还是被 Claude 拒绝，会等 10 分钟到 1 小时再试。Codex 最多每 2 分钟查一次，Antigravity 大约每分钟一次，Gemini App 大约每 10 分钟一次。电脑睡眠时不查。
 
 **小组件挡住了别的东西**
 
@@ -384,7 +384,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
   - **Claude**：不保存任何登录凭证，只在已经登录的网页里查一次额度。
   - 手机查到的额度存在 Scriptable 的 iCloud 文件夹里（`agent-usage-phone.json`）。
 - Mac 版安装时还会把 Claude Code 和 Antigravity 命令行版（`agy`）的状态栏接到本工具上，作为备用数据来源。如果你原来设置过状态栏，原来的显示会保留；配置文件会先备份，卸载时自动还原。
-- 装了 Claude Code 的话，Mac 版安装时还会给它加一个小插件（`~/.claude/skills/agent-widget-quota`）。Claude 每回复完一轮，插件就把 Claude Code 已经知道的额度和重置时间交给小组件，终端和 Claude 应用的 Code 页都能用，需要 Claude Code 2.1.287 或更新的版本。它不联网，不读你的对话，也不读登录信息；卸载时一起删掉。
+- 装了 Claude Code 的话，Mac 和 Windows 版安装时还会给它加一个小插件（在 `.claude` 文件夹的 `skills/agent-widget-quota`）。Claude 每回复完一轮，插件就把 Claude Code 已经知道的额度和重置时间交给小组件，终端和 Claude 应用的 Code 页都能用，需要 Claude Code 2.1.287 或更新的版本。它不联网，不读你的对话，也不读登录信息；卸载时一起删掉。
 
 ⚠️ Claude、Codex、Antigravity、Gemini App 和网页登录的几家，查额度用的都是**非公开接口**（没有官方文档），官方一改就可能失效；按 API Key 查余额的几家，大多是官方公开的接口。失效时小组件不会崩，只是对应的圆环显示“—”，等本项目更新即可。
 
@@ -396,7 +396,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 - **Windows**：双击 `windows` 文件夹里的 `卸载.bat`
 - **iPhone**：开过手机直连的，先运行 AgentUsage 选“关闭手机直连”（会删掉手机上存的登录令牌），再删掉主屏幕上的小组件和 Scriptable 里的 AgentUsage 脚本
 
-电脑上卸载会删掉小组件、开机启动、Claude Code 里的插件（Mac）和 `.agent-widget` 数据文件夹。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
+电脑上卸载会删掉小组件、开机启动、Claude Code 里的插件和 `.agent-widget` 数据文件夹。iCloud 云盘里的 `AgentWidget` 文件夹不会动，不需要的话可以自己删掉。
 
 ---
 
@@ -413,8 +413,10 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `scripts/analyzer.py` | 本地消耗剖析、多账号最优汇总与省额建议 |
 | `scripts/orchestrator.py` | 任务助手的后台：判断难度、选档位、失败升档、额度用完换备用号 |
 | `scripts/collector.py` | 保存状态栏和 Claude Code 插件送来的额度 |
-| `claude-mod/` | Claude Code 插件，每轮回复后把额度交给小组件（Mac） |
-| `windows/AgentWidget.cs` | Windows 版（单文件 C# 5，支持全部平台与多账号显示） |
+| `claude-mod/` | Claude Code 插件，每轮回复后把额度交给小组件 |
+| `windows/ClaudeSchedule.cs` | Windows 版：决定什么时候该查 Claude 的接口 |
+| `windows/ClaudeQuota.cs` | Windows 版：保存 Claude 额度，接收插件送来的数字 |
+| `windows/AgentWidget.cs` | Windows 版（C# 5，支持全部平台与多账号显示） |
 | `ios/AgentUsage.js` | iPhone 小组件（Scriptable 脚本，支持全部平台与多账号显示） |
 | `android/` | Android 原生小组件项目（`bash android/build.sh` 直出 APK） |
 

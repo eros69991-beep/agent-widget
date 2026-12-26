@@ -34,6 +34,21 @@ Write-Host $(if ($AwZh) { '2/3 设置开机启动…' } else { '2/3 Setting it t
 $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 Set-ItemProperty -Path $run -Name 'AgentWidget' -Value ('"' + $exe + '"')
 
+# 给 Claude Code 装上额度插件。放在这个文件夹里它会自动加载，不用改它的设置
+$claude = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $env:USERPROFILE '.claude' }
+$mod = Join-Path $PSScriptRoot '..\claude-mod'
+if ((Test-Path $claude) -and (Test-Path $mod)) {
+    try {
+        $modDest = Join-Path $claude 'skills\agent-widget-quota'
+        New-Item -ItemType Directory -Force -Path $modDest | Out-Null
+        Copy-Item -Path (Join-Path $mod '*') -Destination $modDest -Recurse -Force
+        Write-Host $(if ($AwZh) { '  已给 Claude Code 装上额度插件，新开的会话会自动用上' } else { '  Added a quota plugin to Claude Code; new sessions pick it up automatically' })
+    } catch {
+        # 插件只是让数字更新得更快，装不上也不能挡住小组件
+        Write-Host $(if ($AwZh) { "  额度插件没装上，不影响使用：$($_.Exception.Message)" } else { "  Couldn't add the quota plugin; the widget still works: $($_.Exception.Message)" }) -ForegroundColor Yellow
+    }
+}
+
 Write-Host $(if ($AwZh) { '3/3 启动小组件…' } else { '3/3 Starting the widget…' })
 Start-Process -FilePath $exe
 

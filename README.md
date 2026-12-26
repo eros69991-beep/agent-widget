@@ -115,7 +115,7 @@ Requires **Windows 10 or 11**. Nothing else to install.
 
 The widget appears in the top-right corner of your desktop.
 
-> The installer compiles the widget on your PC. Some antivirus apps may flag it, since it isn't code-signed and reads your AI sign-in files. All the code is in `windows/AgentWidget.cs` if you want to check it.
+> The installer compiles the widget on your PC. Some antivirus apps may flag it, since it isn't code-signed and reads your AI sign-in files. All the code is in the `.cs` files in the `windows` folder if you want to check it.
 
 | File in `windows` | What it does |
 | --- | --- |
@@ -267,7 +267,7 @@ Claude Code's sign-in expires now and then. Open `claude` once in Terminal and i
 
 **How often does it update?**
 
-While you use Claude Code, the Claude ring updates after each reply (Mac). Otherwise the Mac app checks Claude when you open the Dynamic Island or the menu bar popover, and about every 15 minutes on its own. It checks at most 20 times an hour, because more gets rate-limited. If Claude still refuses, it waits 10 minutes to an hour before trying again. On Windows, Claude is checked at most every 2 minutes. Codex is checked at most every 2 minutes, Antigravity about every minute, and the Gemini App about every 10 minutes. Nothing updates while your computer is asleep.
+While you use Claude Code, the Claude ring updates after each reply. Otherwise the widget checks Claude when you open the Dynamic Island or the menu bar popover (on Windows, when you click a ring), and about every 15 minutes on its own. It checks at most 20 times an hour, because more gets rate-limited. If Claude still refuses, it waits 10 minutes to an hour before trying again. Codex is checked at most every 2 minutes, Antigravity about every minute, and the Gemini App about every 10 minutes. Nothing updates while your computer is asleep.
 
 **How do I update to a new version?**
 
@@ -297,7 +297,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - Usage numbers are saved in `~/.agent-widget` (Windows: `%USERPROFILE%\.agent-widget`) and copied to the `AgentWidget` folder in iCloud Drive for your phone. **Only the numbers are synced, never any sign-in.**
 - **iPhone, phone-only mode:** you sign in on the official ChatGPT or Claude website inside Scriptable, and the script never sees your password. For Codex, a ChatGPT access token is saved in **this iPhone's Keychain** only, so it can refresh in the background. **Disconnect** in the menu deletes it. Claude saves nothing.
 - On install, the Mac app also hooks into the Claude Code and Antigravity CLI status lines as a backup data source. Your existing status line is kept, your settings are backed up first, and everything is restored when you uninstall.
-- If you have Claude Code, the Mac installer also adds a small plugin to it (`~/.claude/skills/agent-widget-quota`). After each reply, the plugin hands the widget the two quota numbers and reset times Claude Code already has. It works in the terminal and in the Claude app's Code tab, needs Claude Code 2.1.287 or later, doesn't go online, and doesn't read your conversations or sign-in. Uninstalling removes it.
+- If you have Claude Code, the Mac and Windows installers also add a small plugin to it (`skills/agent-widget-quota` in the `.claude` folder). After each reply, the plugin hands the widget the two quota numbers and reset times Claude Code already has. It works in the terminal and in the Claude app's Code tab, needs Claude Code 2.1.287 or later, doesn't go online, and doesn't read your conversations or sign-in. Uninstalling removes it.
 
 ⚠️ Claude, Codex, Antigravity, the Gemini App and the browser-sign-in services are checked through **unofficial, undocumented endpoints**, so a service update can break them. Most key-based balance checks use official public APIs. If something breaks, the widget won't crash; that ring just shows "—" until the project is updated.
 
@@ -309,7 +309,7 @@ Download the ZIP again and run the installer again. It replaces the old version.
 - **Windows:** double-click `Uninstall.bat` in the `windows` folder
 - **iPhone:** if you used phone-only mode, run AgentUsage and choose **Disconnect** first (this deletes the saved sign-in). Then remove the widget and the AgentUsage script.
 
-Uninstalling on a computer removes the widget, its login item, the Claude Code plugin (Mac) and the `.agent-widget` folder. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
+Uninstalling on a computer removes the widget, its login item, the Claude Code plugin and the `.agent-widget` folder. The `AgentWidget` folder in iCloud Drive is left alone; delete it yourself if you don't need it.
 
 ---
 

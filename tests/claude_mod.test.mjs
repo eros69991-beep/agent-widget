@@ -15,11 +15,11 @@ const EXPECTED = {
 }
 
 // 装成 Claude Code：记下插件调用了什么，run 决定启动 collector 的结果
-function fakeClaude({ home = '/fake/home', run = () => ({ exitCode: 0, stderr: '' }) } = {}) {
+function fakeClaude({ home = '/fake/home', localAppData, run = () => ({ exitCode: 0, stderr: '' }) } = {}) {
   const calls = []
   const logs = []
   const $ = {
-    env: { get: async name => (name === 'HOME' ? home : undefined) },
+    env: { get: async name => ({ HOME: home, LOCALAPPDATA: localAppData })[name] },
     process: { run: async (argv, init) => { calls.push({ argv, init }); return run(argv, init) } },
     ui: { log: (text, options) => logs.push({ text, options }) },
   }
@@ -65,6 +65,14 @@ test('把额度交给 collector.py，并原样返回 next 的结果', async () =
   assert.deepEqual(claude.logs, [])
 })
 
+test('Windows 上交给 AgentWidget.exe，就算设了 HOME', async () => {
+  const claude = fakeClaude({ localAppData: 'C:\\Users\\Kai Xie\\AppData\\Local' })
+  await claude.fire({ rateLimits: [FIVE, SEVEN] })
+  const [{ argv, init }] = claude.calls
+  assert.deepEqual(argv, ['C:\\Users\\Kai Xie\\AppData\\Local\\AgentWidget\\AgentWidget.exe', '--claude-mod'])
+  assert.deepEqual(JSON.parse(init.stdin), EXPECTED)
+})
+
 test('没有额度，或找不到用户文件夹，就不启动 collector', async () => {
   for (const [home, limits] of [['/fake/home', []], ['', [FIVE]]]) {
     const claude = fakeClaude({ home })
@@ -86,15 +94,18 @@ test('collector 出错时，Claude Code 照常用，原因写进调试日志', a
   }
 })
 
-// test_claude_mod.py 会准备好一个装着 collector.py 的临时文件夹，再从这里走一遍真的流程
-test('连上真的 collector.py', { skip: !process.env.MOD_TEST_HOME }, async () => {
-  const home = process.env.MOD_TEST_HOME
+// 走一遍真的流程。Mac 由 test_claude_mod.py 准备好装着 collector.py 的临时文件夹；
+// Windows 由 tests/windows/claude_mod.ps1 准备好 AgentWidget.exe。存得对不对由它们检查
+test('连上真的小组件', { skip: !process.env.MOD_TEST_HOME && !process.env.MOD_TEST_LOCALAPPDATA }, async () => {
+  const home = process.env.MOD_TEST_HOME ?? process.env.HOME
   const claude = fakeClaude({
     home,
+    localAppData: process.env.MOD_TEST_LOCALAPPDATA,
     run: (argv, init) => {
       const r = spawnSync(argv[0], argv.slice(1), {
         input: init.stdin, encoding: 'utf8', env: { ...process.env, HOME: home },
       })
+      if (r.error) throw r.error
       return { exitCode: r.status, stderr: r.stderr }
     },
   })
