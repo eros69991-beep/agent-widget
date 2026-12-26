@@ -175,14 +175,14 @@ namespace AgentWidget
 
         static void Fetching()
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(ClaudeLogin));   // 文件夹不存在的话，Delete 会报错
+            Directory.CreateDirectory(Path.GetDirectoryName(CodexLogin));
             File.Delete(ClaudeLogin);
             File.Delete(CodexLogin);
             Fetch("Claude");
             Fetch("Codex");
             Expect("没登录不算出错");
 
-            Directory.CreateDirectory(Path.GetDirectoryName(ClaudeLogin));
-            Directory.CreateDirectory(Path.GetDirectoryName(CodexLogin));
             File.WriteAllText(ClaudeLogin, "{\"claudeAiOauth\":{\"accessToken\":\"" + Secret + "\"}}");
             File.WriteAllText(CodexLogin, "{\"tokens\":{\"access_token\":\"" + Secret + "\"}}");
             Ask("Claude", 200, ClaudeUsage);
@@ -204,6 +204,8 @@ namespace AgentWidget
 
         static void Antigravity()
         {
+            Directory.CreateDirectory(Hubs);
+            foreach (string old in Directory.GetFiles(Hubs)) File.Delete(old);   // debug_log.ps1 会留下一个假的
             // 自动检查的机器上没有 Antigravity。mono 查不了进程，会多记一行，不算
             Predicate<string> notWindows = line => line == "gemini processes NotImplementedException";
             Fetch("Gemini");
@@ -212,7 +214,6 @@ namespace AgentWidget
             Check(got.Count == 0, "没开 Antigravity 不算出错，实际 [" + string.Join(" | ", got.ToArray()) + "]");
             File.Delete(LogPath);
 
-            Directory.CreateDirectory(Hubs);
             string hub = Path.Combine(Hubs, "hub_50997.json");   // 没有程序在听这个端口
             File.WriteAllText(hub, "{\"pid\":" + System.Diagnostics.Process.GetCurrentProcess().Id + ",\"csrfToken\":\"" + Secret + "\"}");
             Fetch("Gemini");
