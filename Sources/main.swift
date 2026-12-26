@@ -24,6 +24,8 @@ struct Ring: Identifiable, Equatable {
     var valueText: String? = nil // 可选主数值文本（如 ¥48.5 / $12.3 / 800分），为空则显示百分比
 }
 
+extension Ring: QuotaRing {}
+
 struct ProviderGroup: Identifiable, Equatable {
     let id: String         // mac / claude / gemini / ag3p / codex
     let name: String       // Mac / Claude / AG Gemini / AG Claude/GPT / Codex
@@ -192,11 +194,8 @@ final class WidgetModel: ObservableObject {
     private var fetching = false
     private var openedWhileFetching = false
 
-    // 菜单栏和灵动岛显示的那一个：取第一个有数据的额度圆环。
-    // 有的账号 Anthropic 不返回 5 小时窗口（five_hour 为 null），只取第一个就会一直显示「—」。
-    var primary: Ring? {
-        rings.first { $0.id != "mac" && $0.pct != nil } ?? rings.first { $0.id != "mac" } ?? rings.first
-    }
+    // 菜单栏和灵动岛显示的那一个
+    var primary: Ring? { ringInMenuBar(rings) }
 
     // ── 长按圆环拖动调整顺序（灵动岛 / 菜单栏弹窗共用） ──
     @Published var reorderingId: String? = nil
@@ -697,10 +696,7 @@ final class WidgetModel: ObservableObject {
         let macGroup = ProviderGroup(id: "mac", name: "Mac", color: appleGreen,
                                      symbol: macRing.symbol, rings: [macRing], isDevice: true)
 
-        // Claude：哪个窗口没数据就不画（有的账号 Anthropic 不返回 five_hour）；两个都没数据时照旧画空环，提示没取到
-        let claudeAll = [claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))]
-        let claudeHas = claudeAll.filter { $0.pct != nil }
-        let claudeRings = claudeHas.isEmpty ? claudeAll : claudeHas
+        let claudeRings = ringsToDraw([claudeRing("five_hour", label: "5h"), claudeRing("seven_day", label: loc("7天", "7d"))])
 
         let gem5 = agBucketRing(prefix: "gemini", match: ["5h", "five"], label: "5h", fullPrefix: "AG Gemini", id: "g-5h", symbol: "sparkle", color: geminiBlue)
             ?? Ring(id: "g-5h", label: "5h", fullLabel: "AG Gemini 5h", symbol: "sparkle", pct: nil, color: geminiBlue, sub: "", resetAt: nil)
@@ -761,7 +757,7 @@ final class WidgetModel: ObservableObject {
             "openrouter": ProviderGroup(id: "openrouter", name: "OpenRouter", color: openrouterAmber, symbol: "arrow.triangle.branch",      rings: openrouterList, isDevice: false),
         ]
         var has: [String: Bool] = [
-            "claude":     claudeRings.contains { $0.pct != nil || $0.resetAt != nil },   // 数字太旧变成"—"时，圆环要留着
+            "claude":     claudeRings.contains { $0.hasQuota },
             "gemini":     geminiRings.contains { $0.pct != nil },
             "ag3p":       !ag3pReal.isEmpty,
             "codex":      !codexReal.isEmpty,

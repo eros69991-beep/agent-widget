@@ -407,6 +407,7 @@ Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude
 | `Sources/main.swift` | Mac 小组件界面（桌面 / 灵动岛 / 菜单栏弹窗 / 多账号角标与详情） |
 | `Sources/IslandHover.swift` | 判断鼠标算不算碰到灵动岛 |
 | `Sources/QuotaWindow.swift` | 算额度窗口还剩多少，太久没查到就算不知道 |
+| `Sources/RingPick.swift` | 挑出要画的圆环，和菜单栏、灵动岛收起时显示的那一个 |
 | `Sources/MuseLogin.swift` | Mac 独立前台助手（全平台多账号管理、6 家网页独立沙盒登录、国产/海外 Key 管理） |
 | `Sources/WebQuotaScripts.swift` | 在登录网页里读额度文字的脚本 |
 | `Sources/WebQuotaParsers.swift` | 把网页读到的数字算成额度 |
