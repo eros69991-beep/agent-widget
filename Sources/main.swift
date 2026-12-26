@@ -1957,6 +1957,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let r = islandRect(expanded: islandState.expanded) { island.setFrame(r, display: true) }
     }
 
+    func mouseOnIsland() -> Bool {
+        isTouchingIsland(mouse: NSEvent.mouseLocation, window: island.frame,
+                         collapsed: islandRect(expanded: false) ?? island.frame, isExpanded: islandState.expanded)
+    }
+
     func expandIsland() {
         collapseWork?.cancel(); collapseWork = nil
         guard !islandState.expanded, !dragging else { return }
@@ -1993,7 +1998,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         trackingArea = t
     }
     @objc(mouseEntered:) func mouseEntered(with event: NSEvent) {
-        if model.mode == .island, NSMouseInRect(NSEvent.mouseLocation, island.frame, false) { expandIsland() }
+        if model.mode == .island, mouseOnIsland() { expandIsland() }
     }
     @objc(mouseExited:) func mouseExited(with event: NSEvent) { if model.mode == .island { scheduleCollapse() } }
 
@@ -2023,7 +2028,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if full { island.orderOut(nil) } else { layoutIsland(); island.orderFrontRegardless() }
         }
         guard !full, !dragging else { return }
-        let inside = NSMouseInRect(NSEvent.mouseLocation, island.frame, false)
+        let inside = mouseOnIsland()
         if inside && !islandState.expanded { expandIsland() }
         if !inside && islandState.expanded && !detailPopover.isShown { scheduleCollapse() }
         if inside { collapseWork?.cancel(); collapseWork = nil }
