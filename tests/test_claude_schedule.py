@@ -12,13 +12,15 @@ from unittest import mock
 from parser_case import NOW, TEST_HOME
 
 import claude_schedule as schedule
+import common
+import fetch_accounts
 import fetcher
 
 MINUTE = 60
 OTHER_SERVICES = ("fetch_gemini", "fetch_codex", "fetch_muse", "fetch_kimi", "fetch_minimax", "fetch_glm",
                   "fetch_deepseek", "fetch_copilot", "fetch_openrouter", "fetch_workbuddy", "fetch_grokbot",
                   "fetch_cursor", "fetch_siliconflow", "fetch_windsurf", "fetch_trae", "fetch_geminiapp",
-                  "sync_icloud", "_fetch_duet_usage")
+                  "sync_icloud")
 USAGE = {"five_hour": {"utilization": 40, "resets_at": None}, "seven_day": {"utilization": 10, "resets_at": None}}
 
 
@@ -105,9 +107,10 @@ class FetcherTest(unittest.TestCase):
         self.reply = USAGE
         self.requests = []
         patches = [mock.patch("fetcher.time.time", side_effect=lambda: self.now),
-                   mock.patch("fetcher.urllib.request.urlopen", side_effect=self.urlopen),
-                   mock.patch("fetcher.claude_token", return_value="fake-token"),
-                   mock.patch("fetcher.claude_token_for_dir", return_value="fake-token"),
+                   mock.patch("urllib.request.urlopen", side_effect=self.urlopen),
+                   mock.patch("fetch_local.claude_token", return_value="fake-token"),
+                   mock.patch("fetch_accounts.claude_token_for_dir", return_value="fake-token"),
+                   mock.patch("fetch_local._fetch_duet_usage", return_value=None),
                    mock.patch.dict(sys.modules, {"analyzer": mock.Mock()})]
         patches += [mock.patch(f"fetcher.{name}", return_value=None) for name in OTHER_SERVICES]
         for p in patches:
@@ -195,7 +198,7 @@ class FetcherTest(unittest.TestCase):
         self.assertEqual(len(self.requests), 1)
 
     def test_ask_is_remembered_if_closed_during_claude(self):
-        self.assert_asked_once_when_closed_in("fetcher.parse_claude")
+        self.assert_asked_once_when_closed_in("fetch_local.parse_claude")
 
     def test_ask_is_remembered_if_closed_during_another_service(self):
         self.assert_asked_once_when_closed_in("fetcher.fetch_gemini")
@@ -221,7 +224,7 @@ class FetcherTest(unittest.TestCase):
         fetcher.main()
         self.assertEqual(len(self.requests), 2)
         self.assertNotIn("acc_a1_limited_until", self.state())
-        self.assertEqual(fetcher.load_acc_data("a1")["five_hour"]["used_percentage"], 40)
+        self.assertEqual(common.load_acc_data("a1")["five_hour"]["used_percentage"], 40)
 
 
     def test_extra_account_does_not_wait_after_other_errors(self):
@@ -229,7 +232,7 @@ class FetcherTest(unittest.TestCase):
             with self.subTest(error=error):
                 self.reply = error
                 state = {}
-                fetcher._fetch_claude_acc({"id": "a1", "provider": "claude"}, state)
+                fetch_accounts._fetch_claude_acc({"id": "a1", "provider": "claude"}, state)
                 self.assertEqual(state, {})
 
 
