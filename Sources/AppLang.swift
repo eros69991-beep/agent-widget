@@ -1,4 +1,4 @@
-// Helper 程序（MuseLogin / Orchestrator）共用的界面语言检测与中英文文案切换。
+// 主程序（AgentWidget）与 Helper 程序（MuseLogin / Orchestrator）共用的界面语言检测与中英文文案切换。
 import Foundation
 
 enum AppLang {

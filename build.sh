@@ -23,7 +23,7 @@ cat > "$HELPER/Contents/Info.plist" <<'PL'
   <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict></plist>
 PL
-swiftc -O -swift-version 5 Sources/main.swift Sources/IslandHover.swift Sources/QuotaWindow.swift Sources/RingPick.swift -o "$APP/Contents/MacOS/AgentWidget"
+swiftc -O -swift-version 5 Sources/main.swift Sources/AppLang.swift Sources/WidgetTypes.swift Sources/OpenWindows.swift Sources/WidgetModel.swift Sources/WidgetViews.swift Sources/ProviderDetailView.swift Sources/IslandView.swift Sources/IslandHover.swift Sources/QuotaWindow.swift Sources/RingPick.swift -o "$APP/Contents/MacOS/AgentWidget"
 swiftc -O -swift-version 5 Sources/MuseLogin.swift Sources/KeychainStore.swift Sources/Orchestrator.swift Sources/AppLang.swift Sources/WebQuotaScripts.swift Sources/WebQuotaParsers.swift Sources/WebLoginConfig.swift Sources/WebLoginWindow.swift Sources/GeminiAppLoginHook.swift Sources/CursorLoginHook.swift Sources/MuseLoginHook.swift Sources/ProvidersSettingsModel.swift Sources/ProvidersSettingsView.swift -o "$HELPER/Contents/MacOS/MuseLogin"
 codesign --force --sign - "$HELPER" >/dev/null 2>&1 || true
 codesign --force --sign - "$APP" >/dev/null 2>&1 || true
