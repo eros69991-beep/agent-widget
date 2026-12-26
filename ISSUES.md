@@ -104,7 +104,7 @@
 ### L18 iPhone 没登录时，提示是一句看不懂的英文
 - 现象：在 Scriptable 里开启手机直连，但网页没登录时，本该提示"没有登录 Claude"或"没有登录 ChatGPT"，实际弹出 `ReferenceError: i18n is not defined`。没有额度、接口出错的提示也一样
 - 原因：`ios/AgentUsage.js` 的 `CLAUDE_JS`、`CODEX_JS` 在网页里运行，用不了脚本里的 `i18n`。取出这两段用假数据跑出来的，还没在真机上看。登录正常时不受影响
-- 状态：待修
+- 状态：已修。这两段代码自带一个 `i18n`，`tests/test_ios_web_query.py` 有测。没在真机上看过
 
 ### L19 保存 Muse 和 Cursor 的令牌时，会短暂露在命令里
 - 现象：登录成功存进钥匙串的那一瞬间，同一台电脑上的其他程序能从进程列表里看到令牌。不会联网发出去
