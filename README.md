@@ -263,11 +263,11 @@ Still stuck? Grab a log and [open an issue](../../issues). The log only says wha
 
 **The Claude ring hasn't moved in a while**
 
-Claude Code's sign-in expires now and then. Open `claude` once in Terminal and it renews itself; the ring catches up in a minute or two. Same for Codex.
+Claude Code's sign-in expires now and then. Open `claude` once in Terminal and it renews itself; send one message and the ring catches up. For Codex, opening it once is enough.
 
 **How often does it update?**
 
-Claude and Codex at most every 2 minutes (more often gets rate-limited), Antigravity about every minute, and the Gemini App about every 10 minutes. Nothing updates while your computer is asleep.
+While you use Claude Code, the Claude ring updates after each reply (Mac). Otherwise the Mac app checks Claude when you open the Dynamic Island or the menu bar popover, and about every 15 minutes on its own. It checks at most 20 times an hour, because more gets rate-limited. If Claude still refuses, it waits 10 minutes to an hour before trying again. On Windows, Claude is checked at most every 2 minutes. Codex is checked at most every 2 minutes, Antigravity about every minute, and the Gemini App about every 10 minutes. Nothing updates while your computer is asleep.
 
 **How do I update to a new version?**
 

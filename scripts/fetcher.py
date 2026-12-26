@@ -18,10 +18,10 @@
 import datetime, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import claude_schedule
 from common import ACC_DIR, DATA_DIR, load, load_acc_data, load_accounts, loc, save, save_acc_data, sync_icloud
 
 STATE = "fetcher_state.json"
-CLAUDE_INTERVAL = 120          # Claude 接口每 2 分钟最多查一次
 GEMINI_INTERVAL = 60           # 本地服务每分钟最多查一次
 CODEX_INTERVAL = 120           # ChatGPT 接口每 2 分钟最多查一次
 MUSE_INTERVAL = 120            # Muse 接口每 2 分钟最多查一次
@@ -145,13 +145,19 @@ def fetch_claude(state):
     except urllib.error.HTTPError as e:
         del token
         log("claude: http", e.code)   # 401 = 令牌过期，打开一次 Claude Code 就会续上
-        state["claude_next"] = time.time() + BACKOFF
+        if e.code == 429:
+            claude_schedule.record_limited(state, "claude", time.time())
+        else:
+            state["claude_next"] = time.time() + BACKOFF
         return
     except Exception as e:
         del token
         log("claude:", e)
+        if isinstance(e, urllib.error.URLError):
+            claude_schedule.forget_ask(state)
         return
 
+    claude_schedule.record_answered(state, "claude")
     duet_data = _fetch_duet_usage(token)
     del token
 
@@ -1526,8 +1532,11 @@ def _keychain_get(service, account):
     return None
 
 
-def _fetch_claude_acc(acc):
+def _fetch_claude_acc(acc, state):
     aid = acc["id"]
+    skey = "acc_" + aid
+    if claude_schedule.is_limited(state, skey, time.time()):
+        return
     tok = claude_token_for_dir(acc.get("config_dir"))
     if not tok:
         return
@@ -1542,7 +1551,10 @@ def _fetch_claude_acc(acc):
             data = json.load(r)
     except Exception as e:
         log("acc claude:", aid, e)
+        if isinstance(e, urllib.error.HTTPError) and e.code == 429:
+            claude_schedule.record_limited(state, skey, time.time())
         return
+    claude_schedule.record_answered(state, skey)
     def win(w):
         if not isinstance(w, dict) or w.get("utilization") is None:
             return None
@@ -1790,7 +1802,7 @@ def fetch_extra_accounts(state):
         prov = acc.get("provider", "")
         kind = acc.get("kind", "")
         if prov == "claude":
-            _fetch_claude_acc(acc)
+            _fetch_claude_acc(acc, state)
         elif prov == "codex":
             _fetch_codex_acc(acc)
         elif prov in ("gemini", "agy"):
@@ -1801,11 +1813,16 @@ def fetch_extra_accounts(state):
             _fetch_key_acc(acc)
 
 
-def main():
+def main(opened=False):
+    """opened：用户刚点开灵动岛或菜单栏，或者点了"立即刷新"。只影响 Claude，其他家照旧按时间查。"""
     state = load(STATE)
-    if due(state, "claude", CLAUDE_INTERVAL):
-        state["claude_last"] = time.time()
+    now = time.time()
+    if now >= state.get("claude_next", 0) and claude_schedule.should_ask(
+            state, load("claude.json").get("updated"), now, opened):
+        claude_schedule.record_ask(state, now)
+        save(STATE, state)   # 先记再查：后面哪一家报错退出，这次也不会白记，不然下一分钟又会查
         fetch_claude(state)
+        save(STATE, state)
     if due(state, "gemini", GEMINI_INTERVAL):
         state["gemini_last"] = time.time()
         fetch_gemini(state)
@@ -1852,4 +1869,4 @@ if __name__ == "__main__":
             if k.endswith("_last") or k.endswith("_next"):
                 s.pop(k, None)
         save(STATE, s)
-    main()
+    main(opened="--force" in sys.argv or "--opened" in sys.argv)

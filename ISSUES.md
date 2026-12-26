@@ -44,8 +44,8 @@
 
 ### L17 Claude 额度经常查不到
 - 现象：接口一直返回 429，数字停在几天前
-- 原因：接口每小时大约只让查 28 到 30 次，我们每 2 分钟查一次，刚好顶满；点"立即刷新"还会跳过等待
-- 状态：进行中。Mac 已加 Claude Code 插件（`claude-mod/`），用 Claude Code 时不靠接口也能更新，`tests/test_claude_mod.py` 有测。还差：接口少查，Windows 跟上
+- 原因：接口每小时大约只让查 28 到 30 次，我们每 2 分钟查一次，刚好顶满；点"立即刷新"还会跳过等待。别家报错时（L2），查询时间没存下来，会变成每分钟查一次
+- 状态：进行中。Mac 已加 Claude Code 插件（`claude-mod/`），用 Claude Code 时不靠接口也能更新，`tests/test_claude_mod.py` 有测。接口改成点开时才查，平时 15 分钟一次，一小时最多 20 次，规则在 `scripts/claude_schedule.py`，`tests/test_claude_schedule.py` 有测。还差：在真机上看几个小时还会不会 429，Windows 跟上
 
 ## 灵动岛
 

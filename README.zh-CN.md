@@ -342,11 +342,11 @@ echo '{"show": ["mac", "claude", "codex"]}' > ~/.agent-widget/config.json
 
 **Claude 圆环很久不动了**
 
-Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude`，登录会自动续上，圆环一两分钟内就恢复。Codex 同理，打开一次 Codex 就行。
+Claude Code 的登录会隔一段时间过期。在终端里打开一次 `claude`，登录会自动续上，发一句话圆环就恢复。Codex 同理，打开一次 Codex 就行。
 
 **多久更新一次？**
 
-Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigravity 大约每分钟一次，Gemini App 大约每 10 分钟一次。电脑睡眠时不查。
+用 Claude Code 的时候，Claude 圆环在每轮回复后更新（Mac）。其他时候，Mac 版在你点开灵动岛或菜单栏时查一次，平时大约每 15 分钟自动查一次，一小时最多 20 次，因为再多会被限制。如果还是被 Claude 拒绝，会等 10 分钟到 1 小时再试。Windows 版的 Claude 最多每 2 分钟查一次。Codex 最多每 2 分钟查一次，Antigravity 大约每分钟一次，Gemini App 大约每 10 分钟一次。电脑睡眠时不查。
 
 **小组件挡住了别的东西**
 
@@ -408,6 +408,7 @@ Claude 和 Codex 最多每 2 分钟查一次（太频繁会被限制），Antigr
 | `Sources/MuseLogin.swift` | Mac 独立前台助手（全平台多账号管理、6 家网页独立沙盒登录、国产/海外 Key 管理） |
 | `Sources/Orchestrator.swift` | Mac 省额度任务助手的界面（Claude / AGY / Codex） |
 | `scripts/fetcher.py` | Mac 全平台与多账号额度拉取 |
+| `scripts/claude_schedule.py` | 决定什么时候该查 Claude 的接口 |
 | `scripts/analyzer.py` | 本地消耗剖析、多账号最优汇总与省额建议 |
 | `scripts/orchestrator.py` | 任务助手的后台：判断难度、选档位、失败升档、额度用完换备用号 |
 | `scripts/collector.py` | 保存状态栏和 Claude Code 插件送来的额度 |

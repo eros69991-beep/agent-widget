@@ -181,6 +181,7 @@ final class WidgetModel: ObservableObject {
     private var uiTimer: Timer?
     private var fetchTimer: Timer?
     private var fetching = false
+    private var openedWhileFetching = false
 
     var primary: Ring? { rings.first { $0.id != "mac" } ?? rings.first }
 
@@ -245,22 +246,29 @@ final class WidgetModel: ObservableObject {
         fetchTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in self?.runFetcher() }
     }
 
-    func runFetcher(force: Bool = false) {
+    /// opened：用户刚点开灵动岛或菜单栏。Claude 平时很少查，靠这个在用户要看的时候马上查
+    func runFetcher(force: Bool = false, opened: Bool = false) {
         let script = dataDir.appendingPathComponent("fetcher.py").path
+        if fetching, opened { openedWhileFetching = true }   // 正在查就排队，不然这次点开等于没查
         guard !fetching, FileManager.default.fileExists(atPath: script) else { return }
         fetching = true
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let p = Process()
             p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
             p.environment = ProcessInfo.processInfo.environment.merging(["AGENT_WIDGET_LANG": AppLang.isChinese ? "zh" : "en"]) { $1 }
-            p.arguments = force ? [script, "--force"] : [script]
+            p.arguments = [script] + (force ? ["--force"] : opened ? ["--opened"] : [])
             p.standardOutput = FileHandle.nullDevice
             p.standardError = FileHandle.nullDevice
             try? p.run()
             p.waitUntilExit()
             DispatchQueue.main.async {
-                self?.fetching = false
-                self?.reload()
+                guard let self else { return }
+                self.fetching = false
+                self.reload()
+                if self.openedWhileFetching {
+                    self.openedWhileFetching = false
+                    self.runFetcher(opened: true)
+                }
             }
         }
     }
@@ -1955,6 +1963,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shrinkGen += 1
         if let r = islandRect(expanded: true) { island.setFrame(r, display: true) }
         DispatchQueue.main.async { self.islandState.expanded = true }
+        model.runFetcher(opened: true)
     }
 
     func scheduleCollapse() {
@@ -2318,6 +2327,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+        model.runFetcher(opened: true)
     }
 
     // ── 启动 ──
