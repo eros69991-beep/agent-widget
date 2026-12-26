@@ -286,9 +286,11 @@ namespace AgentWidget
             return local.ToString(I18n.L("M月d日 HH:mm", "MMM d, HH:mm"));
         }
 
-        public static string RunProcess(string exe, string args, string stdin, int timeoutMs, out int exitCode)
+        // error 是程序自己的报错原文，要写日志的话先过一遍 Fetcher.Reason
+        public static string RunProcess(string exe, string args, string stdin, int timeoutMs, out int exitCode, out string error)
         {
             exitCode = -1;
+            error = "";
             var psi = new ProcessStartInfo(exe, args);
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
@@ -300,17 +302,23 @@ namespace AgentWidget
             {
                 if (stdin != null)
                 {
-                    p.StandardInput.Write(stdin);
-                    p.StandardInput.Close();
+                    try
+                    {
+                        p.StandardInput.Write(stdin);
+                        p.StandardInput.Close();
+                    }
+                    catch (IOException) { }   // 参数不认识时程序会马上退出，不等输入；原因在它的报错里
                 }
                 var outTask = p.StandardOutput.ReadToEndAsync();
-                p.StandardError.ReadToEndAsync();
+                var errTask = p.StandardError.ReadToEndAsync();
                 if (!p.WaitForExit(timeoutMs))
                 {
                     try { p.Kill(); } catch { }
+                    error = I18n.L("超时", "timed out");
                     return null;
                 }
                 exitCode = p.ExitCode;
+                error = errTask.Result;
                 return outTask.Result;
             }
         }
@@ -826,8 +834,9 @@ namespace AgentWidget
         {
             var res = new Dictionary<int, List<int>>();
             int code;
-            string outp = Util.RunProcess("netstat.exe", "-ano -p TCP", null, 5000, out code);
-            if (outp == null) return res;
+            string error;
+            string outp = Util.RunProcess("netstat.exe", "-ano -p TCP", null, 5000, out code, out error);
+            if (outp == null) { Log("gemini: netstat " + Reason(error, null)); return res; }
             foreach (string line in outp.Split('\n'))
             {
                 var t = line.Trim().Split(new char[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
@@ -844,21 +853,41 @@ namespace AgentWidget
             return res;
         }
 
-        static string PostLocal(LocalConn c, string method)
+        const int MaxReasonLength = 200;
+
+        // 把报错整理成能写进日志的一行。用户会把日志贴到网上，所以令牌要先换掉再截短：
+        // 反过来的话，令牌可能被截成半个，就认不出来了
+        static string Reason(string text, string token)
         {
+            text = text ?? "";
+            if (!string.IsNullOrEmpty(token)) text = text.Replace(token, "***");
+            string line = text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l != "") ?? I18n.L("没有说明原因", "no reason given");
+            return line.Length > MaxReasonLength ? line.Substring(0, MaxReasonLength) + "…" : line;
+        }
+
+        // 失败时返回 null，reason 里写原因
+        static string PostLocal(LocalConn c, string method, out string reason)
+        {
+            reason = null;
             string url = (c.Tls ? "https" : "http") + "://127.0.0.1:" + c.Port + Svc + method;
             if (!c.Tls)
             {
                 // 明文端口只接受 HTTP/2，.NET Framework 不支持，交给 Windows 自带的 curl
                 string curl = Path.Combine(Environment.SystemDirectory, "curl.exe");
-                if (!File.Exists(curl)) return null;
+                if (!File.Exists(curl)) { reason = I18n.L("系统里没有 curl.exe", "curl.exe not found"); return null; }
                 string headers = "Content-Type: application/json\nConnect-Protocol-Version: 1\nX-Codeium-Csrf-Token: " + c.Token + "\n";
                 string args = "-sS --http2-prior-knowledge --max-time 5 -X POST -H @- --data-binary \"" + Meta.Replace("\"", "\\\"") + "\" -w \"\\n%{http_code}\" " + url;
                 int exit;
-                string outp = Util.RunProcess(curl, args, headers, 8000, out exit);
-                if (outp == null || exit != 0) return null;
+                string error;
+                string outp = Util.RunProcess(curl, args, headers, 8000, out exit, out error);
+                if (outp == null || exit != 0)
+                {
+                    reason = I18n.L("curl 退出码 ", "curl exit code ") + exit + I18n.L("，", ", ") + Reason(error, c.Token);
+                    return null;
+                }
                 int nl = outp.LastIndexOf('\n');
-                if (nl < 0 || outp.Substring(nl + 1).Trim() != "200") return null;
+                string status = outp.Substring(nl + 1).Trim();
+                if (nl < 0 || status != "200") { reason = "HTTP " + Reason(status, c.Token); return null; }
                 return outp.Substring(0, nl);
             }
             var req = (HttpWebRequest)WebRequest.Create(url);
@@ -880,6 +909,8 @@ namespace AgentWidget
             }
             catch (WebException e)
             {
+                var failed = e.Response as HttpWebResponse;
+                reason = failed != null ? "HTTP " + (int)failed.StatusCode : e.Status + I18n.L("，", ", ") + Reason(e.Message, c.Token);
                 if (e.Response != null) e.Response.Close();
                 return null;
             }
@@ -912,21 +943,28 @@ namespace AgentWidget
             return quota;
         }
 
-        static Dictionary<string, object> TryConn(LocalConn c)
+        static Dictionary<string, object> TryConn(LocalConn c, out string reason)
         {
-            string body = PostLocal(c, "RetrieveUserQuotaSummary");
+            string body = PostLocal(c, "RetrieveUserQuotaSummary", out reason);
             if (body == null) return null;
             var q = ParseSummary(Json.Parse(body));
-            return q.Count > 0 ? q : null;
+            if (q.Count > 0) return q;
+            reason = I18n.L("连上了，但返回里没有额度", "connected, but no quota in the response");
+            return null;
         }
 
         void FetchGemini()
         {
             Dictionary<string, object> quota = null;
+            string reason;
             if (agConn != null)
             {
-                quota = TryConn(agConn);
-                if (quota == null) agConn = null;
+                quota = TryConn(agConn, out reason);
+                if (quota == null)
+                {
+                    Log(I18n.L("gemini: 上次的连接不能用了：", "gemini: last connection no longer works: ") + reason);
+                    agConn = null;
+                }
             }
             if (quota == null)
             {
@@ -954,8 +992,8 @@ namespace AgentWidget
                                 conn.Port = port;
                                 conn.Tls = tls;
                                 conn.Token = token;
-                                var q = TryConn(conn);
-                                Log("gemini: pid " + c.Pid + I18n.L(" 端口 ", " port ") + port + (tls ? " https" : " http") + (q != null ? " -> ok" : I18n.L(" -> 不行", " -> failed")));
+                                var q = TryConn(conn, out reason);
+                                Log("gemini: pid " + c.Pid + I18n.L(" 端口 ", " port ") + port + (tls ? " https" : " http") + (q != null ? " -> ok" : I18n.L(" -> 不行：", " -> failed: ") + reason));
                                 if (q != null) { quota = q; agConn = conn; break; }
                             }
                             if (quota != null) break;

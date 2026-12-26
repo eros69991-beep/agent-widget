@@ -32,7 +32,7 @@ jobs:
         run: bash build.sh
 
   windows:
-    name: Windows 编译
+    name: Windows 编译和测试
     runs-on: windows-2025
     timeout-minutes: 15
     steps:
@@ -48,6 +48,16 @@ jobs:
               /reference:System.Management.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
               windows\AgentWidget.cs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 测试
+        # tests/windows 里的脚本全跑一遍，加新测试不用改这里
+        shell: pwsh
+        run: |
+          foreach ($test in Get-ChildItem tests/windows/*.ps1) {
+            Write-Output "== $($test.Name)"
+            & $test.FullName -Exe "$env:RUNNER_TEMP\AgentWidget.exe"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
 
       - name: 试验：Windows 自带的 curl 会不会 HTTP/2
         # 查 #2、#3 用。curl 连不上不会变红，只记结果；试验自己没跑成才变红。修好后换成正式测试

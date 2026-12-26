@@ -7,13 +7,13 @@
 
 ### #2 Windows 读不到 Antigravity 额度
 - 现象：一直停在旧数据，右键刷新没用。日志里找到 2 个 hub 文件，http 和 https 都"不行"，进程 0 个
-- 原因：未查明。看起来和 #3 一样，还没证实
-- 状态：等报告者补 Antigravity 版本号
+- 原因：Windows 自带的 curl 不支持 HTTP/2，而 Antigravity 的明文端口只收 HTTP/2，所以一定连不上。CI 上用假服务实测过（curl 8.21.0），真的 Antigravity 还没试过
+- 状态：待修，要换掉 curl。修好后请报告者试
 
 ### #3 Windows 读不到 Antigravity 额度（2.42）
 - 现象：Codex 正常，Antigravity 显示"—"。日志里找到 3 个 hub 文件，http 和 https 都"不行"，进程 0 个
-- 原因：未查明
-- 状态：等端口信息。报告者 2026-12-25 回复过一次，但正文是空的
+- 原因：同 #2。日志里"进程 0 个"的原因未查明
+- 状态：待修，和 #2 一起。修好后请报告者在 2.42 上试
 
 ### PR #1 同心圆，以及 Claude 没有 5 小时数据时的修复
 - 现象：有的账号 Claude 不返回 5 小时额度，圆环、菜单栏和灵动岛一直显示"—"
@@ -48,8 +48,8 @@
 
 ### L5 Windows 读 Antigravity 失败时，日志没有原因
 - 现象：日志只写"不行"，#2、#3 因此很难查
-- 原因：`PostLocal` 失败时直接返回空，不记录错误
-- 状态：待修，和 L9 一起做
+- 原因：`RunProcess` 扔掉了 curl 的报错，`PostLocal` 失败时只返回空
+- 状态：已修。日志写出原因，令牌换成 `***`；`tests/windows/debug_log.ps1` 有测
 
 ### L6 Windows 只查 3 家
 - 现象：只会查 Claude、Antigravity、Codex；中文 README 写的是"支持全部平台与多账号显示"
