@@ -24,6 +24,7 @@ namespace AgentWidget
 
         public static bool Debug;
         public static string ClaudeUrl = "https://api.anthropic.com/api/oauth/usage";   // 测试会换成本机的替身
+        public static string CodexUrl = "https://chatgpt.com/backend-api/wham/usage";
         public static readonly string LogPath = Path.Combine(Store.Dir, "debug.log");
 
         readonly Dictionary<string, double> last = new Dictionary<string, double>();
@@ -117,12 +118,23 @@ namespace AgentWidget
         static void Safe(string name, Action a)
         {
             try { a(); }
-            catch (Exception e) { Log(name + ": " + e.GetType().Name + " " + e.Message); }
+            catch (FormatException e)   // 返回的不是 JSON
+            {
+                Log(name + ": " + e.GetType().Name + " " + e.Message);
+                ErrorLog.Problem(name, ErrorLog.Unreadable);
+            }
+            catch (Exception e)
+            {
+                Log(name + ": " + e.GetType().Name + " " + e.Message);
+                ErrorLog.Error(name, e);
+            }
         }
 
-        static string HttpGet(string url, Dictionary<string, string> headers, out int code)
+        // 没查到就返回 null，problem 是原因，写进 errors.log 用
+        static string HttpGet(string url, Dictionary<string, string> headers, out int code, out string problem)
         {
             code = 0;
+            problem = null;
             var req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = "GET";
             req.Timeout = 10000;
@@ -149,10 +161,12 @@ namespace AgentWidget
                 if (r != null)
                 {
                     code = (int)r.StatusCode;
+                    problem = "http " + code;
                     r.Close();
                 }
                 else
                 {
+                    problem = e.Status.ToString();
                     Log("  " + e.Status + " " + e.Message);
                     if (e.Status == WebExceptionStatus.NameResolutionFailure || e.Status == WebExceptionStatus.ProxyNameResolutionFailure
                         || e.Status == WebExceptionStatus.ConnectFailure) code = NoConnection;
@@ -196,9 +210,10 @@ namespace AgentWidget
             h["anthropic-beta"] = "oauth-2025-04-20";
             h["User-Agent"] = "agent-widget";
             int code;
-            string body = HttpGet(ClaudeUrl, h, out code);
+            string problem, body = HttpGet(ClaudeUrl, h, out code, out problem);
             if (body == null)
             {
+                ErrorLog.Problem("claude", problem);
                 Log("claude: http " + code + (code == 401 ? I18n.L("（令牌过期：打开一次 Claude Code 就会续上）", " (token expired: open Claude Code once to renew it)") : ""));
                 if (code == NoConnection) claude.ForgetAsk();
                 else if (code == 429) claude.RecordLimited(Util.Now());
@@ -209,7 +224,12 @@ namespace AgentWidget
             var data = Json.Parse(body);
             object five = ClaudeWindow(Json.Get(data, "five_hour"));
             object seven = ClaudeWindow(Json.Get(data, "seven_day"));
-            if (five == null && seven == null) { Log(I18n.L("claude: 返回里没有额度数据", "claude: no quota data in the response")); return; }
+            if (five == null && seven == null)
+            {
+                Log(I18n.L("claude: 返回里没有额度数据", "claude: no quota data in the response"));
+                ErrorLog.Problem("claude", ErrorLog.Unreadable);
+                return;
+            }
             ClaudeQuota.Save("api", five, seven);
             Log("claude: ok");
         }
@@ -259,9 +279,10 @@ namespace AgentWidget
             h["Accept"] = "application/json";
             if (auth[1] != null) h["ChatGPT-Account-Id"] = auth[1];
             int code;
-            string body = HttpGet("https://chatgpt.com/backend-api/wham/usage", h, out code);
+            string problem, body = HttpGet(CodexUrl, h, out code, out problem);
             if (body == null)
             {
+                ErrorLog.Problem("codex", problem);
                 Log("codex: http " + code + (code == 401 ? I18n.L("（令牌过期：打开一次 Codex 就会续上）", " (token expired: open Codex once to renew it)") : ""));
                 if (code > 0) next["codex"] = Util.Now() + Backoff;
                 return;
@@ -295,7 +316,12 @@ namespace AgentWidget
                 o[secs > 0 && secs <= 86400 ? "five_hour" : "weekly"] = win;
                 found++;
             }
-            if (found == 0) { Log(I18n.L("codex: 返回里没有 rate_limit", "codex: no rate_limit in the response")); return; }
+            if (found == 0)
+            {
+                Log(I18n.L("codex: 返回里没有 rate_limit", "codex: no rate_limit in the response"));
+                ErrorLog.Problem("codex", ErrorLog.Unreadable);
+                return;
+            }
             Store.Save("codex.json", o);
             Log("codex: ok, plan " + Json.Get(data, "plan_type"));
         }
@@ -521,6 +547,7 @@ namespace AgentWidget
         {
             Dictionary<string, object> quota = null;
             string reason;
+            bool found = false;   // 没开 Antigravity 是正常的，开着却读不到才算出错
             if (agConn != null)
             {
                 quota = TryConn(agConn, out reason);
@@ -533,8 +560,19 @@ namespace AgentWidget
             if (quota == null)
             {
                 var cands = new List<Candidate>();
-                try { cands.AddRange(HubCandidates()); } catch (Exception e) { Log(I18n.L("gemini: 读 hub 文件出错 ", "gemini: error reading hub files: ") + e.Message); }
-                try { cands.AddRange(ProcessCandidates()); } catch (Exception e) { Log(I18n.L("gemini: 查进程出错 ", "gemini: error checking processes: ") + e.Message); }
+                try { cands.AddRange(HubCandidates()); }
+                catch (Exception e)
+                {
+                    Log(I18n.L("gemini: 读 hub 文件出错 ", "gemini: error reading hub files: ") + e.Message);
+                    ErrorLog.Error("gemini hub files", e);
+                }
+                try { cands.AddRange(ProcessCandidates()); }
+                catch (Exception e)
+                {
+                    Log(I18n.L("gemini: 查进程出错 ", "gemini: error checking processes: ") + e.Message);
+                    ErrorLog.Error("gemini processes", e);
+                }
+                found = cands.Count > 0;
                 Dictionary<int, List<int>> listening = null;
                 foreach (var c in cands)
                 {
@@ -567,7 +605,12 @@ namespace AgentWidget
                     if (quota != null) break;
                 }
             }
-            if (quota == null) { Log(I18n.L("gemini: 没找到 Antigravity 本地服务（Antigravity 要开着）", "gemini: Antigravity's local service not found (Antigravity needs to be open)")); return; }
+            if (quota == null)
+            {
+                Log(I18n.L("gemini: 没找到 Antigravity 本地服务（Antigravity 要开着）", "gemini: Antigravity's local service not found (Antigravity needs to be open)"));
+                if (found) ErrorLog.Problem("gemini", "Antigravity is open but its quota could not be read");
+                return;
+            }
             var o = new Dictionary<string, object>();
             o["updated"] = Util.Now();
             o["source"] = "local";

@@ -120,6 +120,7 @@ namespace AgentWidget
                 try { ClaudeQuota.Receive(new StreamReader(Console.OpenStandardInput(), Encoding.UTF8)); }
                 catch (Exception e)
                 {
+                    ErrorLog.Error("claude-mod", e);
                     Console.Error.WriteLine(e.GetType().Name + ": " + e.Message);   // 插件会写进 Claude Code 的调试日志
                     Environment.ExitCode = 1;
                 }

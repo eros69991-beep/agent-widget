@@ -3,7 +3,7 @@ import hashlib, json, os, subprocess, time, urllib.error, urllib.request
 
 import claude_schedule
 from common import ACC_DIR, save_acc_data
-from fetch_common import _epoch_any, _http_json, _keychain_get, _num_any, iso_to_epoch, log
+from fetch_common import NO_WEB_DATA, UNREADABLE, _epoch_any, _http_json, _keychain_get, _num_any, failed, failures, iso_to_epoch, log
 from fetch_keys import (
     parse_deepseek, parse_glm, parse_kimi_balance, parse_kimi_coding, parse_minimax, parse_openrouter,
     parse_siliconflow,
@@ -60,7 +60,7 @@ def _fetch_claude_acc(acc, state):
         with urllib.request.urlopen(req, timeout=10) as r:
             data = json.load(r)
     except Exception as e:
-        log("acc claude:", aid, e)
+        failed(f"acc claude: {aid}", e)
         if isinstance(e, urllib.error.HTTPError) and e.code == 429:
             claude_schedule.record_limited(state, skey, time.time())
         return
@@ -71,6 +71,7 @@ def _fetch_claude_acc(acc, state):
         return {"used_percentage": float(w["utilization"]), "resets_at": iso_to_epoch(w.get("resets_at"))}
     five, seven = win(data.get("five_hour")), win(data.get("seven_day"))
     if five is None and seven is None:
+        failed(f"acc claude: {aid}", UNREADABLE)
         return
     save_acc_data(aid, {
         "updated": time.time(), "source": "api", "label": acc.get("label") or aid,
@@ -102,12 +103,14 @@ def _fetch_codex_acc(acc):
         with urllib.request.urlopen(urllib.request.Request("https://chatgpt.com/backend-api/wham/usage", headers=headers), timeout=10) as r:
             data = json.load(r)
     except Exception as e:
-        log("acc codex:", aid, e)
+        failed(f"acc codex: {aid}", e)
         return
     windows = parse_codex(data)
     if windows:
         save_acc_data(aid, {"updated": time.time(), "source": "api", "label": acc.get("label") or aid, "plan": data.get("plan_type"), **windows})
         log("acc codex ok:", aid, windows)
+    else:
+        failed(f"acc codex: {aid}", UNREADABLE)
 
 
 def parse_agy_usage(data):
@@ -158,19 +161,22 @@ def _fetch_agy_acc(acc):
     try:
         r = subprocess.run([agy_bin, "usage", "--json"], capture_output=True, text=True, env=env, timeout=20)
         if r.returncode != 0:
-            log("acc agy rc:", aid, r.returncode)
+            failed(f"acc agy: {aid}", f"agy exit {r.returncode}")
             return
         raw = (r.stdout or "").strip()
         s = raw.find("{")
         if s == -1:
+            failed(f"acc agy: {aid}", UNREADABLE)
             return
         parsed = parse_agy_usage(json.loads(raw[s:]))
         if parsed:
             parsed["label"] = acc.get("label") or aid
             save_acc_data(aid, parsed)
             log("acc agy ok:", aid, list(parsed["quota"].keys()))
+        else:
+            failed(f"acc agy: {aid}", UNREADABLE)
     except Exception as e:
-        log("acc agy:", aid, e)
+        failed(f"acc agy: {aid}", e)
 
 
 def _fetch_web_acc(acc):
@@ -191,8 +197,9 @@ def _fetch_web_acc(acc):
                     parsed["label"] = acc.get("label") or aid
                     save_acc_data(aid, parsed)
                     return
+                failed(f"acc muse api: {aid}", UNREADABLE)
             except Exception as e:
-                log("acc muse api:", aid, e)
+                failed(f"acc muse api: {aid}", e)
     elif prov == "cursor":
         ck = _keychain_get(f"AgentWidget-Cursor-{aid}", "session_token")
         if ck:
@@ -209,8 +216,9 @@ def _fetch_web_acc(acc):
                     parsed["label"] = acc.get("label") or aid
                     save_acc_data(aid, parsed)
                     return
+                failed(f"acc cursor api: {aid}", UNREADABLE)
             except Exception as e:
-                log("acc cursor api:", aid, e)
+                failed(f"acc cursor api: {aid}", e)
 
     # 2. 兜底：若该账号已登录网页，走独立隔离沙盒静默刷新
     st_path = os.path.join(ACC_DIR, f"{aid}_web_state.json")
@@ -231,8 +239,9 @@ def _fetch_web_acc(acc):
         cmd += ["--store-uuid", uuid_s]
     try:
         subprocess.run(cmd, capture_output=True, timeout=25)
+        failed(f"acc web refresh: {aid}", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("acc web refresh:", aid, e)
+        failed(f"acc web refresh: {aid}", e)
 
 
 def _fetch_key_acc(acc):
@@ -258,8 +267,8 @@ def _fetch_key_acc(acc):
                         parsed = parse_kimi_balance(_http_json(b + "/v1/users/me/balance", headers={"Authorization": f"Bearer {key}"}), budget)
                         if parsed:
                             break
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        failed(f"acc key: {aid} kimi", e)
         elif prov == "minimax":
             hosts = ["https://api.minimax.io", "https://api.minimaxi.com"] if region == "intl" else ["https://api.minimaxi.com", "https://api.minimax.io"]
             for b in hosts:
@@ -267,8 +276,8 @@ def _fetch_key_acc(acc):
                     parsed = parse_minimax(_http_json(b + "/v1/api/openplatform/coding_plan/remains", headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"}))
                     if parsed:
                         break
-                except Exception:
-                    pass
+                except Exception as e:
+                    failed(f"acc key: {aid} minimax", e)
         elif prov == "glm":
             hosts = ["https://api.z.ai", "https://open.bigmodel.cn"] if region == "intl" else ["https://open.bigmodel.cn", "https://api.z.ai"]
             for b in hosts:
@@ -277,8 +286,8 @@ def _fetch_key_acc(acc):
                         parsed = parse_glm(_http_json(b + "/api/monitor/usage/quota/limit", headers={"Authorization": av, "Accept": "application/json"}))
                         if parsed:
                             break
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        failed(f"acc key: {aid} glm", e)
                 if parsed:
                     break
         elif prov == "deepseek":
@@ -293,12 +302,14 @@ def _fetch_key_acc(acc):
         elif prov == "openrouter":
             parsed = parse_openrouter(_http_json("https://openrouter.ai/api/v1/credits", headers={"Authorization": f"Bearer {key}"}))
     except Exception as e:
-        log("acc key:", aid, prov, e)
+        failed(f"acc key: {aid} {prov}", e)
     del key
     if parsed:
         parsed["label"] = acc.get("label") or aid
         save_acc_data(aid, parsed)
         log("acc key ok:", aid, prov)
+    elif not failures:
+        failed(f"acc key: {aid} {prov}", UNREADABLE)
 
 
 def _fetch_account(acc, state):

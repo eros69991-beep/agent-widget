@@ -81,7 +81,7 @@ namespace AgentWidget
                 Directory.CreateDirectory(Store.Dir);
                 File.WriteAllText(layoutFile, compact ? "compact" : "grouped");
             }
-            catch { }
+            catch (Exception e) { ErrorLog.Error("save layout", e); }
             Redraw();
         }
 
@@ -139,6 +139,7 @@ namespace AgentWidget
             catch (Exception ex)
             {
                 Fetcher.Log("redraw: " + ex.Message);
+                ErrorLog.Error("redraw", ex);
             }
         }
 
@@ -180,7 +181,7 @@ namespace AgentWidget
                 Directory.CreateDirectory(Store.Dir);
                 File.WriteAllText(posFile, Left + "," + Top);
             }
-            catch { }
+            catch (Exception e) { ErrorLog.Error("save position", e); }
         }
 
         Point dragStartPos;

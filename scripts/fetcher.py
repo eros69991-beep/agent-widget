@@ -11,9 +11,9 @@ import os, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import claude_schedule
-from common import load, load_accounts, log_error, save, sync_icloud
+from common import load, load_acc_data, load_accounts, log_error, log_problem, save, sync_icloud
 from fetch_accounts import _fetch_account
-from fetch_common import log
+from fetch_common import failures, log
 from fetch_keys import fetch_deepseek, fetch_glm, fetch_kimi, fetch_minimax, fetch_openrouter, fetch_siliconflow
 from fetch_local import fetch_claude, fetch_codex, fetch_gemini
 from fetch_web import (
@@ -51,17 +51,30 @@ def _guard(who, fetch, *args):
         log_error(who, e)
 
 
-def _fetch_if_due(state, key, who, interval, fetch, *args):
+def _updated(data):
+    return data.get("updated") if isinstance(data, dict) else None
+
+
+def _fetch(who, read_data, fetch, *args):
+    """查一家。碰到过问题、数字又没更新，才算没查到，记进 errors.log。"""
+    failures.clear()
+    before = _updated(read_data())
+    _guard(who, fetch, *args)
+    if failures and _updated(read_data()) == before:
+        log_problem(who, ", ".join(dict.fromkeys(failures)))
+
+
+def _fetch_if_due(state, key, who, interval, read_data, fetch, *args):
     if due(state, key, interval):
         state[key + "_last"] = time.time()
-        _guard(who, fetch, *args)
+        _fetch(who, read_data, fetch, *args)
         save(STATE, state)   # 查完一家存一次，中途被关掉也不会从头再来
 
 
 def main(opened=False):
     """opened：用户刚点开灵动岛或菜单栏，或者点了"立即刷新"。只影响 Claude，其他家照旧按时间查。"""
     state = load(STATE)
-    _guard("claude", _ask_claude, state, opened)
+    _fetch("claude", lambda: load("claude.json"), _ask_claude, state, opened)
     save(STATE, state)
     for key, interval, fetch in (
         ("gemini", GEMINI_INTERVAL, fetch_gemini),
@@ -81,10 +94,11 @@ def main(opened=False):
         ("trae", EXTRA_INTERVAL, fetch_trae),
         ("geminiapp", GEMINIAPP_INTERVAL, fetch_geminiapp),
     ):
-        _fetch_if_due(state, key, key, interval, fetch, state)
+        _fetch_if_due(state, key, key, interval, lambda: load(f"{key}.json"), fetch, state)
     for acc in load_accounts():
         # 日志里只写是哪一家的附加账号，不写账号名
-        _fetch_if_due(state, f"acc_{acc['id']}", f"acc_{acc['provider']}", EXTRA_INTERVAL, _fetch_account, acc, state)
+        _fetch_if_due(state, f"acc_{acc['id']}", f"acc_{acc['provider']}", EXTRA_INTERVAL,
+                      lambda: load_acc_data(acc["id"]), _fetch_account, acc, state)
     _guard("analyzer", _build_insights)
     sync_icloud()
 

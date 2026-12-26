@@ -2,7 +2,7 @@
 import os, re, time, urllib.error
 
 from common import loc, save
-from fetch_common import BACKOFF, _epoch_any, _http_json, _num_any, _p_cfg, log
+from fetch_common import BACKOFF, UNREADABLE, _epoch_any, _http_json, _num_any, _p_cfg, failed, log
 
 
 # ---- 1. Kimi（月之暗面：Kimi Code 会员额度 + Moonshot 开放平台余额） ----
@@ -124,11 +124,12 @@ def fetch_kimi(state):
                 save("kimi.json", parsed)
                 log("kimi: ok", kind, parsed.get("plan"))
                 return
+            failed(f"kimi: {kind}", UNREADABLE)
         except urllib.error.HTTPError as e:
             last_code = e.code
-            log("kimi:", kind, "http", e.code)
+            failed(f"kimi: {kind}", e)
         except Exception as e:
-            log("kimi:", kind, e)
+            failed(f"kimi: {kind}", e)
     if last_code in (401, 403, 429):
         state["kimi_next"] = time.time() + BACKOFF
 
@@ -215,11 +216,12 @@ def fetch_minimax(state):
                 save("minimax.json", parsed)
                 log("minimax: ok", parsed.get("model"), parsed.get("five_hour"))
                 return
+            failed(f"minimax: {base}", UNREADABLE)
         except urllib.error.HTTPError as e:
             last_code = e.code
-            log("minimax:", base, "http", e.code)
+            failed(f"minimax: {base}", e)
         except Exception as e:
-            log("minimax:", base, e)
+            failed(f"minimax: {base}", e)
     if last_code in (401, 403, 429):
         state["minimax_next"] = time.time() + BACKOFF
 
@@ -287,11 +289,12 @@ def fetch_glm(state):
                         save("glm.json", parsed)
                         log("glm: ok", base, parsed.get("five_hour"))
                         return
+                    failed(f"glm: {base}", UNREADABLE)
                 except urllib.error.HTTPError as e:
                     last_code = e.code
-                    log("glm:", base, "http", e.code)
+                    failed(f"glm: {base}", e)
                 except Exception as e:
-                    log("glm:", base, e)
+                    failed(f"glm: {base}", e)
     del key
     if last_code in (401, 403, 429):
         state["glm_next"] = time.time() + BACKOFF
@@ -344,16 +347,18 @@ def fetch_deepseek(state):
     try:
         data = _http_json("https://api.deepseek.com/user/balance", headers=headers)
     except urllib.error.HTTPError as e:
-        log("deepseek: http", e.code)
+        failed("deepseek:", e)
         state["deepseek_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("deepseek:", e)
+        failed("deepseek:", e)
         return
     parsed = parse_deepseek(data, budget)
     if parsed:
         save("deepseek.json", parsed)
         log("deepseek: ok", parsed.get("currency"), parsed.get("balance"))
+    else:
+        failed("deepseek:", UNREADABLE)
 
 
 # ---- 6. OpenRouter（官方 credits 接口） ----
@@ -386,16 +391,18 @@ def fetch_openrouter(state):
     try:
         data = _http_json("https://openrouter.ai/api/v1/credits", headers=headers)
     except urllib.error.HTTPError as e:
-        log("openrouter: http", e.code)
+        failed("openrouter:", e)
         state["openrouter_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("openrouter:", e)
+        failed("openrouter:", e)
         return
     parsed = parse_openrouter(data)
     if parsed:
         save("openrouter.json", parsed)
         log("openrouter: ok", parsed.get("balance"))
+    else:
+        failed("openrouter:", UNREADABLE)
 
 
 # ---- 10. 硅基流动 SiliconFlow（官方 /v1/user/info 余额接口） ----
@@ -440,13 +447,15 @@ def fetch_siliconflow(state):
     try:
         data = _http_json(base + "/v1/user/info", headers=headers)
     except urllib.error.HTTPError as e:
-        log("siliconflow: http", e.code)
+        failed("siliconflow:", e)
         state["siliconflow_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("siliconflow:", e)
+        failed("siliconflow:", e)
         return
     parsed = parse_siliconflow(data, budget, region)
     if parsed:
         save("siliconflow.json", parsed)
         log("siliconflow: ok", parsed.get("currency"), parsed.get("balance"))
+    else:
+        failed("siliconflow:", UNREADABLE)

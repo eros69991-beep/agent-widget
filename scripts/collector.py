@@ -5,7 +5,7 @@ Claude Code 插件（claude-mod/）也用它存额度，参数是 claude-mod，�
 import json, os, subprocess, sys, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import DATA_DIR, load, save, sync_icloud
+from common import DATA_DIR, load, log_error, save, sync_icloud
 
 kind = sys.argv[1] if len(sys.argv) > 1 else "claude"
 from_mod = kind == "claude-mod"
@@ -41,6 +41,7 @@ try:
             save("gemini.json", {"updated": now, "source": "statusline", "model": model, "quota": q})
     sync_icloud()
 except Exception as e:
+    log_error("claude-mod" if from_mod else f"{kind} statusline", e)
     if from_mod:   # 插件会把这句写进 Claude Code 的调试日志；状态栏那边不能往外打印，会显示在用户的状态栏里
         sys.exit(f"{type(e).__name__}: {e}")
 
@@ -55,6 +56,6 @@ if os.path.exists(prev):
             r = subprocess.run(cmd, shell=True, input=raw, capture_output=True, text=True, timeout=5)
             sys.stdout.write(r.stdout)
             sys.exit(0)
-        except Exception:
-            pass
+        except Exception as e:
+            log_error(f"{kind} previous statusline", e)   # 用户原来的状态栏命令没跑成，下面显示模型名
 print(model or "")

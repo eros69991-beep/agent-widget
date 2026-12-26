@@ -103,7 +103,8 @@ namespace AgentWidget
                 var d = Json.Parse(File.ReadAllText(Path.Combine(Dir, name), Encoding.UTF8)) as Dictionary<string, object>;
                 if (d != null) return d;
             }
-            catch { }
+            catch (FormatException) { ErrorLog.Problem(name, "unreadable file"); }   // 文件坏了
+            catch { }   // 没有这个文件，或者正好在写，下次再读
             return new Dictionary<string, object>();
         }
 
@@ -126,8 +127,8 @@ namespace AgentWidget
             }
             catch
             {
-                File.Copy(tmp, path, true);
-                File.Delete(tmp);
+                try { File.Copy(tmp, path, true); }
+                finally { File.Delete(tmp); }   // 写不进去也别留下临时文件
             }
         }
 
@@ -174,7 +175,7 @@ namespace AgentWidget
                 Directory.CreateDirectory(dir);
                 targets.Add(dir);
             }
-            catch { }
+            catch (Exception e) { ErrorLog.Error("icloud", e); }
             string scriptable = Path.Combine(root, "iCloud~dk~simonbs~Scriptable");
             if (Directory.Exists(scriptable)) targets.Add(scriptable);
             foreach (string dir in targets)
@@ -187,10 +188,10 @@ namespace AgentWidget
                         var old = Json.Parse(File.ReadAllText(target, Encoding.UTF8));
                         if (Json.Stringify(Strip(old), true) == Json.Stringify(Strip(combined), true) && !HasNewerTime(old, combined)) continue;
                     }
-                    catch { }
+                    catch { }   // 还没同步过，或者旧的坏了，重新写一份
                     WriteAtomic(target, Json.Stringify(combined, false));
                 }
-                catch { }
+                catch (Exception e) { ErrorLog.Error("icloud", e); }   // 手机收不到新数字
             }
         }
     }

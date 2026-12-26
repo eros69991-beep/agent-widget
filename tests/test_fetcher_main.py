@@ -117,15 +117,11 @@ class MainTest(unittest.TestCase):
         self.assertNotIn("someone@example.com", text)
 
     def test_log_keeps_the_newest_200_lines(self):
-        self.broken = {"gemini"}
         for i in range(205):
-            self.now = NOW + i * MINUTE
-            self.run_main()
-        with mock.patch("common.time.strftime", return_value="最新"):
-            self.now += MINUTE
-            self.run_main()
+            common.log_problem("gemini", f"problem {i}")
         self.assertEqual(len(self.errors()), 200)
-        self.assertTrue(self.errors()[-1].startswith("最新 gemini "))
+        self.assertTrue(self.errors()[0].endswith(" gemini problem 5"))
+        self.assertTrue(self.errors()[-1].endswith(" gemini problem 204"))
 
     def test_unwritable_log_does_not_stop_the_others(self):
         os.makedirs(os.path.join(self.data, "errors.log"))   # 同名文件夹，读写都会失败

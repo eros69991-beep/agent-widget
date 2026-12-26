@@ -6,7 +6,7 @@
 import json, os, subprocess, sys, time, urllib.error, urllib.request
 
 from common import load, loc, save
-from fetch_common import BACKOFF, DEBUG, _epoch_any, _http_json, _num_any, _p_cfg, log
+from fetch_common import BACKOFF, DEBUG, NO_WEB_DATA, UNREADABLE, _epoch_any, _http_json, _num_any, _p_cfg, failed, log
 
 
 # ---------------- Muse（Meta Endo） ----------------
@@ -133,20 +133,21 @@ def fetch_muse(state):
         with urllib.request.urlopen(req, timeout=10) as r:
             data = json.load(r)
     except urllib.error.HTTPError as e:
-        log("muse: http", e.code)
+        failed("muse:", e)
         if e.code in (401, 403) and _muse_headless_refresh():
             log("muse: re-synced via helper after", e.code)
             return
         state["muse_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("muse:", e)
+        failed("muse:", e)
         return
     if DEBUG:
         save("muse_last_payload.json", data)
     parsed = parse_muse(data)
     if not parsed:
         log("muse: unexpected response keys", list(data) if isinstance(data, dict) else type(data))
+        failed("muse:", UNREADABLE)
         return
     save("muse.json", parsed)
     log("muse: ok", parsed.get("tier"), parsed.get("usage"))
@@ -243,16 +244,18 @@ def fetch_copilot(state):
     try:
         data = _http_json("https://api.github.com/copilot_internal/user", headers=headers)
     except urllib.error.HTTPError as e:
-        log("copilot: http", e.code)
+        failed("copilot:", e)
         state["copilot_next"] = time.time() + BACKOFF
         return
     except Exception as e:
-        log("copilot:", e)
+        failed("copilot:", e)
         return
     parsed = parse_copilot(data)
     if parsed:
         save("copilot.json", parsed)
         log("copilot: ok", parsed.get("plan"))
+    else:
+        failed("copilot:", UNREADABLE)
 
 
 # ---- 7. WorkBuddy（腾讯 · CodeBuddy 积分，复用独立前台 Helper 网页会话） ----
@@ -267,8 +270,9 @@ def fetch_workbuddy(state):
     try:
         r = subprocess.run([helper, "--workbuddy", "--refresh"], capture_output=True, timeout=25)
         log("workbuddy: helper refresh rc=", r.returncode)
+        failed("workbuddy:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("workbuddy: helper refresh err", e)
+        failed("workbuddy: helper", e)
 
 
 # ---- 8. GrokBot（xAI：grok.com/dashboard 周额度池 + 可选 Management API 预付余额） ----
@@ -307,10 +311,11 @@ def fetch_grokbot(state):
                 save("grokbot.json", parsed)
                 log("grokbot: api ok", parsed.get("balance"))
                 return
+            failed("grokbot: api", UNREADABLE)
         except urllib.error.HTTPError as e:
-            log("grokbot: api http", e.code)
+            failed("grokbot: api", e)
         except Exception as e:
-            log("grokbot: api", e)
+            failed("grokbot: api", e)
 
     # 2. 网页登录态：复用独立前台 Helper 静默刷新 grok.com/dashboard
     ws = load("grokbot_web_state.json")
@@ -322,8 +327,9 @@ def fetch_grokbot(state):
     try:
         r = subprocess.run([helper, "--grokbot", "--refresh"], capture_output=True, timeout=25)
         log("grokbot: helper refresh rc=", r.returncode)
+        failed("grokbot:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("grokbot: helper refresh err", e)
+        failed("grokbot: helper", e)
 
 
 # ---- 8b. Gemini App（gemini.google.com/usage：5 小时 + 每周额度，和 Antigravity 分开算） ----
@@ -338,8 +344,9 @@ def fetch_geminiapp(state):
     try:
         r = subprocess.run([helper, "--geminiapp", "--refresh"], capture_output=True, timeout=30)
         log("geminiapp: helper refresh rc=", r.returncode)
+        failed("geminiapp:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("geminiapp: helper refresh err", e)
+        failed("geminiapp: helper", e)
 
 
 # ---- 9. Cursor（cursor.com/api/usage-summary + 网页登录 Cookie + 可选 Team Admin API） ----
@@ -492,10 +499,11 @@ def fetch_cursor(state):
                 save("cursor.json", parsed)
                 log("cursor: api ok", parsed.get("plan"), parsed.get("remaining_pct"))
                 return
+            failed("cursor: api", UNREADABLE)
         except urllib.error.HTTPError as e:
-            log("cursor: api http", e.code)
+            failed("cursor: api", e)
         except Exception as e:
-            log("cursor: api", e)
+            failed("cursor: api", e)
 
     # 2. 若配置了 Cursor Team Admin API Key，查询团队账单消耗
     cfg = _p_cfg("cursor")
@@ -517,11 +525,12 @@ def fetch_cursor(state):
                 save("cursor.json", parsed)
                 log("cursor: admin api ok", parsed.get("plan"))
                 return
+            failed("cursor: admin", UNREADABLE)
         except urllib.error.HTTPError as e:
-            log("cursor: admin http", e.code)
+            failed("cursor: admin", e)
             state["cursor_next"] = time.time() + BACKOFF
         except Exception as e:
-            log("cursor: admin", e)
+            failed("cursor: admin", e)
 
     # 3. 兜底：若已通过网页登录，调用独立前台 Helper 静默刷新 cursor.com/dashboard
     ws = load("cursor_web_state.json")
@@ -533,8 +542,9 @@ def fetch_cursor(state):
     try:
         r = subprocess.run([helper, "--cursor", "--refresh"], capture_output=True, timeout=25)
         log("cursor: helper refresh rc=", r.returncode)
+        failed("cursor:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("cursor: helper refresh err", e)
+        failed("cursor: helper", e)
 
 
 # ---- 11. Windsurf（windsurf.com/subscription/usage 日/周额度，网页会话静默刷新） ----
@@ -549,8 +559,9 @@ def fetch_windsurf(state):
     try:
         r = subprocess.run([helper, "--windsurf", "--refresh"], capture_output=True, timeout=25)
         log("windsurf: helper refresh rc=", r.returncode)
+        failed("windsurf:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("windsurf: helper refresh err", e)
+        failed("windsurf: helper", e)
 
 
 # ---- 12. Trae（字节跳动 trae.ai / trae.cn 额度与 Fast Requests，网页会话静默刷新） ----
@@ -565,5 +576,6 @@ def fetch_trae(state):
     try:
         r = subprocess.run([helper, "--trae", "--refresh"], capture_output=True, timeout=25)
         log("trae: helper refresh rc=", r.returncode)
+        failed("trae:", NO_WEB_DATA)   # 读到了的话数字会更新，就不会记
     except Exception as e:
-        log("trae: helper refresh err", e)
+        failed("trae: helper", e)

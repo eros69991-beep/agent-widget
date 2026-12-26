@@ -124,7 +124,9 @@
 ### L9 出错时不吭声
 - 现象：出了错，日志里看不到
 - 原因：Swift 有 102 处 `try?`，Python 有 32 处空 except，Windows 有 21 处空 catch，iPhone 脚本有 9 处，Android 有 6 处。其中有些可以忽略，要逐个看
-- 状态：进行中。`scripts/common.py` 的 `log_error` 会写 `errors.log`，先用在 `scripts/fetcher.py` 没料到的错误上，其余的待处理
+- 状态：已修。Mac 和 Windows 出错都往 `.agent-widget/errors.log` 记一行：时间、哪一家、错误类型，不带令牌、账号和网址。同一个问题只留最近一次，最多 200 行。没登录、没开 Antigravity 这类正常情况不记。写日志的代码有三份：`scripts/common.py` 的 `log_problem`、`Sources/ErrorLog.swift`、`windows/ErrorLog.cs`，格式一样；`tests/test_error_log.py`、`tests/test_error_log_swift.py`、`tests/windows/error_log.ps1` 有测
+- 逐个看过、不用记的：文件本来就可能不存在；写日志本身失败；系统小功能不支持（锁屏背景、读电量）；统计近 7 天用量时，个别读不懂的行会跳过。iPhone 和 Android 没改：手机上没有地方看日志，查询失败会直接显示在界面上
+- 还剩：任务助手的两个文件没看（L14）；Claude、Codex 的登录文件坏了，会当成没登录，不记
 
 ### L10 文件太大
 - 现象：3 个代码文件超过 800 行，任务助手的两个先不动，iPhone 的一个例外

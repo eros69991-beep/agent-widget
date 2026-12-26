@@ -9,6 +9,8 @@ CLOUDDOCS_DIR = os.path.expanduser("~/Library/Mobile Documents/com~apple~CloudDo
 SYNC_TIME_EVERY = 900
 ERROR_LOG = "errors.log"
 ERROR_LOG_LINES = 200
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+TIME_LENGTH = 19   # 上面这种时间有多少个字
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(ACC_DIR, exist_ok=True)
 
@@ -44,7 +46,10 @@ def load(name):
     try:
         with open(os.path.join(DATA_DIR, name)) as f:
             return json.load(f)
-    except Exception:
+    except FileNotFoundError:
+        return {}   # 没用过这一家，正常
+    except Exception as e:
+        log_error(name, e)   # 文件坏了
         return {}
 
 
@@ -62,13 +67,21 @@ def log_error(who, error):
     here = os.path.dirname(os.path.abspath(__file__))
     ours = [f for f in traceback.extract_tb(error.__traceback__) if os.path.dirname(os.path.abspath(f.filename)) == here]
     where = f"{os.path.basename(ours[-1].filename)}:{ours[-1].lineno}" if ours else "?"
+    log_problem(who, f"{type(error).__name__} {where}")
+
+
+def log_problem(who, what):
+    """往 errors.log 记一行：时间、哪一家、什么问题。what 里不能有令牌、账号和网址。
+    同一个问题只留一行，时间换成最近一次：几分钟查一次，每次都加一行的话，别的问题很快就被挤掉了。"""
     path = os.path.join(DATA_DIR, ERROR_LOG)
     try:
         with open(path, encoding="utf-8") as f:
             lines = f.read().splitlines()
     except (OSError, ValueError):
         lines = []
-    lines.append(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {who} {type(error).__name__} {where}")
+    problem = f" {who} {what}"
+    lines = [line for line in lines if line[TIME_LENGTH:] != problem]
+    lines.append(time.strftime(TIME_FORMAT) + problem)
     try:
         with open(path, "w", encoding="utf-8") as f:
             f.write("\n".join(lines[-ERROR_LOG_LINES:]) + "\n")
@@ -92,7 +105,10 @@ def load_acc_data(acc_id):
     try:
         with open(os.path.join(ACC_DIR, f"{safe}.json")) as f:
             return json.load(f)
-    except Exception:
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        log_error("acc_data", e)
         return {}
 
 
@@ -166,10 +182,10 @@ def sync_icloud():
         try:
             os.makedirs(CLOUDDOCS_DIR, exist_ok=True)
             targets.append(CLOUDDOCS_DIR)
-        except Exception:
-            pass
+        except Exception as e:
+            log_error("icloud", e)
     for folder in targets:
         try:
             _write_if_changed(folder, combined)
-        except Exception:
-            pass
+        except Exception as e:
+            log_error("icloud", e)   # 手机上会一直是旧数字
