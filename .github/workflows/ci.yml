@@ -1,0 +1,100 @@
+# 每次推送到 main 或有人提 PR，自动跑测试、检查三个端能不能编译。
+# Android 先不在里面，原因见 DECISIONS.md。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 只读代码就够了，不给写权限：别人的 PR 也会触发
+permissions:
+  contents: read
+
+# 版本写死，不用 latest：GitHub 换新系统时，不会突然变红
+jobs:
+  mac:
+    name: Mac 测试和编译
+    # 任务助手用了 macOS 26 才有的接口，旧系统自带的工具编译不过，见 ISSUES.md 的 L14
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 测试
+        # 小组件在用户电脑上用的就是 /usr/bin/python3，这里用同一个
+        run: |
+          /usr/bin/python3 --version
+          /usr/bin/python3 -m unittest discover -s tests -v
+      - name: 编译
+        run: bash build.sh
+
+  windows:
+    name: Windows 编译
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 编译
+        # 参数要和 windows/install.ps1 一致。不直接跑它，因为它会改注册表并启动程序
+        shell: pwsh
+        run: |
+          $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+          & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$env:RUNNER_TEMP\AgentWidget.exe" `
+              /reference:System.Management.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
+              windows\AgentWidget.cs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: 试验：Windows 自带的 curl 会不会 HTTP/2
+        # 查 #2、#3 用，只打印结果，不影响红绿。修好后换成正式测试
+        if: always()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          # 替身必须和真的 Antigravity 一样，只会明文 HTTP/2
+          $hub = Join-Path $env:RUNNER_TEMP 'fake_hub.js'
+          @'
+          require('node:http2').createServer((req, res) => {
+            req.resume()
+            req.on('end', () => { res.writeHead(200); res.end('{"response":{"groups":[]}}') })
+          }).listen(50999, '127.0.0.1')
+          '@ | Set-Content $hub
+          $node = Start-Process node -ArgumentList $hub -PassThru
+          Start-Sleep -Seconds 3
+
+          $curls = [ordered]@{
+            'Windows 自带的（小组件用的）' = "$env:WINDIR\System32\curl.exe"
+            'Git 带的（对照，证明替身是好的）' = "$env:ProgramFiles\Git\mingw64\bin\curl.exe"
+          }
+          $headers = "Content-Type: application/json`nConnect-Protocol-Version: 1`nX-Codeium-Csrf-Token: fake"
+          $url = 'http://127.0.0.1:50999/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary'
+          $report = @('## Windows 自带的 curl 会不会 HTTP/2')
+          foreach ($name in $curls.Keys) {
+            $curl = $curls[$name]
+            $version = (& $curl --version | Select-Object -First 1)
+            $output = ($headers | & $curl -sS --http2-prior-knowledge --max-time 5 -X POST -H '@-' --data-binary '{}' -w ' 状态 %{http_code}' $url 2>&1) -join ' '
+            $code = $LASTEXITCODE
+            $verdict = if ($code -eq 0) { '✅ 连得上' } else { '❌ 连不上' }
+            $report += '', "### $name", "- $version", "- $verdict，退出码 $code", "- 输出：``$output``"
+          }
+          Stop-Process -Id $node.Id
+          $report | Write-Output
+          $report | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          exit 0
+
+  iphone:
+    name: iPhone 脚本语法
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: 检查语法
+        run: |
+          node --version
+          node --check ios/AgentUsage.js

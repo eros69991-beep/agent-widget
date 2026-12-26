@@ -79,7 +79,7 @@
 | Mac 能不能编译 | `bash build.sh` | 只编译到 `build/`，不安装 |
 | iPhone 脚本语法 | `node --check ios/AgentUsage.js` | 要装 Node。没有输出就是通过 |
 | 各家额度的解析 | `python3 -m unittest discover -s tests -v` | 用编的假数据，不联网，不碰真实的 `~/.agent-widget`。最后一行是 `OK` 就是通过 |
-| Windows 能不能编译 | 还没有 | 见 ISSUES.md 的 L8 |
+| Windows 能不能编译 | 推送后看仓库的 Actions 页 | CI 用 `windows/install.ps1` 同样的参数编译。改了那边的参数，`.github/workflows/ci.yml` 也要改 |
 
 不要把安装脚本当测试跑：
 

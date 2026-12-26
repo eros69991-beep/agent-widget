@@ -66,7 +66,7 @@
 ### L8 没有自动测试，也没有 CI
 - 现象：改坏了只能靠手动发现
 - 原因：一直没做。另外 Claude 的解析写在 `fetch_claude` 里，和联网混在一起，要先搬成单独的函数才能测
-- 状态：进行中。`scripts/fetcher.py` 的 15 个 `parse_*` 已有测试；还差 CI、Claude 的解析，以及 L2 里会报错的那几种格式
+- 状态：进行中。`scripts/fetcher.py` 的 15 个 `parse_*` 已有测试；CI 会测 Mac、Windows、iPhone 三个端。还差 Android、Claude 的解析，以及 L2 里会报错的那几种格式
 
 ### L9 出错时不吭声
 - 现象：出了错，日志里看不到
@@ -74,7 +74,7 @@
 - 状态：待处理
 
 ### L10 文件太大
-- 现象：9 个代码文件超过 500 行
+- 现象：8 个代码文件超过 800 行
 - 原因：功能一直往同一个文件里加
 - 状态：待拆，任务助手的两个先不动
 
@@ -88,7 +88,6 @@
 | `scripts/analyzer.py` | 1066 | |
 | `scripts/orchestrator.py` | 1017 | 任务助手，先不动 |
 | `ios/AgentUsage.js` | 993 | 例外，不拆 |
-| `android/src/com/agentwidget/app/DataStore.java` | 648 | |
 
 ## 说明和版本
 
@@ -106,3 +105,8 @@
 - 现象：程序里写着 1.0，但仓库没有 tag 和 Release，报问题时只能说提交号
 - 原因：没有发布流程
 - 状态：重构之后打第一个版本号
+
+### L14 旧版命令行工具可能装不上 Mac 版
+- 现象：README 写 macOS 14 就能装，但用旧版苹果命令行工具可能编译不过（看代码得出，还没验证）
+- 原因：`Sources/Orchestrator.swift` 用了 macOS 26 才有的 `glassEffect`，旧工具不认识，代码里没有给它留退路
+- 状态：待验证。任务助手先不动，怎么改等维护者定
