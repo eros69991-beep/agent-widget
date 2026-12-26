@@ -55,43 +55,19 @@ func debugLog(_ msg: String) {
 }
 
 func saveKeychainToken(_ token: String) {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-    p.arguments = ["add-generic-password", "-U", "-s", museKeychainService(), "-a", "access_token", "-w", token]
-    p.standardOutput = FileHandle.nullDevice
-    p.standardError = FileHandle.nullDevice
-    try? p.run()
-    p.waitUntilExit()
+    if let problem = saveToKeychain(service: museKeychainService(), account: "access_token", secret: token) { debugLog(problem) }
 }
 
 func deleteKeychainToken() {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-    p.arguments = ["delete-generic-password", "-s", museKeychainService(), "-a", "access_token"]
-    p.standardOutput = FileHandle.nullDevice
-    p.standardError = FileHandle.nullDevice
-    try? p.run()
-    p.waitUntilExit()
+    deleteFromKeychain(service: museKeychainService(), account: "access_token")
 }
 
 func saveCursorCookie(_ token: String) {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-    p.arguments = ["add-generic-password", "-U", "-s", cursorKeychainService(), "-a", "session_token", "-w", token]
-    p.standardOutput = FileHandle.nullDevice
-    p.standardError = FileHandle.nullDevice
-    try? p.run()
-    p.waitUntilExit()
+    if let problem = saveToKeychain(service: cursorKeychainService(), account: "session_token", secret: token) { debugLog(problem) }
 }
 
 func deleteCursorCookie() {
-    let p = Process()
-    p.executableURL = URL(fileURLWithPath: "/usr/bin/security")
-    p.arguments = ["delete-generic-password", "-s", cursorKeychainService(), "-a", "session_token"]
-    p.standardOutput = FileHandle.nullDevice
-    p.standardError = FileHandle.nullDevice
-    try? p.run()
-    p.waitUntilExit()
+    deleteFromKeychain(service: cursorKeychainService(), account: "session_token")
 }
 
 func rebuildInsights() {
