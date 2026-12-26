@@ -77,6 +77,16 @@
 | Claude（主 agent） | `agent-widget` | 下面一行以外的文件 |
 | agy | `agent-widget-agy` | `Sources/main.swift`、`tests/swift_case.py`、`.github/workflows/ci.yml`、自己新建的文件，以及 `install.sh`、`build.sh` 里的文件清单 |
 
+## 什么时候合进 main
+
+| 改什么 | 怎么合 |
+| --- | --- |
+| 只改文档 | 直接推，不等。CI 也不会跑 |
+| 小 bug、小改动 | 全部测试在本机通过就合，CI 在后面自己跑。红了马上修，修不好就退回 |
+| 大重构、额度怎么算、删文件、令牌、`.github` | 开分支，CI 全绿再合。等的时候 agent 去做下一件，不用维护者守着 |
+
+CI 红了先点进去看原因：GitHub 没分到机器也会红，那种重新跑一次就行。
+
 ## 测试命令
 
 在仓库根目录运行。

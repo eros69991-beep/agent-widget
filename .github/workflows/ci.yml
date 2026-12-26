@@ -2,23 +2,32 @@
 name: CI
 
 on:
+  # 只改文档就不跑
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   workflow_dispatch:
 
 # 只读代码就够了，不给写权限：别人的 PR 也会触发
 permissions:
   contents: read
 
+# 同一个分支推了新的，旧的检查就停掉。main 上每个提交都跑完，红了才知道是哪一个弄坏的
+concurrency:
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  cancel-in-progress: true
+
 # 版本写死，不用 latest：GitHub 换新系统时，不会突然变红
 jobs:
-  mac:
-    name: Mac 测试和编译
+  # Mac 最慢，测试和编译分成两台机器同时跑
+  mac-test:
+    name: Mac 测试
     # 任务助手用了 macOS 26 才有的接口，旧系统自带的工具编译不过，见 ISSUES.md 的 L14
     # 用 Intel 的机器：苹果芯片的经常分不到，等 15 分钟就算失败
     runs-on: macos-26-intel
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,6 +37,15 @@ jobs:
         run: |
           /usr/bin/python3 --version
           /usr/bin/python3 -m unittest discover -s tests -v
+
+  mac-build:
+    name: Mac 编译
+    runs-on: macos-26-intel   # 原因同上
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - name: 编译
         run: bash build.sh
 
