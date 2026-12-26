@@ -81,7 +81,7 @@ def main(home):
     left = []
     try:
         accounts = read_accounts(data_dir)
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):   # 清单坏了，主账号和网页数据也要照删
         accounts = []
         left.append("accounts.json")
     steps = [(service, forget_token, (service, account)) for service, account in keychain_items(accounts, data_dir)]

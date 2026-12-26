@@ -162,9 +162,10 @@ def without_names(insights):
         if not isinstance(p, dict):
             continue
         p = {k: v for k, v in p.items() if k != "projects"}
-        accounts = [a for a in p.get("accounts") or [] if isinstance(a, dict)]
+        accounts = p.get("accounts")
+        accounts = [a for a in accounts if isinstance(a, dict)] if isinstance(accounts, list) else []
         extras = [a.get("id") for a in accounts if a.get("id") != "default"]
-        best = p.get("best_account")
+        best = p.pop("best_account", None)   # 看不懂的就不放回去，里面可能有名字
         if "accounts" in p:
             p["accounts"] = [_numbered(a, extras) for a in accounts]
         if isinstance(best, dict):
@@ -175,7 +176,7 @@ def without_names(insights):
 
 def _numbered(account, extras):
     if account.get("id") == "default":
-        return account
+        return {**account, "label": loc("默认主号", "Main account")}
     # 主号算第 1 个，附加账号从 2 开始
     number = extras.index(account.get("id")) + 2 if account.get("id") in extras else ""
     return {**account, "label": loc(f"账号 {number}", f"Account {number}").strip()}

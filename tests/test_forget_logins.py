@@ -136,12 +136,12 @@ class ForgetLoginsTest(unittest.TestCase):
         self.assertFalse(self.exists("WebKit/" + HELPER))
 
     def test_broken_list(self):
-        for text in ("{", "[]", "null", '{"accounts": 5}', '{"accounts": [null, 5, {}]}', '{"accounts": [{"provider": "muse"}]}'):
+        for text in ("{", "[" * 100000, "[]", "null", '{"accounts": 5}', '{"accounts": [null, 5, {}]}', '{"accounts": [{"provider": "muse"}]}'):
             with self.subTest(text):
                 self.commands = []
                 with open(os.path.join(self.data, "accounts.json"), "w") as f:
                     f.write(text)
-                self.assertEqual(forget_logins.main(self.home), ["accounts.json"] if text == "{" else [])
+                self.assertEqual(forget_logins.main(self.home), ["accounts.json"] if text[-1] in "{[" else [])
                 self.assertEqual(self.items(), MAIN_ITEMS)
 
 

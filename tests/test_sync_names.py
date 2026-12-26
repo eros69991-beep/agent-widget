@@ -76,6 +76,19 @@ class SyncNamesTest(unittest.TestCase):
         common.save("insights.json", data)
         self.assertEqual([a["label"] for a in self.synced()["insights"]["providers"]["claude"]["accounts"]], ["账号 2", "账号 3"])
 
+    def test_names_do_not_leak_from_broken_data(self):
+        for key, bad in (("accounts", 5), ("accounts", True), ("accounts", LABEL), ("accounts", {"label": LABEL}), ("accounts", [LABEL]),
+                         ("best_account", LABEL), ("best_account", [LABEL]), ("best_account", [account("claude_aa", LABEL)]),
+                         ("best_account", account("gone", LABEL)), ("best_account", account("default", LABEL)),
+                         ("accounts", [account("default", LABEL)]), ("projects", PROJECT)):
+            with self.subTest(key=key, bad=bad):
+                data = insights()
+                data["providers"]["claude"][key] = bad
+                common.save("insights.json", data)
+                text = json.dumps(self.synced(), ensure_ascii=False)
+                self.assertNotIn(LABEL, text)
+                self.assertNotIn(PROJECT, text)
+
     def test_unreadable_insights(self):
         for bad in ({}, {"providers": None}, {"providers": {"claude": None}}, {"providers": {"claude": {"accounts": [None]}}}):
             with self.subTest(bad):
